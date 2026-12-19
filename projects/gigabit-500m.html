@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="两片 AD9680 通过两组 JESD204B 链路送出四路数据。FPGA 重排样点、调节各路基线，分区缓存后经千兆网口交织回传。">
+  <meta name="theme-color" content="#112638">
+  <title>四通道 500 MSPS 千兆以太网采集卡 · Yancheng_Wen的个人博客</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 作品集</a>
+        <a href="../index.html#pcb-projects">PCB 作品集</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 作品集</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#projects" title="返回FPGA 作品集"><span aria-hidden="true">←</span> <span class="return-name">FPGA 作品集</span></a>
+        <p class="project-type">千兆以太网采集系列 · 500M</p>
+        <h1>四通道 500 MSPS 千兆以太网采集卡</h1>
+        <p class="detail-intro">两片 AD9680 通过两组 JESD204B 链路送出四路数据。FPGA 重排样点、调节各路基线，分区缓存后经千兆网口交织回传。</p>
+        <dl class="fact-grid"><div><dt>采样器件</dt><dd>2 × AD9680</dd></div><div><dt>采样配置</dt><dd>4 × 500 MSPS</dd></div><div><dt>数字接口</dt><dd>JESD204B</dd></div><div><dt>主机接口</dt><dd>1GbE · UDP</dd></div></dl>
+      </div>
+    </div>
+    <article class="wrap article">
+      <div class="prose"><p>千兆以太网采集系列　<a href="gigabit-200m.html">200M</a> · <strong>500M</strong> · <a href="gigabit-acquisition.html">1G</a></p></div><nav class="article-nav" aria-label="本页章节"><a href="ac7k325.html">Kintex-7 核心板介绍 →</a><a href="#architecture">两组链路与四路采样</a><a href="#baseline">四路基线调节</a><a href="#capture">触发与 DDR3 分区</a><a href="#udp">交织回读与 UDP 分包</a><a href="#validation">板级调试与实测结果</a><a href="#carrier">底板原理图与信号路径</a></nav>
+<section id="architecture" class="detail-section" aria-labelledby="heading-architecture"><div class="prose"><h2 id="heading-architecture">两组链路与四路采样</h2></div>
+<div class="prose"><p>500M 和 1G 版使用同一块底板。在 ADC_TYPE_500M 分支，每片 AD9680 的四条串行通道共同承载两路模拟输入。每组链路每拍恢复 128 位，拆成两组 64 位，每路包含 4 个连续的 16 位样点。</p><p>以第一路为例，第一个样点由接收总线的 [7:0] 与 [39:32] 拼接，第二个取 [15:8] 与 [47:40]。接收时钟为 125 MHz，每拍每路 4 点，对应每路 500 MSPS。1G 版则把每片的 8 点交给同一路。</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/500m-architecture.svg" target="_blank" rel="noopener"><img src="../assets/ethernet-series/500m-architecture.svg" width="1800" height="1120" loading="lazy" decoding="async" style="height:auto" alt="工程结构图 · 四路采样、独立缓存与千兆回读"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>工程结构图 · 四路采样、独立缓存与千兆回读</figcaption></figure>
+</section>
+<section id="baseline" class="detail-section" aria-labelledby="heading-baseline"><div class="prose"><h2 id="heading-baseline">四路基线调节</h2></div>
+<div class="prose"><p>上电后，接收时钟域的延时计数达到 374,999,999，再启动四个独立的基线统计模块。每路按 512 组、每组 4 点组织数据，分别累加正负样本的幅值，取两者差值的绝对值并右移 11 位，估计直流偏移的大小。</p><p>DAC 初始码为 40,000。若估计值大于 32，控制器将码值减 1，等待计数到 10,000 再统计。进入阈值后保持码值，汇总四路完成标志。四组 DAC 控制依次对应输入 3、1、4、2，调试时要按这个映射查看。</p></div>
+</section>
+<section id="capture" class="detail-section" aria-labelledby="heading-capture"><div class="prose"><h2 id="heading-capture">触发与 DDR3 分区</h2></div>
+<div class="prose"><p>主机通过 UDP 查询状态（0x01）、立即采集（0x03），或布防等待外部触发（0x04）。外触发路径合并 ext_trig / ext_trig_0，同步后检测上升沿。</p><p>四个 AXI 写通道的起始地址分别为 0x00000000、0x20000000、0x40000000 和 0x60000000，相邻分区间隔 512 MiB。每次突发传送 16 拍，16 × 32 B = 512 B。</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/500m-flow.svg" target="_blank" rel="noopener"><img src="../assets/ethernet-series/500m-flow.svg" width="1800" height="1220" loading="lazy" decoding="async" style="height:auto" alt="代码运行流程图 · 两种触发方式汇入同一采集窗口"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>代码运行流程图 · 两种触发方式汇入同一采集窗口</figcaption></figure>
+</section>
+<section id="udp" class="detail-section" aria-labelledby="heading-udp"><div class="prose"><h2 id="heading-udp">交织回读与 UDP 分包</h2></div>
+<div class="prose"><p>采集期间，四路 16 位样本合计产生的理论数据量为 4.0 GB/s，超过千兆网口的传输能力。因此采集和发送分时进行。采集结束后，data_cross 轮流取四路数据，将交织后的 16 位字送入网络 FIFO。</p><p>网络控制器在可读字数超过 499 时组织一个数据包。500 个字共 1,000 字节，另加 5 字节应用头，得到 1,005 字节 UDP 载荷。主机按交织顺序拆回各路。</p></div>
+</section>
+<section id="validation" class="detail-section" aria-labelledby="heading-validation"><div class="prose"><h2 id="heading-validation">板级调试与实测结果</h2></div>
+<div class="prose"><p>以下波形由 Vivado 2019.2 离线打开工程留存的原始 ILA 文件。横轴为各次抓取的采样序号，数值统计取自同一归档内的 waveform.csv。</p></div>
+<div class="prose"><h3>从 16 个字段定位四路样点</h3></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/v501.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/v501.webp" width="2010" height="740" loading="lazy" decoding="async" style="height:auto" alt="ILA 1 · 两个接收实例各取两路的第一个 16 位字段，按有符号数显示。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 1 · 两个接收实例各取两路的第一个 16 位字段，按有符号数显示。</figcaption></figure>
+<div class="prose"><p>这次抓取包含 8,192 拍。每个接收实例有两路，每路每拍 4 个字段。为便于对照，图中只选各路的第一个字段。按图中自上而下的顺序，游标 4,096 处读到 60、8、96、−128，整个窗口的范围依次为 8～124、−88～32、48～168、−192～−60。</p></div>
+<div class="prose"><h3>跟踪请求从命令解析进入网络控制</h3></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/v502.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/v502.webp" width="2010" height="390" loading="lazy" decoding="async" style="height:auto" alt="ILA 2 · 1,024 点记录局部，黄色游标对应 ad_data_req 上升沿。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 2 · 1,024 点记录局部，黄色游标对应 ad_data_req 上升沿。</figcaption></figure>
+<div class="prose"><p>索引 511，命令状态进入 0x08（CMD_CHECK）。第 512 拍 ad_data_req 拉高，控制器仍在 0x02（CMD_WAIT）。第 513 拍进入 0x04（CHECK_ARP），随后经过 0x08、0x10、0x20，对应请求、发送和等待 ARP 应答。</p><p>这段记录验证了命令到控制状态机的交接。此时 FIFO 可读计数和读使能均为零，观察点仍在发送采样包之前。</p></div>
+</section>
+<section id="carrier" class="detail-section" aria-labelledby="heading-carrier"><div class="prose"><h2 id="heading-carrier">底板原理图与信号路径</h2></div>
+<div class="prose"><p>500M 和 1G 版共用同一张底板。原理图第 8 页中，两片 AD9680 各有四对串行数据线，分别接入 FPGA 的两组收发器。观察第 9 页的采样时钟、GT 参考时钟和 SYSREF，再回到第 8 页的 SYNC 信号，可以区分时钟分配、链路同步和数据传输三条路径。</p><p>第 10、11 页可沿 DAC 控制线追到模拟前端。第 9 页的时钟网络沿用 1 GHz 标注，四路采样方式由当前工程的接收配置和每拍样点数决定。</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/50-8.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/50-8-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 8 页 · AD9680 数据对、SYSREF 和 SYNC"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 8 页 · AD9680 数据对、SYSREF 和 SYNC</figcaption></figure>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/50-9.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/50-9-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 9 页 · 采样时钟与 JESD204B 参考时钟"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 9 页 · 采样时钟与 JESD204B 参考时钟</figcaption></figure>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/50-10.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/50-10-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 10 页 · 模拟前端与 DAC 偏置控制"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 10 页 · 模拟前端与 DAC 偏置控制</figcaption></figure>
+<div class="prose"><p>第 9 页时钟器件标注为 LMK04821，工程中的控制模块沿用 LMK04828 命名。这里按图纸追踪网络，具体装片型号以实板为准。</p></div>
+<div class="prose"><p>原理图第 5 页中，FPGA 侧的 E1_TXD0～3、E1_RXD0～3 分别对应 RGMII 的四位发送和接收总线。KSZ9031 将数字接口转换到双绞线侧，连到带隔离变压器的网口。</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/50-5.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/50-5-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 5 页 · RGMII、KSZ9031 与网口"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 5 页 · RGMII、KSZ9031 与网口</figcaption></figure>
+<div class="prose"><p><a class="button button-primary" href="../assets/ethernet-series/jesd.pdf" target="_blank" rel="noopener">查看完整底板原理图 · PDF（13 页） ↗</a></p></div>
+</section>
+<section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>
