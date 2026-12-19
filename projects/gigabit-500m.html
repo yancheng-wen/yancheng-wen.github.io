@@ -64,12 +64,21 @@
 </section>
 <section id="validation" class="detail-section" aria-labelledby="heading-validation"><div class="prose"><h2 id="heading-validation">板级调试与实测结果</h2></div>
 <div class="prose"><p>以下波形由 Vivado 2019.2 离线打开工程留存的原始 ILA 文件。横轴为各次抓取的采样序号，数值统计取自同一归档内的 waveform.csv。</p></div>
-<div class="prose"><h3>从 16 个字段定位四路样点</h3></div>
+<div class="prose"><h3>01　从 16 个探针字段定位四路样点</h3></div>
 <figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/v501.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/v501.webp" width="2010" height="740" loading="lazy" decoding="async" style="height:auto" alt="ILA 1 · 两个接收实例各取两路的第一个 16 位字段，按有符号数显示。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 1 · 两个接收实例各取两路的第一个 16 位字段，按有符号数显示。</figcaption></figure>
 <div class="prose"><p>这次抓取包含 8,192 拍。每个接收实例有两路，每路每拍 4 个字段。为便于对照，图中只选各路的第一个字段。按图中自上而下的顺序，游标 4,096 处读到 60、8、96、−128，整个窗口的范围依次为 8～124、−88～32、48～168、−192～−60。</p></div>
-<div class="prose"><h3>跟踪请求从命令解析进入网络控制</h3></div>
+<div class="prose"><h3>02　按 RTL 顺序展开每拍的四个样点</h3></div>
+<div class="prose"><p>ILA 归档里的列顺序与组字顺序不同。先按 u1、u2 区分两组接收实例，再按 adc1、adc2 分路，最后依次读取 data_1 至 data_4。十六进制字段按 16 位补码解释。第二路在寄存器内已经做过取反加一，展开时直接使用探针值。</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/500m-unpack.svg" target="_blank" rel="noopener"><img src="../assets/ethernet-series/500m-unpack.svg" width="1600" height="862" style="height:auto" loading="lazy" decoding="async" alt="ILA 1 数据重绘 · 第 4,096 至 4,103 拍，每路展开 32 个样点。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 1 数据重绘 · 第 4,096 至 4,103 拍，每路展开 32 个样点。</figcaption></figure>
+<div class="prose"><p>以 u1 的第一路为例，第 4,096 拍的四个码值为 60、44、92、72。只看第一个字段会漏掉后面三个点。按这个顺序展开，8,192 拍每路对应 32,768 个字段值。横轴保留拍号和字段编号，便于回到 Vivado 逐点核对。</p></div>
+<div class="prose"><h3>03　在 DDR 写入端拆读 64 位数据</h3></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/500m-bus.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/500m-bus.webp" width="2010" height="310" style="height:auto" loading="lazy" decoding="async" alt="ILA 3 · 独立抓取的 ad1_data、采集使能、写使能和 FIFO 计数。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 3 · 独立抓取的 ad1_data、采集使能、写使能和 FIFO 计数。</figcaption></figure>
+<div class="prose"><p>这次抓取的 1,024 拍里出现了 1,005 种不同的 64 位字。游标第 512 拍读到 FFF0 FFE4 FFEC 0000，从高位到低位拆成四个有符号数，依次为 −16、−28、−20、0。这个例子可以直接对照前面的四点组字方式。</p></div>
+<div class="prose"><p>整个窗口里 sample_en 和 wr_wr_en 都为低，写侧计数保持在 0x00F。数据已出现在写入模块入口，当前窗口没有写事务。这里的第 512 拍与下图的命令游标来自两次独立抓取。</p></div>
+<div class="prose"><h3>04　跟踪采集命令与 ARP 请求</h3></div>
 <figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/v502.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/v502.webp" width="2010" height="390" loading="lazy" decoding="async" style="height:auto" alt="ILA 2 · 1,024 点记录局部，黄色游标对应 ad_data_req 上升沿。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 2 · 1,024 点记录局部，黄色游标对应 ad_data_req 上升沿。</figcaption></figure>
-<div class="prose"><p>索引 511，命令状态进入 0x08（CMD_CHECK）。第 512 拍 ad_data_req 拉高，控制器仍在 0x02（CMD_WAIT）。第 513 拍进入 0x04（CHECK_ARP），随后经过 0x08、0x10、0x20，对应请求、发送和等待 ARP 应答。</p><p>这段记录验证了命令到控制状态机的交接。此时 FIFO 可读计数和读使能均为零，观察点仍在发送采样包之前。</p></div>
+<div class="prose"><p>从 1,024 拍记录回看请求之前的状态，第 498 拍解析器从空闲转入读命令，第 503 拍进入等待。第 511 拍开始校验，下一拍 ad_data_req 拉高。到第 513 拍，解析器已进入 CMD_END，网络控制器从 CMD_WAIT 转到 CHECK_ARP，两个状态机完成交接。</p></div>
+<div class="prose"><p>第 514 拍进入 ARP_REQ，第 515 拍转到 ARP_SEND，直到第 594 拍进入 ARP_WAIT。由此可数出发送状态持续 79 个控制时钟周期。此时网络 FIFO 可读计数和读使能仍为零，观察到的是地址解析阶段。</p></div>
 </section>
 <section id="schematic-pdf" class="detail-section" aria-labelledby="heading-pdf">
 <div class="prose"><h2 id="heading-pdf">完整原理图 PDF</h2></div>

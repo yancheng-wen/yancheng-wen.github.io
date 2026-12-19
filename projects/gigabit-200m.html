@@ -63,12 +63,19 @@
 </section>
 <section id="validation" class="detail-section" aria-labelledby="heading-validation"><div class="prose"><h2 id="heading-validation">板级调试与实测结果</h2></div>
 <div class="prose"><p>以下波形由 Vivado 2019.2 离线打开工程留存的原始 ILA 文件。横轴为各次抓取的采样序号，数值统计取自同一归档内的 waveform.csv。</p></div>
-<div class="prose"><h3>先确认两组返回时钟</h3></div>
-<div class="prose"><p>早期板级记录中，VIO 状态为 0xF9，时钟管理模块已锁定，延迟控制器就绪，DDR3 校准完成。但连续 8 次读取时，两个 ADC 的格雷码计数保持不变，参考计数仍在走。由此把排查范围缩小到 ADC 返回时钟输入，随后将单端接收改为差分接收。</p></div>
+<div class="prose"><h3>01　两核 ILA 为什么都无法布防？</h3></div>
+<div class="prose"><p>最初两个 ILA 核都报告采样时钟停止。为了绕开对待测时钟的依赖，先在系统时钟域用 VIO 读取状态。板级排查记录中的 clock_status_sync 为 0xF9，时钟管理模块已锁定，IDELAY 控制器就绪，DDR3 初始化完成。</p></div>
+<div class="prose"><p>3 秒内读取 8 次，参考计数每次都在变，两个 ADC 返回时钟的格雷码计数却分别停在 0x01C5 和 0x0187。对照原理图第 8 页发现，旧约束只把 K25 和 B25 当作单端时钟接收，实际两片 ADS4249 都输出差分时钟。</p></div>
+<div class="prose"><p>改为差分接收后，两组返回时钟各自通过可调延迟驱动 IDDR。两份 ILA 记录分别捕获了 4,096 点。这样可以先确认两组接收逻辑都在运行，再分别调节 VIO 延迟抽头，检查采样边沿。</p></div>
+<div class="prose"><h3>02　放大第一路的两次过零</h3></div>
 <figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/v201.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/v201.webp" width="2010" height="590" loading="lazy" decoding="async" style="height:auto" alt="ILA 1 · 第一片 ADC，游标 1,334，A = 12、B = 48。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 1 · 第一片 ADC，游标 1,334，A = 12、B = 48。</figcaption></figure>
 <div class="prose"><p>第一组 4,096 点中，A 路出现 475 种码值，范围为 −1,024 到 1,023。索引 1,334 和 3,334 处可见两次相同方向的过零，间隔 2,000 点。B 路集中在 44 至 52。两条曲线独立缩放，应以码值比较幅度。</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/200m-crossing.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/200m-crossing.webp" width="2010" height="636" style="height:auto" loading="lazy" decoding="async" alt="ILA 1 局部 · 第 1,334 点，A 路从 −16 跳到 12，B 路为 48。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 1 局部 · 第 1,334 点，A 路从 −16 跳到 12，B 路为 48。</figcaption></figure>
+<div class="prose"><p>在同一份记录里逐点查找前一拍为负、当前拍非负的位置，第二次跳变为 −16 → 14。将序列错开 2,000 点，比较重合的 2,096 对样点，A 路平均绝对差约为 4.50 个码值。这说明两段波形的重复性。若按配置的 200 MSPS 且每拍取一点换算，两次跳变相隔约 10 μs。</p></div>
+<div class="prose"><h3>03　区分接收有效与 FIFO 写入</h3></div>
 <figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/v202.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/v202.webp" width="2010" height="590" loading="lazy" decoding="async" style="height:auto" alt="ILA 2 · 第二片 ADC，游标 2,048，A = 347、B = 10。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 2 · 第二片 ADC，游标 2,048，A = 347、B = 10。</figcaption></figure>
 <div class="prose"><p>第二组 A 路为 336 至 347，B 路为 8 至 11。两次抓取各 4,096 点，data_vld 全程为高，fifo_wr_en 为低。两片 ADC 的数据都已到达接收端，抓取窗口位于写入门控之前。</p></div>
+<div class="prose"><p>对照接收逻辑，data_vld 在启动计数达到 10,000 后置位，表示启动等待结束。两份记录里的 cnt_en 和 cnt 均保持为 0。此时输入移位寄存器仍会更新，组字计数器却没有启动。只有打开采集门控并计到 7，才会产生一次 128 位写脉冲。这也解释了为什么波形持续变化，写使能却保持低电平。</p></div>
 </section>
 <section id="schematic-pdf" class="detail-section" aria-labelledby="heading-pdf">
 <div class="prose"><h2 id="heading-pdf">完整原理图 PDF</h2></div>
