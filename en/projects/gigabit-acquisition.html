@@ -44,7 +44,7 @@
 </div>
 </div>
 <article class="wrap article">
-<div class="prose"><p>Gigabit Ethernet DAQ series　<a href="gigabit-200m.html">200M</a> · <a href="gigabit-500m.html">500M</a> · <strong>1G</strong></p></div><nav aria-label="Chapter on this page" class="article-nav"><a href="ac7k325.html">Introduction to the Kintex-7 Core Board →</a><a href="#architecture">Dual JESD204B inputs</a><a href="#capture">Triggering, clock domains and DDR storage</a><a href="#udp">Interleaving and packetizing for Gigabit Ethernet</a><a href="#validation">Bench Tests and Results</a><a href="#carrier">Carrier schematic and signal paths</a></nav>
+<div class="prose"><p>Gigabit Ethernet DAQ series　<a href="gigabit-200m.html">200M</a> · <a href="gigabit-500m.html">500M</a> · <strong>1G</strong></p></div><nav aria-label="Chapter on this page" class="article-nav"><a href="ac7k325.html">Introduction to the Kintex-7 Core Board →</a><a href="#architecture">Dual JESD204B inputs</a><a href="#carrier">Carrier schematic and signal paths</a><a href="#capture">Triggering, clock domains and DDR storage</a><a href="#udp">Interleaving and packetizing for Gigabit Ethernet</a><a href="#validation">Bench Tests and Results</a><a href="#schematic-pdf">Full PDF</a></nav>
 <section aria-labelledby="heading-architecture" class="detail-section" id="architecture">
 <div class="prose">
 <h2 id="heading-architecture">Dual JESD204B inputs</h2>
@@ -58,6 +58,14 @@
 </a>
 <figcaption>Detailed schematics of the dual-channel AD9680, JesD204B, DDR3 cache, and Gigabit network interface.</figcaption>
 </figure>
+</section>
+<section id="carrier" class="detail-section" aria-labelledby="heading-carrier"><div class="prose"><h2 id="heading-carrier">Carrier schematic and signal paths</h2></div>
+<div class="prose"><p>The 500M and 1G builds share the same carrier. Page 8 shows four serial pairs from each AD9680 to a separate FPGA transceiver group. Trace the sample clocks, GT references and SYSREF on page 9, then SYNC on page 8, to distinguish clock distribution, link synchronization and data transfer.</p><p>ADC_TYPE_1000M assigns eight 16-bit samples per beat to a single stream on each chip. The total bits per beat match the 500M build, but all 128 bits on each link belong to one channel.</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../../assets/ethernet-series/50-8.webp" target="_blank" rel="noopener"><img src="../../assets/ethernet-series/50-8-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="Page 8 · AD9680 lanes, SYSREF and SYNC"><span aria-hidden="true">View full size ↗</span></a><figcaption>Page 8 · AD9680 lanes, SYSREF and SYNC</figcaption></figure>
+<figure class="figure figure-image"><a class="figure-link" href="../../assets/ethernet-series/50-9.webp" target="_blank" rel="noopener"><img src="../../assets/ethernet-series/50-9-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="Page 9 · Sampling clocks and JESD204B references"><span aria-hidden="true">View full size ↗</span></a><figcaption>Page 9 · Sampling clocks and JESD204B references</figcaption></figure>
+<div class="prose"><p>Page 9 labels the clock device LMK04821. The RTL uses LMK04828 in the controller name. The schematic identifies the signal paths. Check the fitted part on the board for the exact model.</p></div>
+<div class="prose"><p>On page 5, E1_TXD0–3 and E1_RXD0–3 form the four-bit RGMII transmit and receive buses. The KSZ9031 connects the digital interface to the twisted pairs through the Ethernet magnetics.</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../../assets/ethernet-series/50-5.webp" target="_blank" rel="noopener"><img src="../../assets/ethernet-series/50-5-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="Page 5 · RGMII, KSZ9031 and Ethernet connector"><span aria-hidden="true">View full size ↗</span></a><figcaption>Page 5 · RGMII, KSZ9031 and Ethernet connector</figcaption></figure>
 </section>
 <section aria-labelledby="heading-capture" class="detail-section" id="capture">
 <div class="prose">
@@ -142,14 +150,9 @@
 </div>
 </section>
 
-<section id="carrier" class="detail-section" aria-labelledby="heading-carrier"><div class="prose"><h2 id="heading-carrier">Carrier schematic and signal paths</h2></div>
-<div class="prose"><p>The 500M and 1G builds share the same carrier. Page 8 shows four serial pairs from each AD9680 to a separate FPGA transceiver group. Trace the sample clocks, GT references and SYSREF on page 9, then SYNC on page 8, to distinguish clock distribution, link synchronization and data transfer.</p><p>ADC_TYPE_1000M assigns eight 16-bit samples per beat to a single stream on each chip. The total bits per beat match the 500M build, but all 128 bits on each link belong to one channel.</p></div>
-<figure class="figure figure-image"><a class="figure-link" href="../../assets/ethernet-series/50-8.webp" target="_blank" rel="noopener"><img src="../../assets/ethernet-series/50-8-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="Page 8 · AD9680 lanes, SYSREF and SYNC"><span aria-hidden="true">View full size ↗</span></a><figcaption>Page 8 · AD9680 lanes, SYSREF and SYNC</figcaption></figure>
-<figure class="figure figure-image"><a class="figure-link" href="../../assets/ethernet-series/50-9.webp" target="_blank" rel="noopener"><img src="../../assets/ethernet-series/50-9-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="Page 9 · Sampling clocks and JESD204B references"><span aria-hidden="true">View full size ↗</span></a><figcaption>Page 9 · Sampling clocks and JESD204B references</figcaption></figure>
-<div class="prose"><p>Page 9 labels the clock device LMK04821. The RTL uses LMK04828 in the controller name. The schematic identifies the signal paths. Check the fitted part on the board for the exact model.</p></div>
-<div class="prose"><p>On page 5, E1_TXD0–3 and E1_RXD0–3 form the four-bit RGMII transmit and receive buses. The KSZ9031 connects the digital interface to the twisted pairs through the Ethernet magnetics.</p></div>
-<figure class="figure figure-image"><a class="figure-link" href="../../assets/ethernet-series/50-5.webp" target="_blank" rel="noopener"><img src="../../assets/ethernet-series/50-5-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="Page 5 · RGMII, KSZ9031 and Ethernet connector"><span aria-hidden="true">View full size ↗</span></a><figcaption>Page 5 · RGMII, KSZ9031 and Ethernet connector</figcaption></figure>
-<div class="prose"><p><a class="button button-primary" href="../../assets/ethernet-series/jesd.pdf" target="_blank" rel="noopener">Full carrier schematic · PDF (13 pages) ↗</a></p></div>
+<section id="schematic-pdf" class="detail-section" aria-labelledby="heading-pdf">
+<div class="prose"><h2 id="heading-pdf">Full Schematic PDF</h2></div>
+<div class="hero-actions"><a class="button button-dark" href="../../assets/ethernet-series/jesd.pdf" target="_blank" rel="noopener">Full carrier schematic · PDF (13 pages) ↗</a></div>
 </section>
 <section aria-labelledby="contact-title" class="contact-panel contact-detail" id="contact">
 <div>

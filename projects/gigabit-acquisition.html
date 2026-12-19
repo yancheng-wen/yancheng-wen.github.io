@@ -43,7 +43,7 @@
       </div>
     </div>
     <article class="wrap article">
-      <div class="prose"><p>千兆以太网采集系列　<a href="gigabit-200m.html">200M</a> · <a href="gigabit-500m.html">500M</a> · <strong>1G</strong></p></div><nav class="article-nav" aria-label="本页章节"><a href="ac7k325.html">Kintex-7 核心板介绍 →</a><a href="#architecture">双路 JESD204B 接入</a><a href="#capture">触发、跨域与 DDR 存储</a><a href="#udp">交织和分包后送往千兆网口</a><a href="#validation">板级调试与实测结果</a><a href="#carrier">底板原理图与信号路径</a></nav>
+      <div class="prose"><p>千兆以太网采集系列　<a href="gigabit-200m.html">200M</a> · <a href="gigabit-500m.html">500M</a> · <strong>1G</strong></p></div><nav class="article-nav" aria-label="本页章节"><a href="ac7k325.html">Kintex-7 核心板介绍 →</a><a href="#architecture">双路 JESD204B 接入</a><a href="#carrier">底板原理图与信号路径</a><a href="#capture">触发、跨域与 DDR 存储</a><a href="#udp">交织和分包后送往千兆网口</a><a href="#validation">板级调试与实测结果</a><a href="#schematic-pdf">完整 PDF</a></nav>
     <section id="architecture" class="detail-section" aria-labelledby="heading-architecture">
       <div class="prose">
         <h2 id="heading-architecture">双路 JESD204B 接入</h2>
@@ -58,6 +58,14 @@
         <figcaption>双路 AD9680、JESD204B、DDR3 缓存与千兆网口的详细结构图</figcaption>
       </figure>
     </section>
+<section id="carrier" class="detail-section" aria-labelledby="heading-carrier"><div class="prose"><h2 id="heading-carrier">底板原理图与信号路径</h2></div>
+<div class="prose"><p>500M 和 1G 版共用同一张底板。原理图第 8 页中，两片 AD9680 各有四对串行数据线，分别接入 FPGA 的两组收发器。观察第 9 页的采样时钟、GT 参考时钟和 SYSREF，再回到第 8 页的 SYNC 信号，可以区分时钟分配、链路同步和数据传输三条路径。</p><p>本版选择 ADC_TYPE_1000M。每片 ADC 输出一路，每拍 8 个 16 位样点。与 500M 版相比，每拍总数据量相同，区别在于每片的 128 位数据全部属于同一通道。</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/50-8.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/50-8-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 8 页 · AD9680 数据对、SYSREF 和 SYNC"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 8 页 · AD9680 数据对、SYSREF 和 SYNC</figcaption></figure>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/50-9.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/50-9-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 9 页 · 采样时钟与 JESD204B 参考时钟"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 9 页 · 采样时钟与 JESD204B 参考时钟</figcaption></figure>
+<div class="prose"><p>第 9 页时钟器件标注为 LMK04821，工程中的控制模块沿用 LMK04828 命名。这里按图纸追踪网络，具体装片型号以实板为准。</p></div>
+<div class="prose"><p>原理图第 5 页中，FPGA 侧的 E1_TXD0～3、E1_RXD0～3 分别对应 RGMII 的四位发送和接收总线。KSZ9031 将数字接口转换到双绞线侧，连到带隔离变压器的网口。</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/50-5.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/50-5-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 5 页 · RGMII、KSZ9031 与网口"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 5 页 · RGMII、KSZ9031 与网口</figcaption></figure>
+</section>
     <section id="capture" class="detail-section" aria-labelledby="heading-capture">
       <div class="prose">
         <h2 id="heading-capture">触发、跨域与 DDR 存储</h2>
@@ -141,14 +149,9 @@
       </div>
     </section>
     
-<section id="carrier" class="detail-section" aria-labelledby="heading-carrier"><div class="prose"><h2 id="heading-carrier">底板原理图与信号路径</h2></div>
-<div class="prose"><p>500M 和 1G 版共用同一张底板。原理图第 8 页中，两片 AD9680 各有四对串行数据线，分别接入 FPGA 的两组收发器。观察第 9 页的采样时钟、GT 参考时钟和 SYSREF，再回到第 8 页的 SYNC 信号，可以区分时钟分配、链路同步和数据传输三条路径。</p><p>本版选择 ADC_TYPE_1000M。每片 ADC 输出一路，每拍 8 个 16 位样点。与 500M 版相比，每拍总数据量相同，区别在于每片的 128 位数据全部属于同一通道。</p></div>
-<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/50-8.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/50-8-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 8 页 · AD9680 数据对、SYSREF 和 SYNC"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 8 页 · AD9680 数据对、SYSREF 和 SYNC</figcaption></figure>
-<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/50-9.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/50-9-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 9 页 · 采样时钟与 JESD204B 参考时钟"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 9 页 · 采样时钟与 JESD204B 参考时钟</figcaption></figure>
-<div class="prose"><p>第 9 页时钟器件标注为 LMK04821，工程中的控制模块沿用 LMK04828 命名。这里按图纸追踪网络，具体装片型号以实板为准。</p></div>
-<div class="prose"><p>原理图第 5 页中，FPGA 侧的 E1_TXD0～3、E1_RXD0～3 分别对应 RGMII 的四位发送和接收总线。KSZ9031 将数字接口转换到双绞线侧，连到带隔离变压器的网口。</p></div>
-<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/50-5.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/50-5-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 5 页 · RGMII、KSZ9031 与网口"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 5 页 · RGMII、KSZ9031 与网口</figcaption></figure>
-<div class="prose"><p><a class="button button-primary" href="../assets/ethernet-series/jesd.pdf" target="_blank" rel="noopener">查看完整底板原理图 · PDF（13 页） ↗</a></p></div>
+<section id="schematic-pdf" class="detail-section" aria-labelledby="heading-pdf">
+<div class="prose"><h2 id="heading-pdf">完整原理图 PDF</h2></div>
+<div class="hero-actions"><a class="button button-dark" href="../assets/ethernet-series/jesd.pdf" target="_blank" rel="noopener">查看完整底板原理图 · PDF（13 页） ↗</a></div>
 </section>
 <section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
       <div>
