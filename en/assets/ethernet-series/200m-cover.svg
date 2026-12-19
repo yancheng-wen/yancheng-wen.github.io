@@ -497,7 +497,7 @@
 <circle cx="740" cy="374" r="1.25" fill="#294459"/>
 <text x="38" y="58" fill="#77e6cb" font-weight="700" text-anchor="start" font-size="23">06A  /  FPGA</text>
 <text x="36" y="176" fill="#f4faff" font-weight="700" text-anchor="start" font-size="72">200M</text>
-<text x="40" y="231" fill="#b6cde6" font-weight="600" text-anchor="start" font-size="28">4 CH  ·  LVDS</text>
+<text x="40" y="231" fill="#b6cde6" font-weight="600" text-anchor="start" font-size="28">4 CH  ·  12-bit</text>
 <text x="40" y="323" fill="#77e6cb" font-weight="600" text-anchor="start" font-size="26">DDR3   →   1 GbE</text>
 <rect x="362" y="59" width="182" height="50" rx="10" fill="#112034" stroke="#375375" stroke-width="2"/>
 <path d="M376 84 h16 v-13 h25 v26 h24 v-26 h22 v26 h25 v-13 h21" stroke="#77e6cb" fill="none" stroke-width="4" stroke-linejoin="round"/>

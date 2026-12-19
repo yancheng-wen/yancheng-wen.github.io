@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="两片 ADS4249 通过并行 LVDS 接入 Kintex-7。分别调整两组返回时钟的延迟，重组四路采样数据，写入 DDR3 后经千兆网口回读。">
+  <meta name="description" content="Kintex-7 接收四路 12 位并行数据。两组返回时钟可独立调节延迟，采样数据按通道写入 DDR3，再经千兆网口交织回传。">
   <meta name="theme-color" content="#112638">
   <title>四通道 200 MSPS 千兆以太网采集卡 · Yancheng_Wen的个人博客</title>
   <script src="../theme.js"></script>
@@ -33,18 +33,18 @@
         <a class="back-link" href="../index.html#projects" title="返回FPGA 作品集"><span aria-hidden="true">←</span> <span class="return-name">FPGA 作品集</span></a>
         <p class="project-type">千兆以太网采集系列 · 200M</p>
         <h1>四通道 200 MSPS 千兆以太网采集卡</h1>
-        <p class="detail-intro">两片 ADS4249 通过并行 LVDS 接入 Kintex-7。分别调整两组返回时钟的延迟，重组四路采样数据，写入 DDR3 后经千兆网口回读。</p>
-        <dl class="fact-grid"><div><dt>采样器件</dt><dd>2 × ADS4249</dd></div><div><dt>采样配置</dt><dd>4 × 200 MSPS</dd></div><div><dt>数字接口</dt><dd>DDR LVDS</dd></div><div><dt>主机接口</dt><dd>1GbE · UDP</dd></div></dl>
+        <p class="detail-intro">Kintex-7 接收四路 12 位并行数据。两组返回时钟可独立调节延迟，采样数据按通道写入 DDR3，再经千兆网口交织回传。</p>
+        <dl class="fact-grid"><div><dt>采样器件</dt><dd>2 × ADS4249（图纸）</dd></div><div><dt>采样配置</dt><dd>4 × 200 MSPS</dd></div><div><dt>数字接口</dt><dd>12 位并行</dd></div><div><dt>主机接口</dt><dd>1GbE · UDP</dd></div></dl>
       </div>
     </div>
     <article class="wrap article">
-      <div class="prose"><p>千兆以太网采集系列　<strong>200M</strong> · <a href="gigabit-500m.html">500M</a> · <a href="gigabit-acquisition.html">1G</a></p></div><nav class="article-nav" aria-label="本页章节"><a href="ac7k325.html">Kintex-7 核心板介绍 →</a><a href="#architecture">并行 LVDS 采样与组字</a><a href="#carrier">底板原理图与信号路径</a><a href="#clock">时钟配置与接收延迟</a><a href="#capture">触发与 DDR3 分区</a><a href="#udp">交织回读与 UDP 分包</a><a href="#validation">板级调试与实测结果</a><a href="#schematic-pdf">完整 PDF</a></nav>
-<section id="architecture" class="detail-section" aria-labelledby="heading-architecture"><div class="prose"><h2 id="heading-architecture">并行 LVDS 采样与组字</h2></div>
-<div class="prose"><p>每片 ADC 共用一组返回时钟，两路数据各占 7 对 LVDS 线。FPGA 先按板上的差分极性整理信号，再用 IDDR 的 SAME_EDGE_PIPELINED 模式把上升沿和下降沿的数据送到同一个时钟沿处理。</p><p>每个 14 位转换字取高 12 位 [13:2]，低位补 4 个零，形成一个 16 位存储字。每路累积 8 个字后写出 128 位。因此 ILA 里看到的 12 位数据和 DDR 中的 16 位样本对应同一次转换。</p></div>
-<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/200m-architecture.svg" target="_blank" rel="noopener"><img src="../assets/ethernet-series/200m-architecture.svg" width="1800" height="1120" loading="lazy" decoding="async" style="height:auto" alt="工程结构图 · 四路采样、独立缓存与千兆回读"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>工程结构图 · 四路采样、独立缓存与千兆回读</figcaption></figure>
+      <div class="prose"><p>千兆以太网采集系列　<strong>200M</strong> · <a href="gigabit-500m.html">500M</a> · <a href="gigabit-acquisition.html">1G</a></p></div><nav class="article-nav" aria-label="本页章节"><a href="ac7k325.html">Kintex-7 核心板介绍 →</a><a href="#architecture">并行采样与组字</a><a href="#carrier">底板原理图与信号路径</a><a href="#clock">时钟配置与接收延迟</a><a href="#capture">触发与 DDR3 分区</a><a href="#udp">交织回读与 UDP 分包</a><a href="#validation">板级调试与实测结果</a><a href="#schematic-pdf">完整 PDF</a></nav>
+<section id="architecture" class="detail-section" aria-labelledby="heading-architecture"><div class="prose"><h2 id="heading-architecture">并行采样与组字</h2></div>
+<div class="prose"><p>顶层接收两组数据，每组 A、B 两路共用一根返回时钟。每路输入宽 12 位，依次经过输入寄存器和两级流水寄存器，低位补四个零后形成 16 位存储字。每路八个样点拼成 128 位。</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/200m-architecture.svg?v=2" target="_blank" rel="noopener"><img src="../assets/ethernet-series/200m-architecture.svg?v=2" width="1800" height="1120" loading="lazy" decoding="async" style="height:auto" alt="工程结构图 · 四路采样、独立缓存与千兆回读"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>工程结构图 · 四路采样、独立缓存与千兆回读</figcaption></figure>
 </section>
 <section id="carrier" class="detail-section" aria-labelledby="heading-carrier"><div class="prose"><h2 id="heading-carrier">底板原理图与信号路径</h2></div>
-<div class="prose"><p>从原理图第 10、11 页的模拟前端沿差分输出到第 8 页，可以找到两片 ADS4249。ADC1_DA0_1 这类线对承载相邻两位，ADC1_CLKOUT 与 ADC2_CLKOUT 分别送回 FPGA。第 9 页则是相反方向的时钟路径，由时钟芯片向 ADC 供钟。</p></div>
+<div class="prose"><p>从原理图第 10、11 页的模拟前端沿差分输出到第 8 页，可以找到两片 ADS4249。ADC1_DA0_1 这类线对承载相邻两位，ADC1_CLKOUT 与 ADC2_CLKOUT 分别送回 FPGA。第 9 页则是相反方向的时钟路径，由时钟芯片向 ADC 供钟。</p><p>第 8 页画的是 ADS4249 差分接口。当前工程顶层使用 12 位并行端口，工程加载的约束将 ADC 输入设为 LVCMOS18。下文按实际 RTL 和探针解释数据格式，图纸用于说明板级连接。</p></div>
 <figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/20-8.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/20-8-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 8 页 · 两片 ADS4249 及数据、返回时钟差分对"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 8 页 · 两片 ADS4249 及数据、返回时钟差分对</figcaption></figure>
 <figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/20-9.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/20-9-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 9 页 · 40 MHz 参考源与两路 ADC 时钟"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 9 页 · 40 MHz 参考源与两路 ADC 时钟</figcaption></figure>
 <div class="prose"><p>第 9 页时钟器件标注为 LMK04821，工程中的控制模块沿用 LMK04828 命名。这里按图纸追踪网络，具体装片型号以实板为准。</p></div>
@@ -52,31 +52,29 @@
 <figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/20-5.webp" target="_blank" rel="noopener"><img src="../assets/ethernet-series/20-5-sm.webp" width="2400" height="1698" loading="lazy" decoding="async" style="height:auto" alt="原理图第 5 页 · RGMII、KSZ9031 与网口"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>原理图第 5 页 · RGMII、KSZ9031 与网口</figcaption></figure>
 </section>
 <section id="clock" class="detail-section" aria-labelledby="heading-clock"><div class="prose"><h2 id="heading-clock">时钟配置与接收延迟</h2></div>
-<div class="prose"><p>原理图第 9 页的 ADC 时钟网络名标注 250 MHz，时序约束也按 4 ns 分析。实际编程值要沿时钟分配路径核对。按图中的 40 MHz 参考源，PLL2 取 R = 1、P = 5、N = 15，未开启参考倍频，得到 3,000 MHz。</p><p>DCLKout4 和 DCLKout6 分别接到两片 ADC。寄存器 0x110、0x118 均写入 0x6F，低 5 位给出 15 分频，即 3,000 ÷ 15 = 200 MHz。采集长度也按 sample_time × 200 换算。这里的 200 MSPS 是工程配置推算值，未做独立测频。</p><p>返回时钟经过 IBUFDS、IDELAYE2 和 BUFG。两片 ADC 可分别用 VIO 调整延迟抽头，在不改变采样率的情况下移动 FPGA 的采样边沿。</p></div>
+<div class="prose"><p>原理图第 9 页的 ADC 时钟网络名标注 250 MHz。实际编程值要沿时钟分配路径核对。按图中的 40 MHz 参考源，PLL2 取 R = 1、P = 5、N = 15，未开启参考倍频，得到 3,000 MHz。</p><p>DCLKout4 和 DCLKout6 分别接到两片 ADC。寄存器 0x110、0x118 均写入 0x6F，低 5 位给出 15 分频，即 3,000 ÷ 15 = 200 MHz。采集长度也按 sample_time × 200 换算。这里的 200 MSPS 是工程配置推算值，未做独立测频。</p><p>返回时钟由 IDELAYE2 调节。两片 ADC 可分别用 VIO 调整延迟抽头，在不改变采样率的情况下移动 FPGA 的采样边沿。</p></div>
 </section>
 <section id="capture" class="detail-section" aria-labelledby="heading-capture"><div class="prose"><h2 id="heading-capture">触发与 DDR3 分区</h2></div>
 <div class="prose"><p>主机通过 UDP 查询状态（0x01）、立即采集（0x03），或布防等待外部触发（0x04）。外触发路径合并 ext_trig / pxi_fpga_trig0，同步后检测上升沿。</p><p>四个 AXI 写通道的起始地址分别为 0x00000000、0x20000000、0x40000000 和 0x60000000，相邻分区间隔 512 MiB。每次突发传送 16 拍，16 × 16 B = 256 B。</p></div>
-<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/200m-flow.svg" target="_blank" rel="noopener"><img src="../assets/ethernet-series/200m-flow.svg" width="1800" height="1220" loading="lazy" decoding="async" style="height:auto" alt="代码运行流程图 · 两种触发方式汇入同一采集窗口"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>代码运行流程图 · 两种触发方式汇入同一采集窗口</figcaption></figure>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/200m-flow.svg?v=2" target="_blank" rel="noopener"><img src="../assets/ethernet-series/200m-flow.svg?v=2" width="1800" height="1220" loading="lazy" decoding="async" style="height:auto" alt="代码运行流程图 · 两种触发方式汇入同一采集窗口"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>代码运行流程图 · 两种触发方式汇入同一采集窗口</figcaption></figure>
 </section>
 <section id="udp" class="detail-section" aria-labelledby="heading-udp"><div class="prose"><h2 id="heading-udp">交织回读与 UDP 分包</h2></div>
 <div class="prose"><p>采集期间，四路 16 位样本合计产生的理论数据量为 1.6 GB/s，超过千兆网口的传输能力。因此采集和发送分时进行。采集结束后，data_cross 轮流取四路数据，将交织后的 16 位字送入网络 FIFO。</p><p>网络控制器在可读字数超过 499 时组织一个数据包。500 个字共 1,000 字节，另加 5 字节应用头，得到 1,005 字节 UDP 载荷。主机按交织顺序拆回各路。</p></div>
 </section>
 <section id="validation" class="detail-section" aria-labelledby="heading-validation"><div class="prose"><h2 id="heading-validation">板级调试与实测结果</h2></div>
-<div class="prose"><p>以下波形由 Vivado 2019.2 离线打开工程留存的原始 ILA 文件。横轴为各次抓取的采样序号，数值统计取自同一归档内的 waveform.csv。</p></div>
-<div class="prose"><h3>01　两核 ILA 为什么都无法布防？</h3></div>
-<div class="prose"><p>最初两个 ILA 核都报告采样时钟停止。为了绕开对待测时钟的依赖，先在系统时钟域用 VIO 读取状态。板级排查记录中的 clock_status_sync 为 0xF9，时钟管理模块已锁定，IDELAY 控制器就绪，DDR3 初始化完成。</p></div>
-<div class="prose"><p>3 秒内读取 8 次，参考计数每次都在变，两个 ADC 返回时钟的格雷码计数却分别停在 0x01C5 和 0x0187。对照原理图第 8 页发现，旧约束只把 K25 和 B25 当作单端时钟接收，实际两片 ADS4249 都输出差分时钟。</p></div>
-<div class="prose"><p>改为差分接收后，两组返回时钟各自通过可调延迟驱动 IDDR。两份 ILA 记录分别捕获了 4,096 点。这样可以先确认两组接收逻辑都在运行，再分别调节 VIO 延迟抽头，检查采样边沿。</p></div>
-<div class="prose"><h3>02　放大第一路的两次过零</h3></div>
-<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/v201.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/v201.webp" width="2010" height="590" loading="lazy" decoding="async" style="height:auto" alt="ILA 1 · 第一片 ADC，游标 1,334，A = 12、B = 48。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 1 · 第一片 ADC，游标 1,334，A = 12、B = 48。</figcaption></figure>
-<div class="prose"><p>第一组 4,096 点中，A 路出现 475 种码值，范围为 −1,024 到 1,023。索引 1,334 和 3,334 处可见两次相同方向的过零，间隔 2,000 点。B 路集中在 44 至 52。两条曲线独立缩放，应以码值比较幅度。</p></div>
-<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/200m-crossing.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/200m-crossing.webp" width="2010" height="636" style="height:auto" loading="lazy" decoding="async" alt="ILA 1 局部 · 第 1,334 点，A 路从 −16 跳到 12，B 路为 48。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 1 局部 · 第 1,334 点，A 路从 −16 跳到 12，B 路为 48。</figcaption></figure>
-<div class="prose"><p>在同一份记录里逐点查找前一拍为负、当前拍非负的位置，第二次跳变为 −16 → 14。将序列错开 2,000 点，比较重合的 2,096 对样点，A 路平均绝对差约为 4.50 个码值。这说明两段波形的重复性。若按配置的 200 MSPS 且每拍取一点换算，两次跳变相隔约 10 μs。</p></div>
-<div class="prose"><h3>03　区分接收有效与 FIFO 写入</h3></div>
-<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/v202.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/v202.webp" width="2010" height="590" loading="lazy" decoding="async" style="height:auto" alt="ILA 2 · 第二片 ADC，游标 2,048，A = 347、B = 10。"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 2 · 第二片 ADC，游标 2,048，A = 347、B = 10。</figcaption></figure>
-<div class="prose"><p>第二组 A 路为 336 至 347，B 路为 8 至 11。两次抓取各 4,096 点，data_vld 全程为高，fifo_wr_en 为低。两片 ADC 的数据都已到达接收端，抓取窗口位于写入门控之前。</p></div>
-<div class="prose"><p>对照接收逻辑，data_vld 在启动计数达到 10,000 后置位，表示启动等待结束。两份记录里的 cnt_en 和 cnt 均保持为 0。此时输入移位寄存器仍会更新，组字计数器却没有启动。只有打开采集门控并计到 7，才会产生一次 128 位写脉冲。这也解释了为什么波形持续变化，写使能却保持低电平。</p></div>
-</section>
+<div class="prose"><p>用 Vivado 2019.2 回放两份板级 ILA 记录，先看同一接收实例的两路波形，再沿寄存器逐拍核对数据。横轴是各自的采样序号，统计值取自对应 ILA 内的 waveform.csv。</p></div>
+<div class="prose"><h3>01　双路采样波形与周期对照</h3></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/200m-dual.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/200m-dual.webp" alt="ILA 2 · 第二组接收逻辑的 A、B 两路 12 位有符号码，游标位于第 32,768 拍。" width="2010" height="620" style="height:auto" loading="lazy" decoding="async"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 2 · 第二组接收逻辑的 A、B 两路 12 位有符号码，游标位于第 32,768 拍。</figcaption></figure>
+<div class="prose"><p>同一窗口共 65,536 拍。A 路在 −51 至 41 之间变化，峰峰值为 92 个码；B 路在 −17 至 66 之间变化，峰峰值为 83 个码。两条曲线的垂直刻度分别设置，直接比较码值可以看出两路幅度和直流偏置的差异。</p></div>
+<div class="prose"><p>图中两路都能看到三个完整的起伏。将各路数据分别向后错开 20,000 拍，与原序列逐点比较。在重合的 45,536 对样点中，A、B 两路平均绝对差分别约为 0.84 和 0.81 个码。两路都呈现约 2 万拍的重复间隔，峰值出现的位置不同。</p></div>
+<div class="prose"><h3>02　从输入寄存器追踪同一个样点</h3></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/200m-pipe.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/200m-pipe.webp" alt="ILA 1 · 第一组 A 路的 data_a、data_a_d1 与 data_a_d2，按十进制显示。" width="2010" height="266" style="height:auto" loading="lazy" decoding="async"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 1 · 第一组 A 路的 data_a、data_a_d1 与 data_a_d2，按十进制显示。</figcaption></figure>
+<div class="prose"><p>沿时间轴追踪数值 5。第 8,191 拍，data_a 为 5；第 8,192 拍，data_a_d1 接到这个 5；第 8,193 拍，data_a_d2 输出 80。最后一级在低位补四个零，数值左移四位。游标当拍显示的 112 来自前一拍的 7。</p></div>
+<div class="prose"><p>对 16,384 拍记录逐项检查，全部 16,383 对相邻拍均满足两条关系：下一拍的 d1 等于当前输入，下一拍的 d2 等于当前 d1 乘以 16。</p></div>
+<div class="prose"><h3>03　核对双路 16 位存储字</h3></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/ethernet-series/200m-align.png" target="_blank" rel="noopener"><img src="../assets/ethernet-series/200m-align.webp" alt="ILA 2 局部 · 同一组波形切换为数字总线显示，对照 A、B 两路相邻拍。" width="2010" height="304" style="height:auto" loading="lazy" decoding="async"><span aria-hidden="true">查看大图 ↗</span></a><figcaption>ILA 2 局部 · 同一组波形切换为数字总线显示，对照 A、B 两路相邻拍。</figcaption></figure>
+<div class="prose"><p>回到第一张图的游标位置，A、B 两路的 d1 分别为 39 和 −10。向右移动一拍，d2 分别为 624 和 −160。正负码值采用相同的移位规则，16 位字的低四位均为零。</p></div>
+<div class="prose"><p>两个通道各核对 65,535 对相邻拍，共 131,070 次比较，全部符合该转换关系。该记录验证到组字前的寄存器输出，后续每八个 16 位字拼成一个 128 位 FIFO 输入字。</p></div></section>
 <section id="schematic-pdf" class="detail-section" aria-labelledby="heading-pdf">
 <div class="prose"><h2 id="heading-pdf">完整原理图 PDF</h2></div>
 <div class="hero-actions"><a class="button button-dark" href="../assets/ethernet-series/lvds.pdf" target="_blank" rel="noopener">查看完整底板原理图 · PDF（13 页） ↗</a></div>
