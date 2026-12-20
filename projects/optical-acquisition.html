@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="两路 AD9625 在共同窗口内采样，独立 DDR3 存储，采集完成后通过万兆光口分块回读。">
   <meta name="theme-color" content="#112638">
-  <title>双通道 2.5 GS/s 万兆光口采集卡 · Yancheng_Wen的个人博客</title>
+  <title>双通道 2.5 GSPS 万兆光口采集卡 · Yancheng_Wen的个人博客</title>
   <script src="../theme.js"></script>
   <link rel="stylesheet" href="../styles.css?v=9">
   <link rel="stylesheet" href="../home.css?v=8">
@@ -32,10 +32,10 @@
       <div class="wrap detail-head-inner">
         <a class="back-link" href="../index.html#projects" title="返回FPGA 作品集"><span aria-hidden="true">←</span> <span class="return-name">FPGA 作品集</span></a>
         <p class="project-type">高速采集与光纤回读</p>
-        <h1>双通道 2.5 GS/s 万兆光口采集卡</h1>
+        <h1>双通道 2.5 GSPS 万兆光口采集卡</h1>
         <p class="detail-intro">这张采集卡把有限窗口内的高速采样和网络传输分成两个阶段。两路 AD9625 的原始数据分别进 DDR3，主机等窗口写完后，再经 SFP+ 万兆网口读出并重组数据。</p>
         <dl class="fact-grid">
-            <div><dt>采样</dt><dd>2.5 GS/s × 2 路</dd></div>
+            <div><dt>采样</dt><dd>2.5 GSPS × 2 路</dd></div>
             <div><dt>分辨率</dt><dd>12 位</dd></div>
             <div><dt>采集窗口</dt><dd>最长 100 ms</dd></div>
             <div><dt>回读接口</dt><dd>SFP+ · 10GbE</dd></div>
@@ -51,7 +51,7 @@
         <p>两个采集通路共享启动事件。各自的异步 FIFO 将样点送入对应的 DDR3 控制器，打包逻辑生成 256 位 AXI4 数据，尾拍用字节掩码限制实际写入范围。</p>
       </div>
       <figure class="figure figure-image">
-        <a href="../assets/optical-acquisition-architecture-public.svg" class="figure-link" target="_blank" rel="noopener" aria-label="双通道高速采集卡从板级初始化、双 DDR3 缓存到万兆光口的详细结构图，查看大图，新窗口">
+        <a href="../assets/optical-acquisition-architecture-public.svg?v=10" class="figure-link" target="_blank" rel="noopener" aria-label="双通道高速采集卡从板级初始化、双 DDR3 缓存到万兆光口的详细结构图，查看大图，新窗口">
           <img src="../assets/previews/optical-acquisition-architecture-public.768.webp" srcset="../assets/previews/optical-acquisition-architecture-public.768.webp 768w, ../assets/previews/optical-acquisition-architecture-public.1440.webp 1440w" sizes="(max-width: 560px) calc(100vw - 34px), (max-width: 1056px) calc(100vw - 56px), 1000px" width="3840" height="3010" alt="双通道高速采集卡从板级初始化、双 DDR3 缓存到万兆光口的详细结构图" loading="lazy" decoding="async">
           <span aria-hidden="true">查看大图 ↗</span>
         </a>
@@ -90,7 +90,7 @@
         <p>采集编号、块偏移和 CRC32C 用来检查回包与重组。主机发现缺块时，从同一份已存窗口补读。新窗口和旧回包由采集编号区分。</p>
       </div>
       <figure class="figure figure-image">
-        <a href="../assets/optical-acquisition-flow-public.svg" class="figure-link" target="_blank" rel="noopener" aria-label="万兆光口采集任务的双路启动、存储、分块读取和校验流程图，查看大图，新窗口">
+        <a href="../assets/optical-acquisition-flow-public.svg?v=10" class="figure-link" target="_blank" rel="noopener" aria-label="万兆光口采集任务的双路启动、存储、分块读取和校验流程图，查看大图，新窗口">
           <img src="../assets/previews/optical-acquisition-flow-public.768.webp" srcset="../assets/previews/optical-acquisition-flow-public.768.webp 768w, ../assets/previews/optical-acquisition-flow-public.1440.webp 1440w" sizes="(max-width: 560px) calc(100vw - 34px), (max-width: 1056px) calc(100vw - 56px), 1000px" width="3840" height="3690" alt="万兆光口采集任务的双路启动、存储、分块读取和校验流程图" loading="lazy" decoding="async">
           <span aria-hidden="true">查看大图 ↗</span>
         </a>
@@ -148,7 +148,7 @@
         <p><strong>最大窗口的复验。</strong>冷启动后的 100 ms 递增图样记录中，A、B 两路的 CRC32C 均为 <code>F7777B31</code>，离线复读得到相同结果。换成外部正弦输入后，A、B 两路分别为 <code>FE2D070F</code> 和 <code>5C4443C9</code>，各自与文件复读结果一致。</p>
         <p>两路 ADC 在采集期间合计产生 60 Gb/s 有效数据。常规验收中，两次 100 ms 窗口的回传速率记录为 2.74 和 2.75 Gb/s，冷启动后两次为 2.22 和 2.26 Gb/s。这些数值描述当次数据回传，10GbE 是接口规格。先将整个窗口写入 DDR3，可以让采样按 ADC 时钟完成，随后再按主机接收能力回读。</p>
         <h3 style="margin:1.8rem 0 .8rem">03　接入外部 5 MHz 正弦信号</h3>
-        <p>联调时，我用项目配套的 Windows 上位机设置采集时长、查看两路波形并保存原始数据。上位机由团队其他成员开发。下图中，采集时长为 1 μs，采样率为每通道 2.5 GS/s，每路返回 2,500 个样点。窗口里约有五个完整周期，与外部输入的 5 MHz 正弦信号一致。</p>
+        <p>联调时，我用项目配套的 Windows 上位机设置采集时长、查看两路波形并保存原始数据。上位机由团队其他成员开发。下图中，采集时长为 1 μs，采样率为每通道 2.5 GSPS，每路返回 2,500 个样点。窗口里约有五个完整周期，与外部输入的 5 MHz 正弦信号一致。</p>
       </div>
       <figure class="figure figure-image">
         <a class="figure-link" href="../assets/optical-validation/workbench.png" target="_blank" rel="noopener">

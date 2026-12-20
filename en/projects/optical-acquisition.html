@@ -6,7 +6,7 @@
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="Two AD9625 converters sample over the same window. Each channel has its own DDR3 buffer for block readout over 10GbE." name="description"/>
 <meta content="#112638" name="theme-color"/>
-<title>Dual-Channel 2.5 GS/s 10GbE Optical DAQ Card · Yancheng_Wen</title>
+<title>Dual-Channel 2.5 GSPS 10GbE Optical DAQ Card · Yancheng_Wen</title>
 <script src="../theme.js"></script>
 <link href="../../styles.css?v=9" rel="stylesheet"/>
 <link href="../../home.css?v=8" rel="stylesheet"/>
@@ -33,10 +33,10 @@
 <div class="wrap detail-head-inner">
 <a class="back-link" href="../index.html#projects" title="Return to the FPGA portfolio page."><span aria-hidden="true">←</span> <span class="return-name">FPGA</span></a>
 <p class="project-type">Capture and optical readout</p>
-<h1>Dual-Channel 2.5 GS/s 10GbE Optical DAQ Card</h1>
+<h1>Dual-Channel 2.5 GSPS 10GbE Optical DAQ Card</h1>
 <p class="detail-intro">Capture and transfer run in two stages. Separate DDR3 buffers store the two AD9625 streams during a finite acquisition window. Once the window closes, the PC reads and reassembles the data over an SFP+ 10GbE link.</p>
 <dl class="fact-grid">
-<div><dt>Sampling</dt><dd>2.5 GS/s × 2 channels</dd></div>
+<div><dt>Sampling</dt><dd>2.5 GSPS × 2 channels</dd></div>
 <div><dt>Resolution</dt><dd>12 digits</dd></div>
 <div><dt>Collection window</dt><dd>Up to 100 ms</dd></div>
 <div><dt>Read-back interface</dt><dd>SFP+ · 10GbE</dd></div>
@@ -52,8 +52,8 @@
 <p>Both acquisition paths share the same initialization events. Each asynchronous FIFO sends the samples to the corresponding DDR3 controller. Packing logic then converts the data into 256-bit AXI4 format. Byte masks are used to define the actual range of data that can be written to memory.</p>
 </div>
 <figure class="figure figure-image">
-<a aria-label="Detailed diagram of the dual-channel high-speed capture card, including the initialization process at the board level, the dual DDR3 memory cache, and the connection to the 10GbE optical port. View the full diagram in a new window." class="figure-link" href="../assets/optical-acquisition-architecture-public.svg?v=8" rel="noopener" target="_blank">
-<img alt="Detailed diagram of the dual-channel high-speed capture card, including the initialization at the board level, the dual DDR3 memory cache, and the connection to the 10GbE optical port." decoding="async" height="3010" loading="lazy" src="../assets/optical-acquisition-architecture-public.svg?v=8" width="3840"/>
+<a aria-label="Detailed diagram of the dual-channel high-speed capture card, including the initialization process at the board level, the dual DDR3 memory cache, and the connection to the 10GbE optical port. View the full diagram in a new window." class="figure-link" href="../assets/optical-acquisition-architecture-public.svg?v=10" rel="noopener" target="_blank">
+<img alt="Detailed diagram of the dual-channel high-speed capture card, including the initialization at the board level, the dual DDR3 memory cache, and the connection to the 10GbE optical port." decoding="async" height="3010" loading="lazy" src="../assets/optical-acquisition-architecture-public.svg?v=10" width="3840"/>
 <span aria-hidden="true">View full size ↗</span>
 </a>
 <figcaption>Detailed diagram of the dual-channel high-speed capture card, including the initialization at the board level, the dual DDR3 memory cache, and the connection to the 10GbE optical port.</figcaption>
@@ -91,8 +91,8 @@
 <p>The host checks the capture ID, block offset and CRC32C before reassembling the data. It requests missing blocks from the same window and uses the capture ID to reject stale packets.</p>
 </div>
 <figure class="figure figure-image">
-<a aria-label="10GbE acquisition sequence from dual-channel startup to DDR3 storage, block readout and verification. View the full image in a new window." class="figure-link" href="../assets/optical-acquisition-flow-public.svg?v=8" rel="noopener" target="_blank">
-<img alt="10GbE acquisition sequence from dual-channel startup to DDR3 storage, block readout and verification" decoding="async" height="3690" loading="lazy" src="../assets/optical-acquisition-flow-public.svg?v=8" width="3840"/>
+<a aria-label="10GbE acquisition sequence from dual-channel startup to DDR3 storage, block readout and verification. View the full image in a new window." class="figure-link" href="../assets/optical-acquisition-flow-public.svg?v=10" rel="noopener" target="_blank">
+<img alt="10GbE acquisition sequence from dual-channel startup to DDR3 storage, block readout and verification" decoding="async" height="3690" loading="lazy" src="../assets/optical-acquisition-flow-public.svg?v=10" width="3840"/>
 <span aria-hidden="true">View full size ↗</span>
 </a>
 <figcaption>10GbE acquisition sequence from dual-channel startup to DDR3 storage, block readout and verification</figcaption>
@@ -149,7 +149,7 @@
 <p><strong>Double verification for the largest window.</strong> In the 100 ms incremental pattern records after the cold start, both A and B have CRC32C values of… <code>F7777B31</code> Repeating the process offline yields the same results. When using an external sinusoidal input instead, paths A and B produce different outputs. <code>FE2D070F</code> and <code>5C4443C9</code> Each of them corresponds to the same reading results as the original file.</p>
 <p>Together the ADCs produce 60 Gb/s of payload. Two 100 ms acceptance captures returned data at 2.74 and 2.75 Gb/s. After cold startup the rates were 2.22 and 2.26 Gb/s. These are measured readout rates over a 10GbE interface. Buffering the entire window in DDR3 lets capture run at the ADC clock and readout follow the host throughput.</p>
 <h3 style="margin:1.8rem 0 .8rem">03 Connecting an external 5 MHz sine wave signal</h3>
-<p>During the integration process, I used the Windows desktop software provided by the project to set the acquisition duration, view the waveforms from both channels, and save the original data. The desktop software was developed by other members of the team. As shown in the figure below, the acquisition duration is 1 μs, with a sampling rate of 2.5 GS/s per channel. Each channel returns 2,500 sample points. There are approximately five complete cycles in the window, which correspond to the 5 MHz sine signal input from the external source.</p>
+<p>During the integration process, I used the Windows desktop software provided by the project to set the acquisition duration, view the waveforms from both channels, and save the original data. The desktop software was developed by other members of the team. As shown in the figure below, the acquisition duration is 1 μs, with a sampling rate of 2.5 GSPS per channel. Each channel returns 2,500 sample points. There are approximately five complete cycles in the window, which correspond to the 5 MHz sine signal input from the external source.</p>
 </div>
 <figure class="figure figure-image">
 <a class="figure-link" href="../../assets/optical-validation/workbench.png" rel="noopener" target="_blank">

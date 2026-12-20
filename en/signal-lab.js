@@ -40,7 +40,7 @@
 
   // Uniform sampling of two synthetic analog channels.
   function acquisition(t) {
-    grid('Dual ADC capture', 'ADC  /  2.5 GS/s');
+    grid('Dual ADC capture', 'ADC  /  2.5 GSPS');
     line(20,143,520,143,'#52728a');
     for (let k=0; k<2; k++) {
       const color = colors[k];

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" width="760" height="380"><title>双通道 1 GS/s 千兆以太网采集卡</title><defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" width="760" height="380"><title>双通道 1 GSPS 千兆以太网采集卡</title><defs>
 <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#102b42"/><stop offset="1" stop-color="#071526"/></linearGradient>
 <radialGradient id="light"><stop stop-color="#ffcc75" stop-opacity=".17"/><stop offset="1" stop-color="#ffcc75" stop-opacity="0"/></radialGradient>
 <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#85bede" opacity=".22"/></pattern>

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1505" viewBox="0 0 1920 1505" role="img" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
-<title>Dual-channel 2.5 GS/s DAQ · FPGA architecture</title>
+<title>Dual-channel 2.5 GSPS DAQ · FPGA architecture</title>
 <desc>Virtex-7 XC7VX690T · 2 × AD9625 · Vivado 2019.2 · Capture to DDR, then read back in blocks</desc>
 <rect x="0" y="0" width="1920" height="1505" rx="0" fill="#EDF3F8" stroke="none" stroke-width="1"/>
 <rect x="0" y="0" width="1920" height="164" rx="0" fill="#0C2035" stroke="none" stroke-width="1"/>
@@ -10,7 +10,7 @@
 <polyline points="1716.00,28.00 1786.00,111.00 1920.00,111.00" fill="none" stroke="#1D3B54" stroke-width="1" stroke-linejoin="round"/>
 <polyline points="1758.00,28.00 1828.00,111.00 1920.00,111.00" fill="none" stroke="#1D3B54" stroke-width="1" stroke-linejoin="round"/>
 <polyline points="1800.00,28.00 1870.00,111.00 1920.00,111.00" fill="none" stroke="#1D3B54" stroke-width="1" stroke-linejoin="round"/>
-<text x="52" y="40" fill="#88DCCC" font-size="20" font-weight="700" text-anchor="start">Dual-channel 2.5 GS/s DAQ · FPGA architecture</text>
+<text x="52" y="40" fill="#88DCCC" font-size="20" font-weight="700" text-anchor="start">Dual-channel 2.5 GSPS DAQ · FPGA architecture</text>
 <text x="50" y="98" fill="#FFFFFF" font-size="48" font-weight="700" text-anchor="start">Startup, dual capture and 10GbE readout</text>
 <text x="53" y="139" fill="#C0D5E5" font-size="22" font-weight="400" text-anchor="start">Virtex-7 XC7VX690T · 2 × AD9625 · Vivado 2019.2 · Capture to DDR, then read back in blocks</text>
 <rect x="49" y="185" width="1822" height="228" rx="23" fill="#F7FAFD" stroke="#CAD9E7" stroke-width="1"/>
@@ -48,7 +48,7 @@
 <rect x="68.0" y="538" width="332.8" height="166" rx="17" fill="#FFFFFF" stroke="#CAD9E7" stroke-width="1"/>
 <rect x="69.0" y="539" width="6" height="164" rx="3" fill="#087B73" stroke="none" stroke-width="1"/>
 <text x="87.0" y="572" fill="#087B73" font-size="24" font-weight="700" text-anchor="start">U1 · AD9625</text>
-<text x="87.0" y="600" fill="#173149" font-size="17" font-weight="400" text-anchor="start">2.5 GS/s · 12-bit two’s complement</text>
+<text x="87.0" y="600" fill="#173149" font-size="17" font-weight="400" text-anchor="start">2.5 GSPS · 12-bit two’s complement</text>
 <text x="87.0" y="625" fill="#173149" font-size="17" font-weight="400" text-anchor="start">DOUT0–4, 7</text>
 <text x="87.0" y="650" fill="#173149" font-size="17" font-weight="400" text-anchor="start">6 × 6.25 Gb/s · 8b/10b</text>
 <rect x="430.8" y="538" width="332.8" height="166" rx="17" fill="#FFFFFF" stroke="#CAD9E7" stroke-width="1"/>
@@ -88,7 +88,7 @@
 <rect x="68.0" y="751" width="332.8" height="166" rx="17" fill="#FFFFFF" stroke="#CAD9E7" stroke-width="1"/>
 <rect x="69.0" y="752" width="6" height="164" rx="3" fill="#225BB5" stroke="none" stroke-width="1"/>
 <text x="87.0" y="785" fill="#225BB5" font-size="24" font-weight="700" text-anchor="start">U19 · AD9625</text>
-<text x="87.0" y="813" fill="#173149" font-size="17" font-weight="400" text-anchor="start">2.5 GS/s · 12-bit two’s complement</text>
+<text x="87.0" y="813" fill="#173149" font-size="17" font-weight="400" text-anchor="start">2.5 GSPS · 12-bit two’s complement</text>
 <text x="87.0" y="838" fill="#173149" font-size="17" font-weight="400" text-anchor="start">DOUT0–4, 6</text>
 <text x="87.0" y="863" fill="#173149" font-size="17" font-weight="400" text-anchor="start">6 × 6.25 Gb/s · 8b/10b</text>
 <rect x="430.8" y="751" width="332.8" height="166" rx="17" fill="#FFFFFF" stroke="#CAD9E7" stroke-width="1"/>

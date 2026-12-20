@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="styles.css?v=10">
   <link rel="stylesheet" href="home.css?v=8">
   <script src="motion.js" defer></script>
-  <script src="signal-lab.js?v=2" defer></script>
+  <script src="signal-lab.js?v=10" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
@@ -77,10 +77,10 @@
         <div class="section-head"><h2 id="projects-title">FPGA 作品集</h2><p>从原始信号到主机数据的系统结构与实现细节。</p></div>
         <div class="project-grid">
         <a class="project-card" href="projects/optical-acquisition.html" aria-labelledby="card-optical-acquisition">
-          <div class="project-cover"><img src="assets/covers/optical-acquisition.svg" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
+          <div class="project-cover"><img src="assets/covers/optical-acquisition.svg?v=10" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
           <div class="project-copy">
             <p class="project-type">高速采集与光纤回读</p>
-            <h3 id="card-optical-acquisition">双通道 2.5 GS/s 万兆光口采集卡</h3>
+            <h3 id="card-optical-acquisition">双通道 2.5 GSPS 万兆光口采集卡</h3>
             <p class="project-summary">两路 AD9625 在共同窗口内采样，独立 DDR3 存储，采集完成后通过万兆光口分块回读。</p>
             <ul class="project-tags" aria-label="技术关键词"><li>Virtex-7</li><li>双 DDR3</li><li>JESD204B</li></ul>
             <span class="card-action" aria-hidden="true">项目详情 <span>→</span></span>
@@ -147,10 +147,10 @@
           </div>
         </a>
         <a class="project-card" href="projects/gigabit-acquisition.html" aria-labelledby="card-gigabit-acquisition">
-          <div class="project-cover"><img src="assets/covers/gigabit-acquisition.svg" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
+          <div class="project-cover"><img src="assets/covers/gigabit-acquisition.svg?v=10" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
           <div class="project-copy">
             <p class="project-type">千兆以太网采集系列 · 1G</p>
-            <h3 id="card-gigabit-acquisition">双通道 1 GS/s 千兆以太网采集卡</h3>
+            <h3 id="card-gigabit-acquisition">双通道 1 GSPS 千兆以太网采集卡</h3>
             <p class="project-summary">双 AD9680 通过 JESD204B 接入 Kintex-7，先将两路采样写入 DDR3，再交织、分包并经千兆 UDP 回传。</p>
             <ul class="project-tags" aria-label="技术关键词"><li>Kintex-7</li><li>JESD204B</li><li>GMII/RGMII</li></ul>
             <span class="card-action" aria-hidden="true">项目详情 <span>→</span></span>

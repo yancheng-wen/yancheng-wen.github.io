@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1845" viewBox="0 0 1920 1845" role="img" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
-<title>Dual-channel 2.5 GS/s DAQ · Capture sequence</title>
+<title>Dual-channel 2.5 GSPS DAQ · Capture sequence</title>
 <desc>The host requests a window. The FPGA captures both channels. The host verifies both before exporting a .v7cap file.</desc>
 <rect x="0" y="0" width="1920" height="1845" rx="0" fill="#EDF3F8" stroke="none" stroke-width="1"/>
 <rect x="0" y="0" width="1920" height="164" rx="0" fill="#0C2035" stroke="none" stroke-width="1"/>
@@ -10,7 +10,7 @@
 <polyline points="1716.00,28.00 1786.00,111.00 1920.00,111.00" fill="none" stroke="#1D3B54" stroke-width="1" stroke-linejoin="round"/>
 <polyline points="1758.00,28.00 1828.00,111.00 1920.00,111.00" fill="none" stroke="#1D3B54" stroke-width="1" stroke-linejoin="round"/>
 <polyline points="1800.00,28.00 1870.00,111.00 1920.00,111.00" fill="none" stroke="#1D3B54" stroke-width="1" stroke-linejoin="round"/>
-<text x="52" y="40" fill="#88DCCC" font-size="20" font-weight="700" text-anchor="start">Dual-channel 2.5 GS/s DAQ · Capture sequence</text>
+<text x="52" y="40" fill="#88DCCC" font-size="20" font-weight="700" text-anchor="start">Dual-channel 2.5 GSPS DAQ · Capture sequence</text>
 <text x="50" y="98" fill="#FFFFFF" font-size="48" font-weight="700" text-anchor="start">Control, storage, readout and verification</text>
 <text x="53" y="139" fill="#C0D5E5" font-size="22" font-weight="400" text-anchor="start">The host requests a window. The FPGA captures both channels. The host verifies both before exporting a .v7cap file.</text>
 <rect x="48" y="187" width="779" height="1506" rx="23" fill="#F7FAFD" stroke="#CAD9E7" stroke-width="1"/>
