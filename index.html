@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="记录我的 FPGA 工程、自绘 PCB 数据采集卡、上位机软件和 ESP32 作品，包含流程框图、软件界面和实物照片。">
+  <meta name="description" content="记录我的 FPGA 工程、自绘 PCB 数据采集卡、上位机软件和 ESP32 项目，包含流程框图、软件界面和实物照片。">
   <meta name="theme-color" content="#112638">
-  <title>Yancheng_Wen的个人博客 · FPGA、PCB、上位机软件与 ESP32 作品集</title>
+  <title>Yancheng_Wen的个人博客 · FPGA、PCB、上位机软件与 ESP32 工程实践</title>
   <script src="theme.js"></script>
   <link rel="stylesheet" href="styles.css?v=10">
   <link rel="stylesheet" href="home.css?v=8">
@@ -18,10 +18,10 @@
     <div class="wrap header-inner">
       <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
       <nav class="site-nav" aria-label="网站导航">
-        <a href="#projects">FPGA 作品集</a>
-        <a href="#pcb-projects">PCB 作品集</a>
+        <a href="#projects">FPGA 工程实践</a>
+        <a href="#pcb-projects">PCB 工程实践</a>
         <a href="#software-projects">上位机软件</a>
-        <a href="#esp32-projects">ESP32 作品集</a>
+        <a href="#esp32-projects">ESP32 工程实践</a>
         <a href="#debug-tools">辅助调试工具</a>
         <a href="#contact">联系</a>
       </nav>
@@ -34,11 +34,11 @@
           <div class="signal" aria-hidden="true"><svg viewBox="0 0 68 24"><path d="M0 12h13l5-6 6 12 7-16 7 20 6-14 4 4h20"/></svg> FPGA　/　PCB　/　EMBEDDED</div>
           <h1 id="home-title"><span>Yancheng_Wen</span>的个人博客</h1>
           <p>这里记录了本人硕士期间多个方向的工程实践及结果，若你对我所做的工作感兴趣，不妨通过<a href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">留言</a>或邮件的方式联系我，本人邮箱：wenyc_2002@163.com。</p>
-          <nav class="topics" aria-label="浏览作品分类">
-            <a href="#projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><strong>FPGA 作品集</strong><span>高速采集、时序控制与信号处理</span></a>
-            <a href="#pcb-projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 8h6l5 5h7M8 21v-6h2M16 3v5h5"/></svg><strong>PCB 作品集</strong><span>自绘采集卡的原理图、布局与实物</span></a>
+          <nav class="topics" aria-label="浏览工程分类">
+            <a href="#projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><strong>FPGA 工程实践</strong><span>高速采集、时序控制与信号处理</span></a>
+            <a href="#pcb-projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 8h6l5 5h7M8 21v-6h2M16 3v5h5"/></svg><strong>PCB 工程实践</strong><span>自绘采集卡的原理图、布局与实物</span></a>
             <a href="#software-projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v14H2zM8 21h8M12 18v3M5 11h3l2-4 4 8 2-4h3"/></svg><strong>上位机软件</strong><span>采集控制、数据存储与波形回放</span></a>
-            <a href="#esp32-projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8Q12-1 22 8M5 12Q12 5 19 12M8 16Q12 12 16 16M11 20h2"/></svg><strong>ESP32 作品集</strong><span>嵌入式终端与语音交互</span></a>
+            <a href="#esp32-projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8Q12-1 22 8M5 12Q12 5 19 12M8 16Q12 12 16 16M11 20h2"/></svg><strong>ESP32 工程实践</strong><span>嵌入式终端与语音交互</span></a>
             <a href="#debug-tools"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9M7 4h4v4H7zM14 10h4v4h-4zM8 16h4v4H8z"/></svg><strong>辅助调试工具</strong><span>示波器与信号发生器联调</span></a>
           </nav>
         </div>
@@ -74,7 +74,7 @@
           </section>
 
       <section id="projects" aria-labelledby="projects-title">
-        <div class="section-head"><h2 id="projects-title">FPGA 作品集</h2><p>从原始信号到主机数据的系统结构与实现细节。</p></div>
+        <div class="section-head"><h2 id="projects-title">FPGA 工程实践</h2><p>从原始信号到主机数据的系统结构与实现细节。</p></div>
         <div class="project-grid">
         <a class="project-card" href="projects/optical-acquisition.html" aria-labelledby="card-optical-acquisition">
           <div class="project-cover"><img src="assets/covers/optical-acquisition.svg?v=10" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
@@ -163,7 +163,7 @@
         </div>
       </section>
     <section class="portfolio-section" id="pcb-projects" aria-labelledby="pcb-projects-title">
-      <div class="section-head"><h2 id="pcb-projects-title">PCB 数据采集卡作品集</h2><p>从原理图、PCB 布局到 FPGA 采集和上位机回放。</p></div>
+      <div class="section-head"><h2 id="pcb-projects-title">PCB 数据采集卡工程实践</h2><p>从原理图、PCB 布局到 FPGA 采集和上位机回放。</p></div>
       <div class="project-grid board-grid">
         <a class="project-card board-card" href="projects/usb-acquisition-board.html" aria-labelledby="card-usb-board">
           <div class="project-cover"><img src="assets/covers/usb-board.svg" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
@@ -186,7 +186,7 @@
       </div>
     </section>
     <section class="portfolio-section" id="software-projects" aria-labelledby="software-projects-title">
-      <div class="section-head"><h2 id="software-projects-title">上位机软件作品集</h2><p>从板卡控制、可靠回读到桌面波形分析。</p></div>
+      <div class="section-head"><h2 id="software-projects-title">上位机软件工程实践</h2><p>从板卡控制、可靠回读到桌面波形分析。</p></div>
       <div class="project-grid board-grid">
         <a class="project-card feature-card" href="projects/qt-udp-daq-host.html" aria-labelledby="card-qt-udp-daq">
           <div class="project-cover"><img src="assets/covers/qt-udp-daq.svg" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
@@ -201,7 +201,7 @@
       </div>
     </section>
     <section class="portfolio-section" id="esp32-projects" aria-labelledby="esp32-projects-title">
-      <div class="section-head"><h2 id="esp32-projects-title">ESP32 作品集</h2><p>从自绘 PCB 到固件和 3D 打印装配。</p></div>
+      <div class="section-head"><h2 id="esp32-projects-title">ESP32 工程实践</h2><p>从自绘 PCB 到固件和 3D 打印装配。</p></div>
       <div class="project-grid board-grid">
         <article class="project-card" aria-labelledby="card-esp32-desktop">
           <div class="project-cover"><img src="assets/covers/esp32-desktop.svg" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
