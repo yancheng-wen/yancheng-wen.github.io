@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta name="description" content="I isolated one dual-channel ADC from the oscilloscope design and used an alternating test pattern to locate a common sampling point.">
+<meta content="#112638" name="theme-color"/>
+<title>LVDS Capture and Alignment · Yancheng_Wen</title>
+<script src="../theme.js"></script>
+<link href="../../styles.css?v=9" rel="stylesheet"/>
+<link href="../../home.css?v=8" rel="stylesheet"/>
+<script defer="" src="../../motion.js"></script>
+<script defer="" src="chapters.js"></script>
+<link href="../english.css" rel="stylesheet"/><script defer="" src="../lang.js"></script><link href="https://yancheng-wen.github.io/projects/lvds-lab.html" hreflang="zh-CN" rel="alternate"/><link href="https://yancheng-wen.github.io/en/projects/lvds-lab.html" hreflang="en" rel="alternate"/></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../index.html"><span aria-hidden="true" class="brand-mark"></span><span>Yancheng_Wen</span></a>
+<nav aria-label="Site navigation" class="site-nav">
+<a href="../index.html#projects">FPGA</a>
+<a href="../index.html#pcb-projects">PCB Design</a>
+<a href="../index.html#software-projects">PC Software</a>
+<a href="../index.html#esp32-projects">ESP32</a>
+<a href="../index.html#debug-tools">Lab Tools</a>
+<a href="#contact">Contact</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="detail-header">
+<div class="wrap detail-head-inner">
+<a class="back-link" href="../index.html#interfaces" title="Interface Labs"><span aria-hidden="true">←</span> <span class="return-name">Back</span></a>
+<p class="project-type">LAB 06　/　ADC</p><h1>LVDS Capture and Alignment</h1><p class="detail-intro">I isolated one dual-channel ADC from the oscilloscope design and used an alternating test pattern to locate a common sampling point.</p><dl class="fact-grid"><div><dt>ADC</dt><dd>ADS4249</dd></div><div><dt>DCO</dt><dd>250 MHz DCO</dd></div><div><dt>Resolution</dt><dd>14 bit</dd></div><div><dt>Delay</dt><dd>32 taps</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">Introduction</a><a href="#bus">Interface</a><a href="#board">Schematics</a><a href="#pins">Pin map</a><a href="#ip">Vivado IP</a><a href="#rtl">RTL flow</a><a href="#sim">Simulation</a><a href="#timing">Implementation</a><a href="#bench">Board debug</a><a href="#files">Lab files</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>Why do high-speed ADCs use differential outputs?</h2><p>Low-voltage differential signaling (LVDS) represents a bit by the voltage difference between two conductors. Comparing the two inputs rejects some noise coupled equally onto both wires. High-speed ADCs, industrial cameras and display panels use LVDS. The device’s data format determines which bits appear on each pair and on which clock edges.</p><p>The ADS4249 produces 14 bits per conversion on each channel. It distributes them across seven differential pairs and forwards a data clock (DCO). The FPGA samples both clock edges and combines the bits into one sample. This reduces the number of pairs and gives the receiver a timing reference that travels with the data.</p><p>Traces, packages and input buffers introduce delay. If the sampling edge falls near a data transition, an occasional bit error can appear as a spike in the waveform. I use a known ADC pattern to sweep the input delay and select the middle of a range where both channels consistently decode correctly.</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>Source-synchronous capture</h2><p>Seven differential pairs carry each 14-bit sample over two DCO edges. I correct the board polarity, reassemble each sample and use its top 12 bits for training.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/lvds-lab/en-bus.svg" target="_blank" rel="noopener"><img src="../../assets/lvds-lab/en-bus.svg" alt="ADS4249 · Two channels · 32 delay taps" loading="lazy"><span>Full size ↗</span></a><figcaption>ADS4249 · Two channels · 32 delay taps</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>Tracing the ADC outputs</h2><p>Sheet 8 shows the first ADC, buses A and B and DCO. Sheet 9 shows their clock source. I kept the pin polarities in the constraints and applied masks 0x7A and 0x27 in RTL.</p></div><div class="board-figures"><figure class="figure figure-image"><a class="figure-link" href="../../assets/lvds-lab/p8.webp" target="_blank" rel="noopener"><img src="../../assets/lvds-lab/p8.webp" alt="p. 8 · ADS4249 · A / B / DCO" loading="lazy"><span>Full size ↗</span></a><figcaption>p. 8 · ADS4249 · A / B / DCO</figcaption></figure><figure class="figure figure-image"><a class="figure-link" href="../../assets/lvds-lab/p9.webp" target="_blank" rel="noopener"><img src="../../assets/lvds-lab/p9.webp" alt="p. 9 · LMK · ADC CLK" loading="lazy"><span>Full size ↗</span></a><figcaption>p. 9 · LMK · ADC CLK</figcaption></figure></div><a class="button" target="_blank" rel="noopener" href="../../assets/fpga-schematics/oscilloscope.pdf">Full schematic PDF ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>Signals, pins and I/O standards</h2><p>Key connections are listed below. See constraints/top.xdc for the full pin map.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DCO_N</td><td style="padding:11px;border-bottom:1px solid var(--line)">K25</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">A0_P / B0_N</td><td style="padding:11px;border-bottom:1px solid var(--line)">L30 / M23</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">SYS</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>IDELAYCTRL · IDELAYE2</h2><p>The original design shifts the clock. In this lab I load the same tap into 14 VAR_LOAD delay cells to find a common window. Calibration and configuration status cross into the DCO domain separately. The ILA has a 64-bit probe and a depth of 2,048 samples.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>Selecting the sampling point</h2><p>Each tap settles for 12 cycles before 20 checks. A mismatch on either channel rejects the tap. The scanner selects the midpoint of the widest passing interval, then writes 0x2500 and 0x2B00 to restore sampling.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/lvds-lab/en-flow.svg" target="_blank" rel="noopener"><img src="../../assets/lvds-lab/en-flow.svg" alt="rtl/top.v · rtl/engine.v" loading="lazy"><span>Full size ↗</span></a><figcaption>rtl/top.v · rtl/engine.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>Three training cases</h2><p>I injected valid ranges 3–6 and 12–24. The scanner selected tap 18. With only 26–31 valid it selected 29. With no matches good stayed low. The plot shows the first simulated case.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/lvds-lab/en-wave.svg" target="_blank" rel="noopener"><img src="../../assets/lvds-lab/en-wave.svg" alt="XSim · sim/tb.v → trace.csv · Cycle number" loading="lazy"><span>Full size ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · Cycle number</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>Post-route timing and utilization</h2><p>I routed the design including the ILA in Vivado 2019.2. These results cover constrained internal paths. External I/O timing depends on board delays.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS / WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">0.596 ns / 0.057 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Setup / Hold · failing endpoints</td><td style="padding:11px;border-bottom:1px solid var(--line)">0 / 0</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1475 / 2349 / 4.5</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC · warnings</td><td style="padding:11px;border-bottom:1px solid var(--line)">RPBF-3, RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>From test patterns to samples</h2><p>I trigger on probe0[40] and read pass [39], tap [38:34] and width [33:28]. Once streaming, I inspect both channels at [27:14] and [13:0]. Tap 18 is specific to the synthetic test.</p></div></section>
+<section class="detail-section" id="files"><div class="prose"><h2>Rebuild from source</h2><p>I recreated the IP in a clean directory and reproduced the same trace.csv byte for byte. Run these commands in a short ASCII path from the Vivado 2019.2 command prompt.</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/create.tcl
+vivado -mode batch -source scripts/simulate.tcl
+cd CODEX
+vivado -mode batch -source ../scripts/run.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-lvds-ads4249-lab" target="_blank" rel="noopener">GitHub ↗</a> <a class="button button-dark" download href="../../assets/lvds-lab/lvds_ads4249.zip">Download source ZIP ↓</a></section><section aria-labelledby="contact-title" class="contact-panel contact-detail" id="contact">
+<div>
+<h2 id="contact-title">Discuss this project</h2>
+<p>Please indicate the features, interfaces, or application scenarios that you are interested in. <span class="contact-note">When leaving comments in the GitHub discussion area, please include the name of your project.</span></p>
+</div>
+<a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">Open GitHub Discussions <span aria-hidden="true">↗</span></a>
+</section>
+</article>
+</main>
+<footer class="site-footer">
+<div class="wrap footer-inner">
+<span>Yancheng_Wen</span>
+<a href="https://github.com/yancheng-wen/yancheng-wen.github.io">Website repository <span aria-hidden="true">↗</span></a>
+</div>
+</footer>
+</body>
+</html>

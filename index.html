@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="home.css?v=8">
   <script src="motion.js" defer></script>
   <script src="signal-lab.js?v=10" defer></script>
+<link rel="stylesheet" href="interface.css">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
@@ -40,6 +41,7 @@
             <a href="#software-projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v14H2zM8 21h8M12 18v3M5 11h3l2-4 4 8 2-4h3"/></svg><strong>上位机软件</strong><span>采集控制、数据存储与波形回放</span></a>
             <a href="#esp32-projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8Q12-1 22 8M5 12Q12 5 19 12M8 16Q12 12 16 16M11 20h2"/></svg><strong>ESP32 工程实践</strong><span>嵌入式终端与语音交互</span></a>
             <a href="#debug-tools"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9M7 4h4v4H7zM14 10h4v4h-4zM8 16h4v4H8z"/></svg><strong>辅助调试工具</strong><span>示波器与信号发生器联调</span></a>
+<a href="#interfaces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16h5V7h5v9h5V7h5"/></svg><strong>接口开发与调试</strong><span>接口原理与时序验证</span></a>
           </nav>
         </div>
         <section class="hero-preview" aria-label="信号与数据演示">
@@ -254,7 +256,26 @@
         </a>
       </div>
     </section>
-    <section class="contact-panel" id="contact" aria-labelledby="contact-title">
+    <section class="portfolio-section" id="interfaces" aria-labelledby="interfaces-title">
+ <div class="section-head"><h2 id="interfaces-title">接口开发与调试</h2><p>从实际工程中提取接口，用独立实验验证关键时序。</p></div>
+ <a class="lab-entry" href="projects/ddr3-lab.html">
+  <b>LAB 01</b>
+  <div><h3>DDR3 突发读写与数据校验</h3><p>AXI4 · 512 位 · 16 拍突发读写与故障注入</p></div>
+  <strong>查看实验 →</strong>
+ </a>
+ <a class="lab-entry" href="projects/xdma-lab.html"><b>LAB 02</b><div><h3>PCIe XDMA 数据传输</h3><p>Gen2 ×4 · 128 位 AXI4 · 片上存储读写校验</p></div><strong>查看实验 →</strong></a>
+
+ <a class="lab-entry" href="projects/udp10g-lab.html"><b>LAB 03</b><div><h3>万兆以太网 UDP</h3><p>10GBASE-R · 64 位 AXI4-Stream · UDP 组帧与发送</p></div><strong>查看实验 →</strong></a>
+
+ <a class="lab-entry" href="projects/rgmii-lab.html"><b>LAB 04</b><div><h3>RGMII/GMII 千兆通信</h3><p>125 MHz · 双沿收发 · PHY 回环</p></div><strong>查看实验 →</strong></a>
+
+ <a class="lab-entry" href="projects/lmk04828-lab.html"><b>LAB 05</b><div><h3>LMK04828 时钟配置</h3><p>三线 SPI · 131 条指令 · 时钟树</p></div><strong>查看实验 →</strong></a>
+
+ <a class="lab-entry" href="projects/lvds-lab.html"><b>LAB 06</b><div><h3>LVDS 数据采集与对齐</h3><p>ADS4249 · 双通道 · 32 档延时扫描</p></div><strong>查看实验 →</strong></a>
+
+ <a class="lab-entry" href="projects/camera-link-lab.html"><b>LAB 07</b><div><h3>Camera Link 图像接收</h3><p>Virtex-7 · 7:1 解串 · 行场有效信号</p></div><strong>查看实验 →</strong></a>
+</section>
+<section class="contact-panel" id="contact" aria-labelledby="contact-title">
       <div>
         <h2 id="contact-title">项目交流</h2>
         <p>如果你想了解某个工程的实现细节，或想讨论一个具体需求，欢迎在 GitHub 讨论区留言。<span class="contact-note">使用 GitHub 账号即可发起讨论。 </span></p>

@@ -71,9 +71,10 @@
       </div>
     </section>
     <section id="schematics" class="detail-section" aria-labelledby="heading-schematics">
-      <div class="prose"><h2 id="heading-schematics">底板原理图 · 三种板卡的现场接口</h2></div>
-      <div class="prose"><p>五个 FPGA 工程共用一套主机寄存器访问方式。下面选取三块板的电路，分别看寄存器写入如何改变模拟输出、外部开关状态如何读回，以及 PWM 和串口信号如何接到外部设备。</p></div>
-      <div class="board-figures">
+      <div class="prose"><h2 id="heading-schematics">底板原理图 · 五块板卡的现场接口</h2><p>五块板卡共用 PCIe 寄存器访问方式，区别在于寄存器背后连接的电路。我把模拟量输入和数字量输出放在一起看，前者要把八路采样值完整送到主机，后者要在输出故障发生时就地关断对应通道。</p></div>
+<div class="board-figures"><figure class="figure"><a class="figure-link" href="../assets/fpga-schematics/pxie-analog-input.png" target="_blank" rel="noopener"><img src="../assets/fpga-schematics/pxie-analog-input.webp" loading="lazy" decoding="async" alt="PXIe-A8127 模拟量输入板"><span>查看高清局部 ↗</span></a><figcaption>PXIe-A8127 模拟量输入板 · 第 5 页。右侧八对 AINP、AINN 来自第 3 页的 THP210 差分前端。ADS127L18 将八路转换结果分别送到 AD_DOUT0 至 AD_DOUT7。</figcaption></figure><figure class="figure"><a class="figure-link" href="../assets/fpga-schematics/pxie-digital-output.png" target="_blank" rel="noopener"><img src="../assets/fpga-schematics/pxie-digital-output.webp" loading="lazy" decoding="async" alt="PXIe-D3200 数字量输出板"><span>查看高清局部 ↗</span></a><figcaption>PXIe-D3200 数字量输出板 · 第 3 页。图中一片 TPS4H160A 控制四路高边输出。全板共八片，对应 PCB 上的 OUT1 至 OUT32。每路都有独立的低有效 ST 诊断信号。</figcaption></figure></div>
+<div class="prose" style="margin-top:1.25rem"><p>在输入板上，我用 AD_FSYNC 定位帧边界，按 AD_DCLK 同步移入八路串行数据。每路收满 32 位后，主机可从高 8 位读取状态，从低 24 位还原有符号样点。调试时先核对帧边界，再检查通道顺序和符号位。</p><p>在输出板上，主机写入的开关命令还要经过保护逻辑。FPGA 检测到某一路 ST 从高变低，就锁存该路故障并强制拉低对应的 IN。即使 ST 恢复为高，故障标志仍保留，直到主机发出清除命令。这样，关断动作不依赖软件轮询。</p><h3 style="margin-top:1.4rem">模拟量输出与数字量输入</h3></div>
+<div class="board-figures">
         <figure class="figure">
           <a class="figure-link" href="../assets/fpga-schematics/pxie-dac.png" target="_blank" rel="noopener" aria-label="PXIe-A5676 模拟量输出板 · 第4页，新窗口查看高清局部">
             <img src="../assets/fpga-schematics/pxie-dac.webp" width="899" height="651" loading="lazy" decoding="async" alt="PXIe-A5676 模拟量输出板 · 第4页">
@@ -89,7 +90,7 @@
           <figcaption>PXIe-D3201 数字量输入板 · 第2页。图中两路输入经过限流电阻和 CT817C 光耦，转换到 3.3 V 逻辑侧。FPGA 汇集 32 路输入状态供主机读取。</figcaption>
         </figure>
       </div>
-      <div class="prose"><p>PXIe-C2342 混合通信板同时提供八路 PWM 可分别设置频率、占空比和相位。三路半双工 RS485 各自管理收发 FIFO 和方向切换。下图分别选取前四路 PWM 的隔离电路和第一路串口的收发电路。</p></div>
+      <div class="prose"><p>PXIe-C2342 混合通信板提供八路 PWM，每路可分别设置频率、占空比和相位。三路半双工 RS485 各自管理收发 FIFO 和方向切换。下图分别选取前四路 PWM 的隔离电路和第一路串口的收发电路。</p></div>
       <div class="board-figures">
         <figure class="figure">
           <a class="figure-link" href="../assets/fpga-schematics/pxie-pwm.png" target="_blank" rel="noopener" aria-label="PXIe-C2342 · 第3页，PWM 数字隔离，新窗口查看高清局部">
@@ -251,9 +252,11 @@
     <section id="schematic-pdf" class="detail-section" aria-labelledby="heading-pdf">
       <div class="prose"><h2 id="heading-pdf">完整原理图 PDF</h2></div>
       <div class="hero-actions">
-        <a class="button button-dark" href="../assets/fpga-schematics/pxie-analog-output.pdf" target="_blank" rel="noopener">查看模拟量输出板 PDF（11 页） <span aria-hidden="true">↗</span></a>
-        <a class="button button-dark" href="../assets/fpga-schematics/pxie-digital-input.pdf" target="_blank" rel="noopener">查看数字量输入板 PDF（9 页） <span aria-hidden="true">↗</span></a>
-        <a class="button button-dark" href="../assets/fpga-schematics/pxie-communication.pdf" target="_blank" rel="noopener">查看混合通信板 PDF（12 页） <span aria-hidden="true">↗</span></a>
+        <a class="button button-dark" href="../assets/fpga-schematics/pxie-analog-input.pdf" target="_blank" rel="noopener">模拟量输入板（11 页） PDF ↗</a>
+<a class="button button-dark" href="../assets/fpga-schematics/pxie-analog-output.pdf" target="_blank" rel="noopener">模拟量输出板（11 页） PDF ↗</a>
+        <a class="button button-dark" href="../assets/fpga-schematics/pxie-digital-input.pdf" target="_blank" rel="noopener">数字量输入板（9 页） PDF ↗</a>
+        <a class="button button-dark" href="../assets/fpga-schematics/pxie-digital-output.pdf" target="_blank" rel="noopener">数字量输出板（10 页） PDF ↗</a>
+<a class="button button-dark" href="../assets/fpga-schematics/pxie-communication.pdf" target="_blank" rel="noopener">混合通信板（12 页） PDF ↗</a>
       </div>
     </section>
     <section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">

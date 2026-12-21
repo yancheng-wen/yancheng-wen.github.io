@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta name="description" content="I isolated the PHY interface from the acquisition card. The FPGA combines two nibbles into one byte and transmits it back without a UDP stack.">
+<meta content="#112638" name="theme-color"/>
+<title>RGMII/GMII Gigabit Ethernet · Yancheng_Wen</title>
+<script src="../theme.js"></script>
+<link href="../../styles.css?v=9" rel="stylesheet"/>
+<link href="../../home.css?v=8" rel="stylesheet"/>
+<script defer="" src="../../motion.js"></script>
+<script defer="" src="chapters.js"></script>
+<link href="../english.css" rel="stylesheet"/><script defer="" src="../lang.js"></script><link href="https://yancheng-wen.github.io/projects/rgmii-lab.html" hreflang="zh-CN" rel="alternate"/><link href="https://yancheng-wen.github.io/en/projects/rgmii-lab.html" hreflang="en" rel="alternate"/></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../index.html"><span aria-hidden="true" class="brand-mark"></span><span>Yancheng_Wen</span></a>
+<nav aria-label="Site navigation" class="site-nav">
+<a href="../index.html#projects">FPGA</a>
+<a href="../index.html#pcb-projects">PCB Design</a>
+<a href="../index.html#software-projects">PC Software</a>
+<a href="../index.html#esp32-projects">ESP32</a>
+<a href="../index.html#debug-tools">Lab Tools</a>
+<a href="#contact">Contact</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="detail-header">
+<div class="wrap detail-head-inner">
+<a class="back-link" href="../index.html#interfaces" title="Interface Labs"><span aria-hidden="true">←</span> <span class="return-name">Back</span></a>
+<p class="project-type">LAB 04　/　ETHERNET</p><h1>RGMII/GMII Gigabit Ethernet</h1><p class="detail-intro">I isolated the PHY interface from the acquisition card. The FPGA combines two nibbles into one byte and transmits it back without a UDP stack.</p><dl class="fact-grid"><div><dt>Link</dt><dd>PHY ↔ FPGA</dd></div><div><dt>RXC</dt><dd>125 MHz</dd></div><div><dt>RGMII</dt><dd>4 bit DDR</dd></div><div><dt>GMII</dt><dd>8 bit GMII</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">Introduction</a><a href="#bus">Interface</a><a href="#board">Schematics</a><a href="#pins">Pin map</a><a href="#ip">Vivado IP</a><a href="#rtl">RTL flow</a><a href="#sim">Simulation</a><a href="#timing">Implementation</a><a href="#bench">Board debug</a><a href="#files">Lab files</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>What connects the Ethernet PHY to the FPGA?</h2><p>The media access controller (MAC) sends and receives Ethernet frames. The physical layer transceiver (PHY) converts digital data into signals for the cable and recovers incoming data. GMII and RGMII are board-level interfaces between these two functions, also found in routers and embedded processor boards.</p><p>At gigabit speed, GMII uses eight data lines in each direction to transfer one byte per 125 MHz cycle. RGMII uses four lines per direction and transfers half a byte on each clock edge. This saves pins while maintaining throughput, but both edges must now meet the receiver’s timing requirements.</p><p>Intermittent packet loss might come from clock skew or from frame handling higher up the stack. I reconstruct the GMII byte and error flag in the FPGA and loop them back to the PHY to examine this part of the path independently.</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>One byte across two edges</h2><p>At 125 MHz, the rising edge carries the low nibble and DV. The falling edge carries the high nibble and DV XOR ER. XORing the two control samples recovers ER.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/rgmii-lab/en-bus.svg" target="_blank" rel="noopener"><img src="../../assets/rgmii-lab/en-bus.svg" alt="125 MHz · DDR I/O · PHY loopback" loading="lazy"><span>Full size ↗</span></a><figcaption>125 MHz · DDR I/O · PHY loopback</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>From the PHY to the board headers</h2><p>I traced the KSZ9031 buses on sheet 5 to the connectors on sheet 12. The PLL converts the 100 MHz input on T26 to a 200 MHz calibration clock. RXC from the PHY clocks the data path.</p></div><div class="board-figures"><figure class="figure figure-image"><a class="figure-link" href="../../assets/rgmii-lab/p5.webp" target="_blank" rel="noopener"><img src="../../assets/rgmii-lab/p5.webp" alt="p. 5 · PHY · KSZ9031" loading="lazy"><span>Full size ↗</span></a><figcaption>p. 5 · PHY · KSZ9031</figcaption></figure><figure class="figure figure-image"><a class="figure-link" href="../../assets/rgmii-lab/p12.webp" target="_blank" rel="noopener"><img src="../../assets/rgmii-lab/p12.webp" alt="p. 12 · FPGA · RGMII" loading="lazy"><span>Full size ↗</span></a><figcaption>p. 12 · FPGA · RGMII</figcaption></figure></div><a class="button" target="_blank" rel="noopener" href="../../assets/ethernet-series/jesd.pdf">Full schematic PDF ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>Signals, pins and I/O standards</h2><p>Key connections are listed below. See constraints/top.xdc for the full pin map.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">SYS / RESET_N</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26 / E16</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">RXC / RX_CTL</td><td style="padding:11px;border-bottom:1px solid var(--line)">F15 / G14</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">TXC / TX_CTL</td><td style="padding:11px;border-bottom:1px solid var(--line)">A11 / A12</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>IDELAYE2 · IDDR · ODDR</h2><p>I kept the board’s fixed 30-tap input delay and aligned both edges with SAME_EDGE_PIPELINED. F15 uses the original non-dedicated clock route. Check PHY delays and clock skew for each board. The ILA has a 64-bit probe and a depth of 2,048 samples.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>Byte loopback</h2><p>I register the byte and both control bits, then drive the low and high nibbles into ODDR D1 and D2. Another ODDR alternates one and zero to forward TXC.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/rgmii-lab/en-flow.svg" target="_blank" rel="noopener"><img src="../../assets/rgmii-lab/en-flow.svg" alt="rtl/top.v · rtl/engine.v" loading="lazy"><span>Full size ↗</span></a><figcaption>rtl/top.v · rtl/engine.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>All 1,024 data and control combinations</h2><p>I checked GMII decoding and both outgoing edge values for 256 bytes and four control combinations. The first 16 cycles show how the two control samples determine ER.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/rgmii-lab/en-wave.svg" target="_blank" rel="noopener"><img src="../../assets/rgmii-lab/en-wave.svg" alt="XSim · sim/tb.v → trace.csv · Cycle number" loading="lazy"><span>Full size ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · Cycle number</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>Post-route timing and utilization</h2><p>I routed the design including the ILA in Vivado 2019.2. These results cover constrained internal paths. External I/O timing depends on board delays.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS / WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">3.367 ns / 0.046 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Setup / Hold · failing endpoints</td><td style="padding:11px;border-bottom:1px solid var(--line)">0 / 0</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1127 / 2054 / 4</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC · warnings</td><td style="padding:11px;border-bottom:1px solid var(--line)">PLCK-12, RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>Loopback on an isolated link</h2><p>Connect only to an isolated test port to avoid network loops. Trigger on probe0[29], inspect error bit [28] and byte [27:20], then compare [19:10] with [9:0] one cycle earlier.</p></div></section>
+<section class="detail-section" id="files"><div class="prose"><h2>Rebuild from source</h2><p>I recreated the IP in a clean directory and reproduced the same trace.csv byte for byte. Run these commands in a short ASCII path from the Vivado 2019.2 command prompt.</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/create.tcl
+vivado -mode batch -source scripts/simulate.tcl
+cd CODEX
+vivado -mode batch -source ../scripts/run.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-rgmii-gmii-lab" target="_blank" rel="noopener">GitHub ↗</a> <a class="button button-dark" download href="../../assets/rgmii-lab/rgmii_gmii.zip">Download source ZIP ↓</a></section><section aria-labelledby="contact-title" class="contact-panel contact-detail" id="contact">
+<div>
+<h2 id="contact-title">Discuss this project</h2>
+<p>Please indicate the features, interfaces, or application scenarios that you are interested in. <span class="contact-note">When leaving comments in the GitHub discussion area, please include the name of your project.</span></p>
+</div>
+<a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">Open GitHub Discussions <span aria-hidden="true">↗</span></a>
+</section>
+</article>
+</main>
+<footer class="site-footer">
+<div class="wrap footer-inner">
+<span>Yancheng_Wen</span>
+<a href="https://github.com/yancheng-wen/yancheng-wen.github.io">Website repository <span aria-hidden="true">↗</span></a>
+</div>
+</footer>
+</body>
+</html>

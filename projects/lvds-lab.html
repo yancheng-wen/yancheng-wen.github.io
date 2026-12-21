@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="我把示波器采集卡的一片双通道 ADC 单独接入 FPGA，用交替测试码确定两路数据都能稳定接收的采样位置。">
+  <meta name="theme-color" content="#112638">
+  <title>LVDS 数据采集与对齐 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">LAB 06　/　ADC</p><h1>LVDS 数据采集与对齐</h1><p class="detail-intro">我把示波器采集卡的一片双通道 ADC 单独接入 FPGA，用交替测试码确定两路数据都能稳定接收的采样位置。</p><dl class="fact-grid"><div><dt>ADC</dt><dd>ADS4249</dd></div><div><dt>DCO</dt><dd>250 MHz DCO</dd></div><div><dt>分辨率</dt><dd>14 bit</dd></div><div><dt>延时</dt><dd>32 taps</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">接口介绍</a><a href="#bus">接口原理</a><a href="#board">硬件原理图</a><a href="#pins">引脚约束</a><a href="#ip">Vivado 配置</a><a href="#rtl">RTL 流程</a><a href="#sim">仿真波形</a><a href="#timing">实现报告</a><a href="#bench">板级调试</a><a href="#files">工程下载</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>高速 ADC 为什么用差分线输出数据？</h2><p>低压差分信号（LVDS）用两根导线之间的电压差表示一个逻辑位。接收器比较正、负端的电压，能抑制一部分同时耦合到两根线上的干扰。高速 ADC、工业相机和显示面板常用这种电气接口。具体哪一位在哪根线上、在哪个时钟边沿出现，则由器件的数据格式决定。</p><p>以本页的 ADS4249 为例，一个通道每次转换产生 14 位数据。ADC 把这些位分配到七对差分线上，同时送出随路时钟 DCO。FPGA 在时钟的两个边沿分别取数，再把它们拼回一个样本。这样既能减少数据线数量，也让接收端有了与数据一起到达的时间参考。</p><p>实际电路中的走线、封装和输入缓冲都会引入延时。如果时钟边沿恰好落在数据翻转附近，偶发的单个位错误就可能表现为波形尖峰。我让 ADC 先输出已知测试码，逐档改变输入延时，找出两路数据都能连续正确接收的区间，再选取中间位置。</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>随路时钟与双沿采样</h2><p>每通道用七对差分线发送 14 位样本。DCO 的上升沿和下降沿各携带一半数据。接收端按板上极性校正后重新拼接，取每路高 12 位做训练判定。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/lvds-lab/zh-bus.svg" target="_blank" rel="noopener"><img src="../assets/lvds-lab/zh-bus.svg" alt="ADS4249 · 双通道 · 32 档延时扫描" loading="lazy"><span>查看大图 ↗</span></a><figcaption>ADS4249 · 双通道 · 32 档延时扫描</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>沿 ADC 输出追踪差分线</h2><p>我从原理图第 8 页核对第一片 ADC 的 A、B 通道和 DCO，再从第 9 页确认上游时钟。约束按实际 P/N 端标注，RTL 按两组掩码 0x7A 和 0x27 处理板上反相。</p></div><div class="board-figures"><figure class="figure figure-image"><a class="figure-link" href="../assets/lvds-lab/p8.webp" target="_blank" rel="noopener"><img src="../assets/lvds-lab/p8.webp" alt="p. 8 · ADS4249 · A / B / DCO" loading="lazy"><span>查看大图 ↗</span></a><figcaption>p. 8 · ADS4249 · A / B / DCO</figcaption></figure><figure class="figure figure-image"><a class="figure-link" href="../assets/lvds-lab/p9.webp" target="_blank" rel="noopener"><img src="../assets/lvds-lab/p9.webp" alt="p. 9 · LMK · ADC CLK" loading="lazy"><span>查看大图 ↗</span></a><figcaption>p. 9 · LMK · ADC CLK</figcaption></figure></div><a class="button" target="_blank" rel="noopener" href="../assets/fpga-schematics/oscilloscope.pdf">完整原理图 PDF ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>信号、管脚与电气标准</h2><p>下表列出关键连接，完整分配见工程中的 constraints/top.xdc。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DCO_N</td><td style="padding:11px;border-bottom:1px solid var(--line)">K25</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">A0_P / B0_N</td><td style="padding:11px;border-bottom:1px solid var(--line)">L30 / M23</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">SYS</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>IDELAYCTRL · IDELAYE2</h2><p>原工程移动采样时钟，独立实验改为同步调整 14 条数据线的 IDELAYE2。每条都用 VAR_LOAD 装入同一个档位，寻找公共窗口。校准就绪和配置状态分别同步进入 DCO 域。 调试核使用 64 位探针，采样深度为 2,048。</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>扫描与选点</h2><p>每档先留 12 拍稳定，再连续检查 20 拍。任一通道失配即淘汰该档。扫描器保存最长连续通过区间的中点，扫描成功后发送 0x2500 和 0x2B00 切回采样模式。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/lvds-lab/zh-flow.svg" target="_blank" rel="noopener"><img src="../assets/lvds-lab/zh-flow.svg" alt="rtl/top.v · rtl/engine.v" loading="lazy"><span>查看大图 ↗</span></a><figcaption>rtl/top.v · rtl/engine.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>两个窗口、边界窗口和空窗口</h2><p>我在测试平台注入两段有效区间 3–6 和 12–24，扫描器选中第 18 档。第二组仅 26–31 有效，选中第 29 档。第三组全部失败，good 保持为 0。图中为第一组的模拟输入与扫描结果。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/lvds-lab/zh-wave.svg" target="_blank" rel="noopener"><img src="../assets/lvds-lab/zh-wave.svg" alt="XSim · sim/tb.v → trace.csv · 横轴为仿真周期" loading="lazy"><span>查看大图 ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · 横轴为仿真周期</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>布线后时序与资源</h2><p>我在 Vivado 2019.2 中对包含 ILA 的工程完成布线。下表仅统计受约束的内部路径，外部接口时序需结合板级延时评估。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS / WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">0.596 ns / 0.057 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Setup / Hold · 失败端点</td><td style="padding:11px;border-bottom:1px solid var(--line)">0 / 0</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1475 / 2349 / 4.5</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC · 警告</td><td style="padding:11px;border-bottom:1px solid var(--line)">RPBF-3, RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>从训练码切换到采样值</h2><p>我用 probe0[40] 触发扫描结束，对照 [39] 的通过标志、[38:34] 的档位与 [33:28] 的窗口宽度。进入正常采样后看 [27:14] 和 [13:0] 两路数据。仿真中的第 18 档只用于验证选点算法。</p></div></section>
+<section class="detail-section" id="files"><div class="prose"><h2>从压缩包重建工程</h2><p>我将工程解压到独立目录，重新生成 IP 并复跑仿真，两次导出的 trace.csv 完全一致。使用 Vivado 2019.2 命令行，在解压后的短英文路径执行以下命令。</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/create.tcl
+vivado -mode batch -source scripts/simulate.tcl
+cd CODEX
+vivado -mode batch -source ../scripts/run.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-lvds-ads4249-lab" target="_blank" rel="noopener">GitHub ↗</a> <a class="button button-dark" download href="../assets/lvds-lab/lvds_ads4249.zip">下载工程源文件 ZIP ↓</a></section><section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

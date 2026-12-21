@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="我从 V7 相机工程中保留 Base 模式的 X 链路和像素映射，用 7 系列原语重写接收端，沿着一行图像检查数据从串行输入变成三路 8 位值的过程。">
+  <meta name="theme-color" content="#112638">
+  <title>Camera Link 图像接收 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">LAB 07　/　VIDEO</p><h1>Camera Link 图像接收</h1><p class="detail-intro">我从 V7 相机工程中保留 Base 模式的 X 链路和像素映射，用 7 系列原语重写接收端，沿着一行图像检查数据从串行输入变成三路 8 位值的过程。</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>XC7VX690T</dd></div><div><dt>PCLK</dt><dd>40 MHz</dd></div><div><dt>LVDS</dt><dd>280 Mb/s ×4</dd></div><div><dt>数据</dt><dd>3 × 8 bit</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">接口介绍</a><a href="#bus">接口原理</a><a href="#board">硬件原理图</a><a href="#pins">引脚约束</a><a href="#ip">Vivado 配置</a><a href="#rtl">RTL 流程</a><a href="#sim">仿真波形</a><a href="#timing">实现报告</a><a href="#bench">板级调试</a><a href="#files">工程下载</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>Camera Link 怎样把相机画面送到采集卡？</h2><p>Camera Link 是工业相机与图像采集卡之间的数字接口标准，常用于生产线外观检测、线阵扫描和高速机器视觉。相机把像素数据和时钟通过电缆送到采集卡，采集卡根据有效信号识别每行和每帧的边界，再把图像交给缓存或后续处理模块。</p><p>以线阵相机检查连续移动的材料为例，相机每次输出一行像素，采集卡要把一行行数据依次排好。相邻两行之间可能仍有时钟，但这段时间的数据不能写进画面。接收端要结合帧有效 FVAL、行有效 LVAL 和数据有效 DVAL 判断哪些时刻有可用数据。若把行间空白也当成像素，下一行就可能从错误的位置开始。</p><p>本实验采用 Base 模式的 X 链路。FPGA 先把四路串行数据还原为并行字，再按相机的映射规则提取 A、B、C 三组数据和有效标志。三组数据具体代表颜色分量还是不同像素，要看相机的输出格式。下面从接线、字边界和行计数三个环节检查接收过程。</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>每个字时钟接收 28 位</h2><p>相机送出 40 MHz 随路时钟。四对数据线每对每周期串行传输 7 位，合并成 28 位。其中 24 位承载数据，另有 FVAL、LVAL、DVAL 和一个保留位。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/camera-link-lab/zh-bus.svg" target="_blank" rel="noopener"><img src="../assets/camera-link-lab/zh-bus.svg" alt="Virtex-7 · 7:1 解串 · 行场有效信号" loading="lazy"><span>查看大图 ↗</span></a><figcaption>Virtex-7 · 7:1 解串 · 行场有效信号</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>从相机连接器到 FMC</h2><p>我按扩展板图纸核对 X 链路的四对数据与一对时钟，再用 V7 工程约束确定 FPGA 管脚。下表列出差分对正端，负端由对应差分管脚配对。</p></div><div class="board-figures"><figure class="figure figure-image"><a class="figure-link" href="../assets/camera-link-lab/p1.webp" target="_blank" rel="noopener"><img src="../assets/camera-link-lab/p1.webp" alt="p. 1 · FMC · 01" loading="lazy"><span>查看大图 ↗</span></a><figcaption>p. 1 · FMC · 01</figcaption></figure><figure class="figure figure-image"><a class="figure-link" href="../assets/camera-link-lab/p2.webp" target="_blank" rel="noopener"><img src="../assets/camera-link-lab/p2.webp" alt="p. 2 · Camera Link · 02" loading="lazy"><span>查看大图 ↗</span></a><figcaption>p. 2 · Camera Link · 02</figcaption></figure></div></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>信号、管脚与电气标准</h2><p>下表列出关键连接，完整分配见工程中的 constraints/top.xdc。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">CLK_P</td><td style="padding:11px;border-bottom:1px solid var(--line)">E30</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">X0_P / X1_P</td><td style="padding:11px;border-bottom:1px solid var(--line)">D22 / E23</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">X2_P / X3_P</td><td style="padding:11px;border-bottom:1px solid var(--line)">F22 / B26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>MMCM · ISERDESE2</h2><p>MMCM 将 40 MHz 乘 21 得到 840 MHz，再除以 3 和 21。四路 ISERDESE2 共用时钟。固定的 E30 引脚使用非专用参考时钟路由，实际采样相位需结合板上时钟偏斜核对。 调试核使用 64 位探针，采样深度为 2,048。</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>从字边界到行计数</h2><p>通过 VIO 上升沿让四路同步滑移一位以调整字边界。A 由 [22:21] 与 [5:0] 拼成，B 取 [24:23] 与 [11:6]，C 取 [26:25] 与 [17:12]。只有三个有效标志同时为高时列计数才递增。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/camera-link-lab/zh-flow.svg" target="_blank" rel="noopener"><img src="../assets/camera-link-lab/zh-flow.svg" alt="rtl/top.v · rtl/engine.v" loading="lazy"><span>查看大图 ↗</span></a><figcaption>rtl/top.v · rtl/engine.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>行内停顿和换行</h2><p>我在两行中各送入 16 组有效数据，并在行内插入 DVAL 低电平。仿真逐组核对 32 组映射，检查无效拍不计数、换行清列和帧结束复位。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/camera-link-lab/zh-wave.svg" target="_blank" rel="noopener"><img src="../assets/camera-link-lab/zh-wave.svg" alt="XSim · sim/tb.v → trace.csv · 横轴为仿真周期" loading="lazy"><span>查看大图 ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · 横轴为仿真周期</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>布线后时序与资源</h2><p>我在 Vivado 2019.2 中对包含 ILA 的工程完成布线。下表仅统计受约束的内部路径，外部接口时序需结合板级延时评估。 生成比特流前须按实际板卡设置 CFGBVS 和 CONFIG_VOLTAGE。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS / WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">20.227 ns / 0.061 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Setup / Hold · 失败端点</td><td style="padding:11px;border-bottom:1px solid var(--line)">0 / 0</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1258 / 2279 / 4</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC · 警告</td><td style="padding:11px;border-bottom:1px solid var(--line)">CFGBVS-1, PLCK-23, RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>原工程 ILA 中的两段完整行窗口</h2><p>我从原 V7 工程的 hw_ila_data_1.ila 导出 ch_a_data[27:0]，按相同映射解析 4,096 拍。FVAL 始终为高，三标志同时有效共 3,328 拍。815–1838 和 2095–3118 两个完整窗口各 1,024 拍，中间间隔 256 拍。这段记录来自原板调试，只覆盖部分行。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/camera-link-lab/zh-ila.svg" target="_blank" rel="noopener"><img src="../assets/camera-link-lab/zh-ila.svg" alt="Virtex-7 · hw_ila_data_1.ila → ch_a_data[27:0]" loading="lazy"><span>查看大图 ↗</span></a><figcaption>Virtex-7 · hw_ila_data_1.ila → ch_a_data[27:0]</figcaption></figure></section>
+<section class="detail-section" id="files"><div class="prose"><h2>从压缩包重建工程</h2><p>我将工程解压到独立目录，重新生成 IP 并复跑仿真，两次导出的 trace.csv 完全一致。使用 Vivado 2019.2 命令行，在解压后的短英文路径执行以下命令。</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/create.tcl
+vivado -mode batch -source scripts/simulate.tcl
+cd CODEX
+vivado -mode batch -source ../scripts/run.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-camera-link-lab" target="_blank" rel="noopener">GitHub ↗</a> <a class="button button-dark" download href="../assets/camera-link-lab/camera_link.zip">下载工程源文件 ZIP ↓</a></section><section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta name="description" content="I kept the X link and pixel mapping from the Virtex-7 camera design and rebuilt the receiver with 7-series primitives. I follow a line of data from serial inputs to three 8-bit values.">
+<meta content="#112638" name="theme-color"/>
+<title>Camera Link Image Reception · Yancheng_Wen</title>
+<script src="../theme.js"></script>
+<link href="../../styles.css?v=9" rel="stylesheet"/>
+<link href="../../home.css?v=8" rel="stylesheet"/>
+<script defer="" src="../../motion.js"></script>
+<script defer="" src="chapters.js"></script>
+<link href="../english.css" rel="stylesheet"/><script defer="" src="../lang.js"></script><link href="https://yancheng-wen.github.io/projects/camera-link-lab.html" hreflang="zh-CN" rel="alternate"/><link href="https://yancheng-wen.github.io/en/projects/camera-link-lab.html" hreflang="en" rel="alternate"/></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../index.html"><span aria-hidden="true" class="brand-mark"></span><span>Yancheng_Wen</span></a>
+<nav aria-label="Site navigation" class="site-nav">
+<a href="../index.html#projects">FPGA</a>
+<a href="../index.html#pcb-projects">PCB Design</a>
+<a href="../index.html#software-projects">PC Software</a>
+<a href="../index.html#esp32-projects">ESP32</a>
+<a href="../index.html#debug-tools">Lab Tools</a>
+<a href="#contact">Contact</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="detail-header">
+<div class="wrap detail-head-inner">
+<a class="back-link" href="../index.html#interfaces" title="Interface Labs"><span aria-hidden="true">←</span> <span class="return-name">Back</span></a>
+<p class="project-type">LAB 07　/　VIDEO</p><h1>Camera Link Image Reception</h1><p class="detail-intro">I kept the X link and pixel mapping from the Virtex-7 camera design and rebuilt the receiver with 7-series primitives. I follow a line of data from serial inputs to three 8-bit values.</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>XC7VX690T</dd></div><div><dt>PCLK</dt><dd>40 MHz</dd></div><div><dt>LVDS</dt><dd>280 Mb/s ×4</dd></div><div><dt>Data</dt><dd>3 × 8 bit</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">Introduction</a><a href="#bus">Interface</a><a href="#board">Schematics</a><a href="#pins">Pin map</a><a href="#ip">Vivado IP</a><a href="#rtl">RTL flow</a><a href="#sim">Simulation</a><a href="#timing">Implementation</a><a href="#bench">Board debug</a><a href="#files">Lab files</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>How does Camera Link carry an image to a frame grabber?</h2><p>Camera Link is a digital interface standard connecting industrial cameras to frame grabbers. It is used in production-line inspection, line scanning and high-speed machine vision. The camera sends pixel data and a clock over a cable. The frame grabber identifies line and frame boundaries before buffering or processing the image.</p><p>Consider a line-scan camera inspecting a moving sheet of material. The receiver must arrange successive lines of pixels in order. The clock may continue between lines even though the data is blank. Frame Valid (FVAL), Line Valid (LVAL) and Data Valid (DVAL) tell the receiver when to accept data. Counting blanking periods as pixels can shift the start of the next line.</p><p>This lab uses the X link in Base mode. The FPGA deserializes four lanes, then extracts ports A, B and C and the control flags according to the camera mapping. Whether those ports carry color components or separate pixels depends on the camera format. I check the wiring, word boundary and line counter in turn.</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>28 bits per word clock</h2><p>The camera forwards a 40 MHz clock. Four pairs carry seven bits each per cycle. The 28-bit word contains 24 data bits, FVAL, LVAL, DVAL and one spare bit.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/camera-link-lab/en-bus.svg" target="_blank" rel="noopener"><img src="../../assets/camera-link-lab/en-bus.svg" alt="Virtex-7 · 7:1 deserialization · Video timing" loading="lazy"><span>Full size ↗</span></a><figcaption>Virtex-7 · 7:1 deserialization · Video timing</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>From the camera connector to FMC</h2><p>I traced four data pairs and the forwarded clock through the adapter and checked the FPGA pins in the V7 constraints. The table lists positive pins with their respective differential mates implied.</p></div><div class="board-figures"><figure class="figure figure-image"><a class="figure-link" href="../../assets/camera-link-lab/p1.webp" target="_blank" rel="noopener"><img src="../../assets/camera-link-lab/p1.webp" alt="p. 1 · FMC · 01" loading="lazy"><span>Full size ↗</span></a><figcaption>p. 1 · FMC · 01</figcaption></figure><figure class="figure figure-image"><a class="figure-link" href="../../assets/camera-link-lab/p2.webp" target="_blank" rel="noopener"><img src="../../assets/camera-link-lab/p2.webp" alt="p. 2 · Camera Link · 02" loading="lazy"><span>Full size ↗</span></a><figcaption>p. 2 · Camera Link · 02</figcaption></figure></div></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>Signals, pins and I/O standards</h2><p>Key connections are listed below. See constraints/top.xdc for the full pin map.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">CLK_P</td><td style="padding:11px;border-bottom:1px solid var(--line)">E30</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">X0_P / X1_P</td><td style="padding:11px;border-bottom:1px solid var(--line)">D22 / E23</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">X2_P / X3_P</td><td style="padding:11px;border-bottom:1px solid var(--line)">F22 / B26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>MMCM · ISERDESE2</h2><p>The MMCM multiplies 40 MHz by 21 and divides 840 MHz by 3 and 21. All deserializers share these clocks. E30 uses a non-dedicated reference route, so check sampling phase against board skew. The ILA has a 64-bit probe and a depth of 2,048 samples.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>From word alignment to line counting</h2><p>A rising VIO request slips all lanes together. A combines [22:21] and [5:0], B combines [24:23] and [11:6], and C combines [26:25] and [17:12]. The column advances only when all three flags are high.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/camera-link-lab/en-flow.svg" target="_blank" rel="noopener"><img src="../../assets/camera-link-lab/en-flow.svg" alt="rtl/top.v · rtl/engine.v" loading="lazy"><span>Full size ↗</span></a><figcaption>rtl/top.v · rtl/engine.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>Gaps and line boundaries</h2><p>I injected 16 valid groups per line with a DVAL gap in each line. The test checks all 32 mappings, pauses, column resets and the frame boundary.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/camera-link-lab/en-wave.svg" target="_blank" rel="noopener"><img src="../../assets/camera-link-lab/en-wave.svg" alt="XSim · sim/tb.v → trace.csv · Cycle number" loading="lazy"><span>Full size ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · Cycle number</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>Post-route timing and utilization</h2><p>I routed the design including the ILA in Vivado 2019.2. These results cover constrained internal paths. External I/O timing depends on board delays. Set CFGBVS and CONFIG_VOLTAGE for the board before generating a bitstream.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS / WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">20.227 ns / 0.061 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Setup / Hold · failing endpoints</td><td style="padding:11px;border-bottom:1px solid var(--line)">0 / 0</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1258 / 2279 / 4</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC · warnings</td><td style="padding:11px;border-bottom:1px solid var(--line)">CFGBVS-1, PLCK-23, RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>Two full line intervals in the original ILA</h2><p>I decoded 4,096 words of ch_a_data[27:0] from the original V7 capture hw_ila_data_1.ila. FVAL stays high and 3,328 cycles have all flags asserted. Samples 815–1838 and 2095–3118 span 1,024 cycles each with a 256-cycle gap. This original board capture covers only part of a frame.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/camera-link-lab/en-ila.svg" target="_blank" rel="noopener"><img src="../../assets/camera-link-lab/en-ila.svg" alt="Virtex-7 · hw_ila_data_1.ila → ch_a_data[27:0]" loading="lazy"><span>Full size ↗</span></a><figcaption>Virtex-7 · hw_ila_data_1.ila → ch_a_data[27:0]</figcaption></figure></section>
+<section class="detail-section" id="files"><div class="prose"><h2>Rebuild from source</h2><p>I recreated the IP in a clean directory and reproduced the same trace.csv byte for byte. Run these commands in a short ASCII path from the Vivado 2019.2 command prompt.</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/create.tcl
+vivado -mode batch -source scripts/simulate.tcl
+cd CODEX
+vivado -mode batch -source ../scripts/run.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-camera-link-lab" target="_blank" rel="noopener">GitHub ↗</a> <a class="button button-dark" download href="../../assets/camera-link-lab/camera_link.zip">Download source ZIP ↓</a></section><section aria-labelledby="contact-title" class="contact-panel contact-detail" id="contact">
+<div>
+<h2 id="contact-title">Discuss this project</h2>
+<p>Please indicate the features, interfaces, or application scenarios that you are interested in. <span class="contact-note">When leaving comments in the GitHub discussion area, please include the name of your project.</span></p>
+</div>
+<a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">Open GitHub Discussions <span aria-hidden="true">↗</span></a>
+</section>
+</article>
+</main>
+<footer class="site-footer">
+<div class="wrap footer-inner">
+<span>Yancheng_Wen</span>
+<a href="https://github.com/yancheng-wen/yancheng-wen.github.io">Website repository <span aria-hidden="true">↗</span></a>
+</div>
+</footer>
+</body>
+</html>

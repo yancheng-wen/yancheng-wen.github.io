@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="我从四通道示波器采集卡中提取时钟配置序列，保留原板上电复位、SYNC 和串行写入的先后关系。">
+  <meta name="theme-color" content="#112638">
+  <title>LMK04828 时钟配置 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">LAB 05　/　CLOCKING</p><h1>LMK04828 时钟配置</h1><p class="detail-intro">我从四通道示波器采集卡中提取时钟配置序列，保留原板上电复位、SYNC 和串行写入的先后关系。</p><dl class="fact-grid"><div><dt>时钟芯片</dt><dd>LMK04828</dd></div><div><dt>SYS</dt><dd>100 MHz</dd></div><div><dt>SCLK</dt><dd>5 MHz SPI</dd></div><div><dt>命令字</dt><dd>24 bit</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">接口介绍</a><a href="#bus">接口原理</a><a href="#board">硬件原理图</a><a href="#pins">引脚约束</a><a href="#ip">Vivado 配置</a><a href="#rtl">RTL 流程</a><a href="#sim">仿真波形</a><a href="#timing">实现报告</a><a href="#bench">板级调试</a><a href="#files">工程下载</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>采集板为什么需要专门的时钟芯片？</h2><p>在多通道采集系统中，ADC 需要采样时钟来决定何时把模拟电压转换为数字量，FPGA 也需要时钟来接收和处理这些数据。如果多片器件各用独立振荡器，即使标称频率相同，采样时刻也可能逐渐偏离。示波器、同步采集卡和射频收发设备通常会从共同的参考源产生多路时钟。</p><p>LMK04828 是一款带锁相环和多路输出的时钟抖动清除与分配芯片。它可以根据参考源和分频设置生成所需频率，并把时钟送到不同器件。调试时要分别关注时钟边沿随时间的抖动，以及不同输出之间的时间偏差。前者会影响高速 ADC 的采样精度，后者会影响通道之间的时间关系。</p><p>本页介绍的接口是 FPGA 用来配置这颗芯片的三线 SPI。片选、串行时钟和数据线负责写入寄存器，真正送给 ADC 的采样时钟则从独立的时钟输出引脚送出。我从上电时序开始，沿着一条条寄存器命令检查时钟树如何启动。</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>时钟树从哪里启动</h2><p>配置逻辑使用独立的系统时钟启动。这样即使采样时钟尚未建立，FPGA 也能控制时钟芯片。每条命令包含 16 位读写与地址字段和 8 位数据。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/lmk04828-lab/zh-bus.svg" target="_blank" rel="noopener"><img src="../assets/lmk04828-lab/zh-bus.svg" alt="三线 SPI · 131 条指令 · 时钟树" loading="lazy"><span>查看大图 ↗</span></a><figcaption>三线 SPI · 131 条指令 · 时钟树</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>从配置线到采样时钟</h2><p>我在原理图第 9 页沿控制线找到时钟分配电路，再向下游追踪 ADC 与 FPGA 的差分时钟。图纸上的器件标注与实装有差异，本实验采用实装的 LMK04828。</p></div><div class="board-figures"><figure class="figure figure-image"><a class="figure-link" href="../assets/lmk04828-lab/p9.webp" target="_blank" rel="noopener"><img src="../assets/lmk04828-lab/p9.webp" alt="p. 9 · SPI · RESET · SYNC" loading="lazy"><span>查看大图 ↗</span></a><figcaption>p. 9 · SPI · RESET · SYNC</figcaption></figure></div><a class="button" target="_blank" rel="noopener" href="../assets/fpga-schematics/oscilloscope.pdf">完整原理图 PDF ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>信号、管脚与电气标准</h2><p>下表列出关键连接，完整分配见工程中的 constraints/top.xdc。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">CS_N / SCLK</td><td style="padding:11px;border-bottom:1px solid var(--line)">AJ21 / AH21</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">SDIO</td><td style="padding:11px;border-bottom:1px solid var(--line)">AC26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">RESET / SYNC</td><td style="padding:11px;border-bottom:1px solid var(--line)">AD24 / AC24</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>SPI · SDIO</h2><p>100 MHz 系统时钟每计 10 拍翻转一次 SCLK，得到 5 MHz。写入时在下降沿切换数据，接收端在上升沿采样。片选无效时释放 SDIO，本实验只写不读。 调试核使用 64 位探针，采样深度为 2,048。</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>配置状态与命令顺序</h2><p>原工程表中有 140 项，但状态机实际在索引 130 写完后退出。我按执行路径保留 131 项，从 0x000090、0x000080 开始，以 0x018900 结束。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/lmk04828-lab/zh-flow.svg" target="_blank" rel="noopener"><img src="../assets/lmk04828-lab/zh-flow.svg" alt="rtl/top.v · rtl/engine.v" loading="lazy"><span>查看大图 ↗</span></a><figcaption>rtl/top.v · rtl/engine.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>从引脚反解全部 131 条命令</h2><p>我在仿真中缩短等待时间和分频计数，按 SCLK 上升沿重新拼出每个 24 位字，与 profile.hex 逐项比较。全部一致。下图展示首条命令及片选间隔，横轴为加速仿真周期。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/lmk04828-lab/zh-wave.svg" target="_blank" rel="noopener"><img src="../assets/lmk04828-lab/zh-wave.svg" alt="XSim · sim/tb.v → trace.csv · 横轴为仿真周期" loading="lazy"><span>查看大图 ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · 横轴为仿真周期</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>布线后时序与资源</h2><p>我在 Vivado 2019.2 中对包含 ILA 的工程完成布线。下表仅统计受约束的内部路径，外部接口时序需结合板级延时评估。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS / WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">5.847 ns / 0.049 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Setup / Hold · 失败端点</td><td style="padding:11px;border-bottom:1px solid var(--line)">0 / 0</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1251 / 2152 / 4.5</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC · 警告</td><td style="padding:11px;border-bottom:1px solid var(--line)">RPBF-3, RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>区分写入完成和时钟锁定</h2><p>我用 probe0[34] 的下降沿定位片选，再对照 [31:24] 的序号和 [23:0] 的命令。[37] 标记最后一条发送完成。判断实际锁定还需查看锁定指示，并在下游核对输出频率。</p></div></section>
+<section class="detail-section" id="files"><div class="prose"><h2>从压缩包重建工程</h2><p>我将工程解压到独立目录，重新生成 IP 并复跑仿真，两次导出的 trace.csv 完全一致。使用 Vivado 2019.2 命令行，在解压后的短英文路径执行以下命令。</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/create.tcl
+vivado -mode batch -source scripts/simulate.tcl
+cd CODEX
+vivado -mode batch -source ../scripts/run.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-lmk04828-lab" target="_blank" rel="noopener">GitHub ↗</a> <a class="button button-dark" download href="../assets/lmk04828-lab/lmk04828.zip">下载工程源文件 ZIP ↓</a></section><section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

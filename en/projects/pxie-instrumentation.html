@@ -72,8 +72,9 @@
 </div>
 </section>
 <section aria-labelledby="heading-schematics" class="detail-section" id="schematics">
-<div class="prose"><h2 id="heading-schematics">Carrier schematics · Field interfaces on three boards</h2></div>
-<div class="prose"><p>The five FPGA circuits share the same set of host register access methods. Below, we will examine the circuits of three different boards. We will see how register writes affect the analog outputs, how the states of external switches can be read back, and how PWM signals and serial communication signals are connected to external devices.</p></div>
+<div class="prose"><h2 id="heading-schematics">Carrier schematics · Five boards</h2><p>The five boards share a PCIe register interface. The analog input board delivers eight synchronized samples to the host. The digital output board must also act locally when a channel reports a fault.</p></div>
+<div class="board-figures"><figure class="figure"><a class="figure-link" href="../../assets/fpga-schematics/pxie-analog-input.png" target="_blank" rel="noopener"><img src="../../assets/fpga-schematics/pxie-analog-input.webp" loading="lazy" decoding="async" alt="PXIe-A8127 analog input"><span>View detail ↗</span></a><figcaption>PXIe-A8127 analog input · Sheet 5. Eight AINP and AINN pairs arrive from the THP210 differential stages on sheet 3. The ADS127L18 sends the results over AD_DOUT0 through AD_DOUT7.</figcaption></figure><figure class="figure"><a class="figure-link" href="../../assets/fpga-schematics/pxie-digital-output.png" target="_blank" rel="noopener"><img src="../../assets/fpga-schematics/pxie-digital-output.webp" loading="lazy" decoding="async" alt="PXIe-D3200 digital output"><span>View detail ↗</span></a><figcaption>PXIe-D3200 digital output · Sheet 3. Each TPS4H160A drives four high-side outputs. Eight devices cover OUT1 through OUT32 on the PCB. Each channel has an active-low ST diagnostic signal.</figcaption></figure></div>
+<div class="prose" style="margin-top:1.25rem"><p>On the input board, AD_FSYNC marks the frame boundary. The FPGA shifts in all eight lanes on AD_DCLK. Each 32-bit word carries eight status bits and a signed 24-bit sample. I check frame alignment before inspecting channel order and sign.</p><p>On the output board, the FPGA gates host commands with a fault latch per channel. A falling edge on ST sets the latch and drives the matching IN low. Clearing the latch requires both a recovered ST signal and a host clear command. Shutdown does not depend on host polling.</p><h3 style="margin-top:1.4rem">Analog output and digital input</h3></div>
 <div class="board-figures">
 <figure class="figure">
 <a aria-label="PXIe-A5676 Analog Output Board · Page 4. View high-resolution images in a new window." class="figure-link" href="../../assets/fpga-schematics/pxie-dac.png" rel="noopener" target="_blank">
@@ -250,11 +251,13 @@
 </div>
 </section>
 <section aria-labelledby="heading-pdf" class="detail-section" id="schematic-pdf">
-<div class="prose"><h2 id="heading-pdf">Full Schematic PDF</h2></div>
+<div class="prose"><h2 id="heading-pdf">Full schematics (PDF)</h2></div>
 <div class="hero-actions">
-<a class="button button-dark" href="../../assets/fpga-schematics/pxie-analog-output.pdf" rel="noopener" target="_blank">View PDF document about Analog Output Board (11 pages). <span aria-hidden="true">↗</span></a>
-<a class="button button-dark" href="../../assets/fpga-schematics/pxie-digital-input.pdf" rel="noopener" target="_blank">View PDF document about Digital Input Board (9 pages). <span aria-hidden="true">↗</span></a>
-<a class="button button-dark" href="../../assets/fpga-schematics/pxie-communication.pdf" rel="noopener" target="_blank">View PDF document on hybrid communication boards (12 pages). <span aria-hidden="true">↗</span></a>
+<a class="button button-dark" href="../../assets/fpga-schematics/pxie-analog-input.pdf" target="_blank" rel="noopener">Analog input (11 pages) PDF ↗</a>
+<a class="button button-dark" href="../../assets/fpga-schematics/pxie-analog-output.pdf" rel="noopener" target="_blank">Analog output (11 pages) PDF ↗</a>
+<a class="button button-dark" href="../../assets/fpga-schematics/pxie-digital-input.pdf" rel="noopener" target="_blank">Digital input (9 pages) PDF ↗</a>
+<a class="button button-dark" href="../../assets/fpga-schematics/pxie-digital-output.pdf" target="_blank" rel="noopener">Digital output (10 pages) PDF ↗</a>
+<a class="button button-dark" href="../../assets/fpga-schematics/pxie-communication.pdf" rel="noopener" target="_blank">Mixed communications (12 pages) PDF ↗</a>
 </div>
 </section>
 <section aria-labelledby="contact-title" class="contact-panel contact-detail" id="contact">
