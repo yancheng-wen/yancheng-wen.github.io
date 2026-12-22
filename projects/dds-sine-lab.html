@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="直接数字频率合成（DDS）把相位步进转换为一串等间隔的波形采样值。我在 PXIe 模拟量输出中用它生成可调频信号。这里从数字端观察相位和正弦码，分开检查频率设置与后级 DAC 输出。">
+  <meta name="theme-color" content="#112638">
+  <title>DDS IP 核正弦波生成 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试笔记"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">NOTE 27　/　DDS</p><h1>DDS IP 核正弦波生成</h1><p class="detail-intro">直接数字频率合成（DDS）把相位步进转换为一串等间隔的波形采样值。我在 PXIe 模拟量输出中用它生成可调频信号。这里从数字端观察相位和正弦码，分开检查频率设置与后级 DAC 输出。</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Kintex-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>ILA</dt><dd>34 bit</dd></div><div><dt>深度</dt><dd>2048</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">接口原理</a><a href="#bus">工程结构</a><a href="#board">原理图</a><a href="#pins">引脚约束</a><a href="#ip">IP 配置</a><a href="#rtl">RTL 流程</a><a href="#sim">仿真</a><a href="#timing">实现报告</a><a href="#bench">板级调试</a><a href="#files">工程下载</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>一个周期要走多少拍？</h2><p>16 位相位累加器每圈有 65,536 个刻度。每个有效采样前进 1,024 格，64 点恰好一圈。在 5 MHz 更新率下，输出频率为 5 MHz × 1,024 / 65,536 = 78.125 kHz。调整步进可改变频率，改变偏移则移动相位起点。</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>工程结构</h2><p>我把观察点放在 DDS Compiler，沿下图核对上游输入和下游输出。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/dds-sine-lab/zh-bus.svg" target="_blank" rel="noopener"><img src="../assets/dds-sine-lab/zh-bus.svg" alt="相位累加 · 频率控制" loading="lazy"><span>查看大图 ↗</span></a><figcaption>相位累加 · 频率控制</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>板上连接与信号方向</h2><p>板载 100 MHz 时钟由 T26 输入。计数器每 10 拍翻转一次分频寄存器，经 BUFG 分发到 DDS 和 ILA。约束中声明 20 分频生成时钟，检查时注意区分半周期与完整周期。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ac7k325/p3.webp" target="_blank" rel="noopener"><img src="../assets/ac7k325/p3.webp" alt="核心板时钟 · 原理图第 3 页" loading="lazy"><span>查看大图 ↗</span></a><figcaption>核心板时钟 · 原理图第 3 页</figcaption></figure><a class="button" href="../assets/ac7k325/schematic.pdf" target="_blank" rel="noopener">完整原理图 ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>引脚分配与电气标准</h2><p>表中列出 XDC 显式指定的管脚。上板前逐项核对器件封装、差分配对、Bank 供电和外部时序。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Port</td><td style="padding:11px;border-bottom:1px solid var(--line)">Pin</td><td style="padding:11px;border-bottom:1px solid var(--line)">I/O</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">sys_100m</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>Vivado 配置与参数选择</h2><p>沿用 PXIe 模拟量输出工程的 DDS Compiler 配置，选择正弦输出，同时保留相位端口。步进和偏移均可编程，便于用相位回卷位置核对周期。 ILA · 34 bit × 2048.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>代码运行流程</h2><p>启动稳定后发出一拍配置脉冲。配置字 0x00000400 的高 16 位是零偏移，低 16 位是步进。等输出有效再读取有符号正弦码，避免把流水线启动时间算入周期。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/dds-sine-lab/zh-flow.svg" target="_blank" rel="noopener"><img src="../assets/dds-sine-lab/zh-flow.svg" alt="rtl/top.v" loading="lazy"><span>查看大图 ↗</span></a><figcaption>rtl/top.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>仿真验证与波形分析</h2><p>XSim 调用实际 DDS IP，跳过前 100 拍，再连续核对 192 点的相位和正弦值。以 32,767 × sin(相位角) 为参考，容差为 16 码。图中正弦码加了 32,768，便于和无符号相位同轴比较。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/dds-sine-lab/zh-wave.svg" target="_blank" rel="noopener"><img src="../assets/dds-sine-lab/zh-wave.svg" alt="XSim · sim/tb.v → trace.csv · 时钟周期" loading="lazy"><span>查看大图 ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · 时钟周期</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>布线后时序与资源</h2><p>下表来自独立工程，含在线调试核。裕量只覆盖已约束的内部路径，仍需按目标板检查外部建立和保持时间。 下载前请按板上配置电压核对 CFGBVS 和 CONFIG_VOLTAGE，并复核报告列出的 DRC 警告。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+8.640 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.058 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1125 / 2035 / 9.5</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC</td><td style="padding:11px;border-bottom:1px solid var(--line)">RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>板级调试与判读</h2><p>用 ILA 在相位回卷处定位，检查相邻两次回卷相隔 64 个有效点，再看正弦过零与峰值的位置。这里观察的是数字码，模拟幅度还取决于 DAC 参考电压和调理电路。<br><br><strong>ILA · probe0</strong><br>[33] cfg · [32] valid · [31:16] phase · [15:0] sine</p></div></section>
+<section class="detail-section" id="files"><div class="prose"><h2>开源工程与复现步骤</h2><p>在 Vivado 2019.2 命令行中进入解压后的短英文路径，先仿真，再从空工程目录构建。只创建工程时可单独运行 create.tcl。</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/simulate.tcl
+vivado -mode batch -source scripts/build.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/27-dds-sine" target="_blank" rel="noopener">GitHub ↗</a> <a class="button" download href="../assets/dds-sine-lab/dds-sine.zip">下载工程 ZIP ↓</a></section><section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

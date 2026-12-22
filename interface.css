@@ -35,3 +35,5 @@
   color: var(--accent);
 }
 #interfaces .note-pages button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media(max-width:400px){#interfaces .note-pages{flex-wrap:nowrap}#interfaces .note-pages button{flex: 0 1 44px;min-width:0}}

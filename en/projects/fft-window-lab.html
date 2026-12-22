@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta name="description" content="An FFT resolves a sample record into frequency bins. A single sinusoid spreads across bins when the record spans a fractional number of cycles. I compare rectangular and Hann windows on identical samples to examine main-lobe width and distant leakage.">
+<meta content="#112638" name="theme-color"/>
+<title>FFT Spectrum Analysis and Windowing · Yancheng_Wen</title>
+<script src="../theme.js"></script>
+<link href="../../styles.css?v=9" rel="stylesheet"/>
+<link href="../../home.css?v=8" rel="stylesheet"/>
+<script defer="" src="../../motion.js"></script>
+<script defer="" src="chapters.js"></script>
+<link href="../english.css" rel="stylesheet"/><script defer="" src="../lang.js"></script><link href="https://yancheng-wen.github.io/projects/fft-window-lab.html" hreflang="zh-CN" rel="alternate"/><link href="https://yancheng-wen.github.io/en/projects/fft-window-lab.html" hreflang="en" rel="alternate"/></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../index.html"><span aria-hidden="true" class="brand-mark"></span><span>Yancheng_Wen</span></a>
+<nav aria-label="Site navigation" class="site-nav">
+<a href="../index.html#projects">FPGA</a>
+<a href="../index.html#pcb-projects">PCB Design</a>
+<a href="../index.html#software-projects">PC Software</a>
+<a href="../index.html#esp32-projects">ESP32</a>
+<a href="../index.html#debug-tools">Lab Tools</a>
+<a href="#contact">Contact</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="detail-header">
+<div class="wrap detail-head-inner">
+<a class="back-link" href="../index.html#interfaces" title="Interface Debugging Notes"><span aria-hidden="true">←</span> <span class="return-name">Back</span></a>
+<p class="project-type">NOTE 28　/　FFT</p><h1>FFT Spectrum Analysis and Windowing</h1><p class="detail-intro">An FFT resolves a sample record into frequency bins. A single sinusoid spreads across bins when the record spans a fractional number of cycles. I compare rectangular and Hann windows on identical samples to examine main-lobe width and distant leakage.</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Kintex-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>ILA</dt><dd>75 bit</dd></div><div><dt>Depth</dt><dd>2048</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">Interface</a><a href="#bus">Hardware and logic</a><a href="#board">Schematics</a><a href="#pins">Pin map</a><a href="#ip">Vivado IP</a><a href="#rtl">RTL flow</a><a href="#sim">Simulation</a><a href="#timing">Implementation</a><a href="#bench">Board debug</a><a href="#files">Source</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>Why use 17.5 cycles?</h2><p>With 17.5 cycles in 256 samples, the tone falls halfway between bins 17 and 18. The periodic Hann window reduces edge weights and distant leakage at the cost of a wider main lobe. Bin spacing is the sample rate divided by 256, independent of the processing clock.</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>Hardware and logic</h2><p>I probe xfft and follow the signal path below.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/fft-window-lab/en-bus.svg" target="_blank" rel="noopener"><img src="../../assets/fft-window-lab/en-bus.svg" alt="Spectral leakage · Hann window" loading="lazy"><span>Full size ↗</span></a><figcaption>Spectral leakage · Hann window</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>Board wiring and signal direction</h2><p>The 100 MHz clock on T26 drives the ROM, window logic and FFT. Replaying identical samples with a peak amplitude of 12,000 codes removes generator drift from the comparison.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/ac7k325/p3.webp" target="_blank" rel="noopener"><img src="../../assets/ac7k325/p3.webp" alt="Board clock · sheet 3" loading="lazy"><span>Full size ↗</span></a><figcaption>Board clock · sheet 3</figcaption></figure><a class="button" href="../../assets/ac7k325/schematic.pdf" target="_blank" rel="noopener">Full schematic ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>Pin assignments and I/O standards</h2><p>These pins are assigned explicitly in the XDC. Verify package, pair polarity, bank voltage and external timing before programming.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Port</td><td style="padding:11px;border-bottom:1px solid var(--line)">Pin</td><td style="padding:11px;border-bottom:1px solid var(--line)">I/O</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">sys_100m</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>Vivado settings and rationale</h2><p>The phase project’s XFFT configuration uses 256 points, single precision, radix-2 burst and natural output order. Configuration word 1 selects the forward transform. Output indices map directly to bins. ILA · 75 bit × 2048.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>RTL sequence</h2><p>Weights are 32,768 or rounded 16,384 × (1 − cos(2πn/256)). The signed product shifts right by 15 before conversion to floating point with zero imaginary part. Input data holds under backpressure. The window changes after the final output handshake.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/fft-window-lab/en-flow.svg" target="_blank" rel="noopener"><img src="../../assets/fft-window-lab/en-flow.svg" alt="rtl/top.v" loading="lazy"><span>Full size ↗</span></a><figcaption>rtl/top.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>Simulation and waveform analysis</h2><p>XSim checks order, frame boundaries and peaks across 512 outputs. The plot uses 1,536,000 as 0 dB. Bin 24 falls from about 64,308 to 915, or 1,830 after Hann gain correction. Doubling cannot remove half-bin scalloping loss.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/fft-window-lab/en-wave.svg" target="_blank" rel="noopener"><img src="../../assets/fft-window-lab/en-wave.svg" alt="XSim · sim/tb.v → trace.csv · frequency bin" loading="lazy"><span>Full size ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · frequency bin</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>Post-route timing and resources</h2><p>These figures include the debug cores. Slack covers constrained internal paths. Check external setup and hold times on the target board. Verify CFGBVS and CONFIG_VOLTAGE against the board and review the DRC warnings below.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+5.484 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.044 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">2799 / 5054 / 9</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC</td><td style="padding:11px;border-bottom:1px solid var(--line)">DPIP-1, DPOP-2, RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>Board checks and interpretation</h2><p>Trigger ILA on valid last and separate frames by window flag. Decode both words as IEEE 754 single precision on valid beats and compute complex magnitude. Check bins 17 and 18 before comparing bin 24.<br><br><strong>ILA · probe0</strong><br>[74] Hann · [73] valid · [72] last · [71:64] bin · [63:32] Im · [31:0] Re</p></div></section>
+<section class="detail-section" id="files"><div class="prose"><h2>Source and build instructions</h2><p>Use a short ASCII path in the Vivado 2019.2 command prompt. Simulate first and build with no existing project folder. For project creation only, run create.tcl separately.</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/simulate.tcl
+vivado -mode batch -source scripts/build.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/28-fft-window" target="_blank" rel="noopener">GitHub ↗</a> <a class="button" download href="../../assets/fft-window-lab/fft-window.zip">Download source ZIP ↓</a></section><section aria-labelledby="contact-title" class="contact-panel contact-detail" id="contact">
+<div>
+<h2 id="contact-title">Discuss this project</h2>
+<p>Please indicate the features, interfaces, or application scenarios that you are interested in. <span class="contact-note">When leaving comments in the GitHub discussion area, please include the name of your project.</span></p>
+</div>
+<a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">Open GitHub Discussions <span aria-hidden="true">↗</span></a>
+</section>
+</article>
+</main>
+<footer class="site-footer">
+<div class="wrap footer-inner">
+<span>Yancheng_Wen</span>
+<a href="https://github.com/yancheng-wen/yancheng-wen.github.io">Website repository <span aria-hidden="true">↗</span></a>
+</div>
+</footer>
+</body>
+</html>

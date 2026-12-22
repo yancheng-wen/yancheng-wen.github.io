@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="我把 500M 采集卡的基线测量思路整理成单通道示例，先测量静态偏移，再把后续样点移回零点附近。">
+  <meta name="theme-color" content="#112638">
+  <title>ADC 基线测量与零偏校正 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试笔记"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">NOTE 26　/　CALIBRATION</p><h1>ADC 基线测量与零偏校正</h1><p class="detail-intro">我把 500M 采集卡的基线测量思路整理成单通道示例，先测量静态偏移，再把后续样点移回零点附近。</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Kintex-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>ILA</dt><dd>64 bit</dd></div><div><dt>深度</dt><dd>2048</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">接口原理</a><a href="#bus">工程结构</a><a href="#board">原理图</a><a href="#pins">引脚约束</a><a href="#ip">IP 配置</a><a href="#rtl">RTL 流程</a><a href="#sim">仿真</a><a href="#timing">实现报告</a><a href="#bench">板级调试</a><a href="#files">工程下载</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>怎样区分直流偏移和真实信号</h2><p>输入端、放大器和 ADC 都可能引入零点偏移。校准时给通道施加已知零输入，测一段样点的均值，再从后续数据中扣除。若测量时混入真实直流信号，该分量也会被扣掉。改变增益、耦合或温度后要重新评估基线。</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>工程结构</h2><p>我把观察点放在 zero_cal，沿下图核对上游输入和下游输出。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/adc-baseline-lab/zh-bus.svg" target="_blank" rel="noopener"><img src="../assets/adc-baseline-lab/zh-bus.svg" alt="2048 samples · Signed 16 bit · Saturation" loading="lazy"><span>查看大图 ↗</span></a><figcaption>2048 samples · Signed 16 bit · Saturation</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>板上连接与信号方向</h2><p>板内源由第 3 页的系统时钟驱动，交替生成 380 和 420。实际接入时应先确认 ADC 编码和零输入接法，多通道各自保存基线。本例只负责数字扣除，不调模拟偏置 DAC。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ac7k325/p3.webp" target="_blank" rel="noopener"><img src="../assets/ac7k325/p3.webp" alt="核心板时钟 · 原理图第 3 页" loading="lazy"><span>查看大图 ↗</span></a><figcaption>核心板时钟 · 原理图第 3 页</figcaption></figure><a class="button" href="../assets/ac7k325/schematic.pdf" target="_blank" rel="noopener">完整原理图 ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>引脚分配与电气标准</h2><p>表中列出 XDC 显式指定的管脚。上板前逐项核对器件封装、差分配对、Bank 供电和外部时序。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Port</td><td style="padding:11px;border-bottom:1px solid var(--line)">Pin</td><td style="padding:11px;border-bottom:1px solid var(--line)">I/O</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">sys_100m</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>Vivado 配置与参数选择</h2><p>原工程 ch_average 按 11 位移位求均值。这里使用 2048 个有效样点、27 位有符号累加和 17 位差值。独立逻辑不依赖除法 IP，最后一级把越界结果限制到 16 位。 ILA · 64 bit × 2048.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>代码运行流程</h2><p>复位或 start 启动测量。busy 期间只数有效点，最后一个点加入总和后才锁存基线。下一有效拍开始输出校正值。用饱和代替截断，避免负溢出变成很大的正数。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/adc-baseline-lab/zh-flow.svg" target="_blank" rel="noopener"><img src="../assets/adc-baseline-lab/zh-flow.svg" alt="rtl/top.v" loading="lazy"><span>查看大图 ↗</span></a><figcaption>rtl/top.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>仿真验证与波形分析</h2><p>仿真分别注入 +400 和 −400 零偏，插入无效拍，并验证正负饱和。图中截取第一次测量结束附近，校正结果加 20 后显示，0 和 40 分别代表 −20 和 +20。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/adc-baseline-lab/zh-wave.svg" target="_blank" rel="noopener"><img src="../assets/adc-baseline-lab/zh-wave.svg" alt="XSim · sim/tb.v → trace.csv · 时钟周期" loading="lazy"><span>查看大图 ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · 时钟周期</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>布线后时序与资源</h2><p>下表来自独立工程，含在线调试核。裕量只覆盖已约束的内部路径，仍需按目标板检查外部建立和保持时间。 下载前请按板上配置电压核对 CFGBVS 和 CONFIG_VOLTAGE，并复核报告列出的 DRC 警告。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+5.646 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.061 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1203 / 2102 / 4</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC</td><td style="padding:11px;border-bottom:1px solid var(--line)">RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>板级调试与判读</h2><p>触发 busy 下降沿。板内源均值应为 400，后续有效结果在 −20 和 +20 间交替。16 位计数器到达全一时重新测量，可连续观察两轮锁存值。<br><br><strong>ILA · probe0</strong><br>[63] busy · [62] tick · [61:48] n · [47:32] sample · [31:16] baseline · [15:0] corrected</p></div></section>
+<section class="detail-section" id="files"><div class="prose"><h2>开源工程与复现步骤</h2><p>在 Vivado 2019.2 命令行中进入解压后的短英文路径，先仿真，再从空工程目录构建。只创建工程时可单独运行 create.tcl。</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/simulate.tcl
+vivado -mode batch -source scripts/build.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/26-adc-baseline" target="_blank" rel="noopener">GitHub ↗</a> <a class="button" download href="../assets/adc-baseline-lab/adc-baseline.zip">下载工程 ZIP ↓</a></section><section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>
