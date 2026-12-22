@@ -7,3 +7,31 @@
 @media(max-width:760px){.lab-entry{grid-template-columns:1fr auto;gap:6px;padding:12px 16px}.lab-entry b{border:0;line-height:1.4}.lab-entry strong{grid-area:1/2;font-size:13px}.lab-entry div{grid-column:1/-1}.lab-entry h3{font-size:18px}.lab-entry p{font-size:13px}}
 
 .lab-entry + .lab-entry{margin-top:12px}
+
+#interfaces .lab-entry[hidden] { display: none; }
+#interfaces .note-pages {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(4px, 1vw, 8px);
+  margin-top: 20px;
+}
+#interfaces .note-pages button {
+  width: clamp(38px, 11vw, 44px);
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--glass);
+  color: inherit;
+  font: 700 16px/1 var(--sans, sans-serif);
+  cursor: pointer;
+}
+#interfaces .note-pages button:disabled { opacity: .4; cursor: default; }
+#interfaces .note-pages button[aria-current],
+#interfaces .note-pages button:enabled:hover {
+  background: var(--wash);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#interfaces .note-pages button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
