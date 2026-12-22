@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="我在递增样点和接收端之间加入一级缓冲，观察下游暂停时数据和帧尾怎样保持。">
+  <meta name="theme-color" content="#112638">
+  <title>AXI4-Stream 数据传输 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试笔记"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">NOTE 21　/　AXI4-STREAM</p><h1>AXI4-Stream 数据传输</h1><p class="detail-intro">我在递增样点和接收端之间加入一级缓冲，观察下游暂停时数据和帧尾怎样保持。</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Kintex-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>ILA</dt><dd>64 bit</dd></div><div><dt>深度</dt><dd>2048</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">接口原理</a><a href="#bus">工程结构</a><a href="#board">原理图</a><a href="#pins">引脚约束</a><a href="#ip">IP 配置</a><a href="#rtl">RTL 流程</a><a href="#sim">仿真</a><a href="#timing">实现报告</a><a href="#bench">板级调试</a><a href="#files">工程下载</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>没有地址的传输怎样标记帧尾</h2><p>AXI4-Stream 常用于把 ADC 样点送往滤波器、DMA 或网络打包模块。数据按顺序流动，每拍无需携带存储地址。源端用 TVALID 表示数据有效，接收端用 TREADY 表示有空间。两者同时为高才接收一拍，TLAST 随最后一个数据字一起被接收。</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>工程结构</h2><p>我把观察点放在 axis_buffer，沿下图核对上游输入和下游输出。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/axi4-stream-lab/zh-bus.svg" target="_blank" rel="noopener"><img src="../assets/axi4-stream-lab/zh-bus.svg" alt="32 bit · TVALID / TREADY · TLAST" loading="lazy"><span>查看大图 ↗</span></a><figcaption>32 bit · TVALID / TREADY · TLAST</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>板上连接与信号方向</h2><p>T26 接原理图第 3 页的 100 MHz 时钟。数据源、缓冲和接收端都在同一时钟域。真实 ADC 若无法暂停采样，需要在前级配置合适的缓存并检查溢出。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ac7k325/p3.webp" target="_blank" rel="noopener"><img src="../assets/ac7k325/p3.webp" alt="核心板时钟 · 原理图第 3 页" loading="lazy"><span>查看大图 ↗</span></a><figcaption>核心板时钟 · 原理图第 3 页</figcaption></figure><a class="button" href="../assets/ac7k325/schematic.pdf" target="_blank" rel="noopener">完整原理图 ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>引脚分配与电气标准</h2><p>表中列出 XDC 显式指定的管脚。上板前逐项核对器件封装、差分配对、Bank 供电和外部时序。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Port</td><td style="padding:11px;border-bottom:1px solid var(--line)">Pin</td><td style="padding:11px;border-bottom:1px solid var(--line)">I/O</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">sys_100m</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>Vivado 配置与参数选择</h2><p>32 位数据配一位帧尾标志。一级寄存器可吸收一拍停顿，不能消除持续的速率差。我用 ILA 同时观察输出端的握手、数据和累计接收数。 ILA · 64 bit × 2048.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>代码运行流程</h2><p>缓冲为空或本拍输出被取走时允许输入。若下游暂停且已有有效数据，寄存器保持不动。源端从零递增，每 16 个字组成一帧。接收端独立计数，逐拍检查数值和帧尾。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/axi4-stream-lab/zh-flow.svg" target="_blank" rel="noopener"><img src="../assets/axi4-stream-lab/zh-flow.svg" alt="rtl/top.v" loading="lazy"><span>查看大图 ↗</span></a><figcaption>rtl/top.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>仿真验证与波形分析</h2><p>测试持续 1024 个时钟周期，周期性拉低 TREADY，逐拍比较停顿前后的数据和 TLAST。数帧长时只统计握手成功的拍，不能直接数两次 TLAST 之间的时钟。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/axi4-stream-lab/zh-wave.svg" target="_blank" rel="noopener"><img src="../assets/axi4-stream-lab/zh-wave.svg" alt="XSim · sim/tb.v → trace.csv · 时钟周期" loading="lazy"><span>查看大图 ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · 时钟周期</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>布线后时序与资源</h2><p>下表来自独立工程，含在线调试核。裕量只覆盖已约束的内部路径，仍需按目标板检查外部建立和保持时间。 下载前请按板上配置电压核对 CFGBVS 和 CONFIG_VOLTAGE，并复核报告列出的 DRC 警告。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+5.922 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.060 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1138 / 2118 / 4</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC</td><td style="padding:11px;border-bottom:1px solid var(--line)">RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>板级调试与判读</h2><p>触发条件设为 TVALID 高且 TREADY 低。游标移到下次握手之前，确认 TDATA 和 TLAST 都没有变化。恢复后第一个字应与接收计数一致，最高错误位保持为零。<br><br><strong>ILA · probe0</strong><br>[63] error · [62] TVALID · [61] TREADY · [60] TLAST · [59:32] count · [31:0] TDATA</p></div></section>
+<section class="detail-section" id="files"><div class="prose"><h2>开源工程与复现步骤</h2><p>在 Vivado 2019.2 命令行中进入解压后的短英文路径，先仿真，再从空工程目录构建。只创建工程时可单独运行 create.tcl。</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/simulate.tcl
+vivado -mode batch -source scripts/build.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/21-axi4-stream" target="_blank" rel="noopener">GitHub ↗</a> <a class="button" download href="../assets/axi4-stream-lab/axi4-stream.zip">下载工程 ZIP ↓</a></section><section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -17,7 +17,7 @@
   margin-top: 20px;
 }
 #interfaces .note-pages button {
-  width: clamp(38px, 11vw, 44px);
+  width: clamp(32px, 10vw, 44px);
   height: 44px;
   padding: 0;
   border: 1px solid var(--line);

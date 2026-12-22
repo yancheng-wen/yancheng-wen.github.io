@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta name="description" content="I place a 1 KiB block across 0x1000 and split it into two legal bursts before reading it back in order.">
+<meta content="#112638" name="theme-color"/>
+<title>AXI4 Full Burst Transfers · Yancheng_Wen</title>
+<script src="../theme.js"></script>
+<link href="../../styles.css?v=9" rel="stylesheet"/>
+<link href="../../home.css?v=8" rel="stylesheet"/>
+<script defer="" src="../../motion.js"></script>
+<script defer="" src="chapters.js"></script>
+<link href="../english.css" rel="stylesheet"/><script defer="" src="../lang.js"></script><link href="https://yancheng-wen.github.io/projects/axi4-full-lab.html" hreflang="zh-CN" rel="alternate"/><link href="https://yancheng-wen.github.io/en/projects/axi4-full-lab.html" hreflang="en" rel="alternate"/></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../index.html"><span aria-hidden="true" class="brand-mark"></span><span>Yancheng_Wen</span></a>
+<nav aria-label="Site navigation" class="site-nav">
+<a href="../index.html#projects">FPGA</a>
+<a href="../index.html#pcb-projects">PCB Design</a>
+<a href="../index.html#software-projects">PC Software</a>
+<a href="../index.html#esp32-projects">ESP32</a>
+<a href="../index.html#debug-tools">Lab Tools</a>
+<a href="#contact">Contact</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="detail-header">
+<div class="wrap detail-head-inner">
+<a class="back-link" href="../index.html#interfaces" title="Interface Debugging Notes"><span aria-hidden="true">←</span> <span class="return-name">Back</span></a>
+<p class="project-type">NOTE 20　/　AXI4</p><h1>AXI4 Full Burst Transfers</h1><p class="detail-intro">I place a 1 KiB block across 0x1000 and split it into two legal bursts before reading it back in order.</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Kintex-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>ILA</dt><dd>32 bit</dd></div><div><dt>Depth</dt><dd>2048</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">Interface</a><a href="#bus">Hardware and logic</a><a href="#board">Schematics</a><a href="#pins">Pin map</a><a href="#ip">Vivado IP</a><a href="#rtl">RTL flow</a><a href="#sim">Simulation</a><a href="#timing">Implementation</a><a href="#bench">Board debug</a><a href="#files">Source</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>Why a contiguous block needs two bursts</h2><p>An acquisition card can issue one address for many beats of samples. In this INCR example AxSIZE is 6 for 64 bytes per beat and AxLEN is beats minus one. A burst must stay inside a 4 KiB region. Only 256 bytes remain at 0x0F00, so four beats precede the boundary and twelve follow at 0x1000.</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>Hardware and logic</h2><p>I probe axi_test and follow the signal path below.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/axi4-full-lab/en-bus.svg" target="_blank" rel="noopener"><img src="../../assets/axi4-full-lab/en-bus.svg" alt="512 bit · INCR · 4 KiB · DDR3" loading="lazy"><span>Full size ↗</span></a><figcaption>512 bit · INCR · 4 KiB · DDR3</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>Board wiring and signal direction</h2><p>Sheets 6–7 show FPGA connections. Four x16 devices on sheets 12–13 form a 64-bit bus. BL8 yields one 512-bit user beat. The table lists top-level XDC pins. MIG defines memory data, strobes, address and control pins.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/ac7k325/p3.webp" target="_blank" rel="noopener"><img src="../../assets/ac7k325/p3.webp" alt="Board clock · sheet 3" loading="lazy"><span>Full size ↗</span></a><figcaption>Board clock · sheet 3</figcaption></figure><figure class="figure figure-image"><a class="figure-link" href="../../assets/ac7k325/p12.webp" target="_blank" rel="noopener"><img src="../../assets/ac7k325/p12.webp" alt="DDR3 · U2 / U3 · p. 12" loading="lazy"><span>Full size ↗</span></a><figcaption>DDR3 · U2 / U3 · p. 12</figcaption></figure><a class="button" href="../../assets/ac7k325/schematic.pdf" target="_blank" rel="noopener">Full schematic ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>Pin assignments and I/O standards</h2><p>These pins are assigned explicitly in the XDC. Verify package, pair polarity, bank voltage and external timing before programming.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Port</td><td style="padding:11px;border-bottom:1px solid var(--line)">Pin</td><td style="padding:11px;border-bottom:1px solid var(--line)">I/O</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">sys_100m</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>Vivado settings and rationale</h2><p>The build recreates MIG 7 Series from ip/mig_b.prj using the DDR3 lab settings. Check memory type, speed and pinout on the target board. The test starts in the UI clock domain after calibration. ILA · 32 bit × 2048.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>RTL sequence</h2><p>axi_test tracks AW and W independently. Accepted beats advance the counter. WLAST ends each burst and a successful B response permits the next segment. Both writes precede reads. Each word encodes segment, pass, beat and lane. Readback checks RRESP and RLAST too.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/axi4-full-lab/en-flow.svg" target="_blank" rel="noopener"><img src="../../assets/axi4-full-lab/en-flow.svg" alt="rtl/top.v" loading="lazy"><span>Full size ↗</span></a><figcaption>rtl/top.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>Simulation and waveform analysis</h2><p>The memory model inserts stalls and checks addresses and boundaries. All sixteen beats match on pass one. Flipping bit zero of the third read beat on pass two trips state 6. The plot shows accepted writes, final writes and valid reads.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/axi4-full-lab/en-wave.svg" target="_blank" rel="noopener"><img src="../../assets/axi4-full-lab/en-wave.svg" alt="XSim · sim/tb.v → trace.csv · clock cycles" loading="lazy"><span>Full size ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · clock cycles</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>Post-route timing and resources</h2><p>These figures include the debug cores. Slack covers constrained internal paths. Check external setup and hold times on the target board. Verify CFGBVS and CONFIG_VOLTAGE against the board and review the DRC warnings below.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.447 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.054 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">11679 / 9821 / 2</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC</td><td style="padding:11px;border-bottom:1px solid var(--line)">REQP-1709, RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>Board checks and interpretation</h2><p>This design repeatedly overwrites DDR3 addresses 0x0F00–0x12FF. Use a dedicated test setup. Check calibration and count accepted beats through each WLAST. The pass counter should advance. If state 6 persists inspect responses and last-beat timing.<br><br><strong>ILA · probe0</strong><br>[31] cal · [30:28] state · [27:24] beat · [23:16] passes · [15:7] AWVALID AWREADY WVALID WREADY WLAST BVALID BREADY BRESP · [6:0] ARVALID ARREADY RVALID RREADY RLAST RRESP</p></div></section>
+<section class="detail-section" id="files"><div class="prose"><h2>Source and build instructions</h2><p>Use a short ASCII path in the Vivado 2019.2 command prompt. Simulate first and build with no existing project folder. For project creation only, run create.tcl separately.</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/simulate.tcl
+vivado -mode batch -source scripts/build.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/20-axi4-full" target="_blank" rel="noopener">GitHub ↗</a> <a class="button" download href="../../assets/axi4-full-lab/axi4-full.zip">Download source ZIP ↓</a></section><section aria-labelledby="contact-title" class="contact-panel contact-detail" id="contact">
+<div>
+<h2 id="contact-title">Discuss this project</h2>
+<p>Please indicate the features, interfaces, or application scenarios that you are interested in. <span class="contact-note">When leaving comments in the GitHub discussion area, please include the name of your project.</span></p>
+</div>
+<a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">Open GitHub Discussions <span aria-hidden="true">↗</span></a>
+</section>
+</article>
+</main>
+<footer class="site-footer">
+<div class="wrap footer-inner">
+<span>Yancheng_Wen</span>
+<a href="https://github.com/yancheng-wen/yancheng-wen.github.io">Website repository <span aria-hidden="true">↗</span></a>
+</div>
+</footer>
+</body>
+</html>

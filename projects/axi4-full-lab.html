@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="我让一段 1 KiB 数据跨过 0x1000，观察控制器如何拆成两次合法突发，再按原顺序读回校验。">
+  <meta name="theme-color" content="#112638">
+  <title>AXI4 Full 突发读写 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试笔记"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">NOTE 20　/　AXI4</p><h1>AXI4 Full 突发读写</h1><p class="detail-intro">我让一段 1 KiB 数据跨过 0x1000，观察控制器如何拆成两次合法突发，再按原顺序读回校验。</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Kintex-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>ILA</dt><dd>32 bit</dd></div><div><dt>深度</dt><dd>2048</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">接口原理</a><a href="#bus">工程结构</a><a href="#board">原理图</a><a href="#pins">引脚约束</a><a href="#ip">IP 配置</a><a href="#rtl">RTL 流程</a><a href="#sim">仿真</a><a href="#timing">实现报告</a><a href="#bench">板级调试</a><a href="#files">工程下载</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>为什么连续地址要拆成两次请求</h2><p>采集卡把一批样点写进 DDR3 时，可以发一次地址，再连续传多拍数据。这里使用 INCR 递增地址模式，AxSIZE 为 6，每拍 64 字节，AxLEN 为拍数减一。单次突发不能跨越 4 KiB 边界。起点 0x0F00 到边界只剩 256 字节，因此第一段传 4 拍，第二段从 0x1000 传 12 拍。</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>工程结构</h2><p>我把观察点放在 axi_test，沿下图核对上游输入和下游输出。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/axi4-full-lab/zh-bus.svg" target="_blank" rel="noopener"><img src="../assets/axi4-full-lab/zh-bus.svg" alt="512 bit · INCR · 4 KiB · DDR3" loading="lazy"><span>查看大图 ↗</span></a><figcaption>512 bit · INCR · 4 KiB · DDR3</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>板上连接与信号方向</h2><p>原理图第 6、7 页是 FPGA 侧连接，第 12、13 页的四颗存储器各承担 16 位。外部 64 位总线按 BL8 传输，对应用户侧一拍 512 位。下方只列顶层 XDC，DDR3 的 DQ、DQS、地址和控制管脚由 MIG 工程文件定义。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ac7k325/p3.webp" target="_blank" rel="noopener"><img src="../assets/ac7k325/p3.webp" alt="核心板时钟 · 原理图第 3 页" loading="lazy"><span>查看大图 ↗</span></a><figcaption>核心板时钟 · 原理图第 3 页</figcaption></figure><figure class="figure figure-image"><a class="figure-link" href="../assets/ac7k325/p12.webp" target="_blank" rel="noopener"><img src="../assets/ac7k325/p12.webp" alt="DDR3 · U2 / U3 · p. 12" loading="lazy"><span>查看大图 ↗</span></a><figcaption>DDR3 · U2 / U3 · p. 12</figcaption></figure><a class="button" href="../assets/ac7k325/schematic.pdf" target="_blank" rel="noopener">完整原理图 ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>引脚分配与电气标准</h2><p>表中列出 XDC 显式指定的管脚。上板前逐项核对器件封装、差分配对、Bank 供电和外部时序。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Port</td><td style="padding:11px;border-bottom:1px solid var(--line)">Pin</td><td style="padding:11px;border-bottom:1px solid var(--line)">I/O</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">sys_100m</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>Vivado 配置与参数选择</h2><p>沿用 DDR3 笔记的 MIG 7 Series 配置，脚本从 ip/mig_b.prj 重建控制器。先核对目标板的存储器型号、速率和引脚。校准完成后才从用户时钟域发起写入。 ILA · 32 bit × 2048.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>代码运行流程</h2><p>axi_test 独立跟踪 AW 和 W。只有写握手才递增拍号，最后一拍送 WLAST，等 B 响应成功才切换分段。两段都写完再读。每个 32 位字含段号、轮次、拍号和字位置，读回时同时核对 RRESP 和 RLAST。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/axi4-full-lab/zh-flow.svg" target="_blank" rel="noopener"><img src="../assets/axi4-full-lab/zh-flow.svg" alt="rtl/top.v" loading="lazy"><span>查看大图 ↗</span></a><figcaption>rtl/top.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>仿真验证与波形分析</h2><p>仿真用存储模型插入停顿，检查两段起始地址和边界。第一轮 16 拍全部匹配，第二轮第 3 个读回拍翻转最低位，状态进入 6。图中只标出实际写入、末拍写入和有效读取。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/axi4-full-lab/zh-wave.svg" target="_blank" rel="noopener"><img src="../assets/axi4-full-lab/zh-wave.svg" alt="XSim · sim/tb.v → trace.csv · 时钟周期" loading="lazy"><span>查看大图 ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · 时钟周期</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>布线后时序与资源</h2><p>下表来自独立工程，含在线调试核。裕量只覆盖已约束的内部路径，仍需按目标板检查外部建立和保持时间。 下载前请按板上配置电压核对 CFGBVS 和 CONFIG_VOLTAGE，并复核报告列出的 DRC 警告。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.447 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.054 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">11679 / 9821 / 2</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC</td><td style="padding:11px;border-bottom:1px solid var(--line)">REQP-1709, RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>板级调试与判读</h2><p>上板会循环覆盖 DDR3 的 0x0F00 至 0x12FF，请使用独立测试环境。先观察校准标志，再数两次 WLAST 前的有效写拍。正常时通过计数持续递增，若停在状态 6，检查响应码和末拍位置。<br><br><strong>ILA · probe0</strong><br>[31] cal · [30:28] state · [27:24] beat · [23:16] passes · [15:7] AWVALID AWREADY WVALID WREADY WLAST BVALID BREADY BRESP · [6:0] ARVALID ARREADY RVALID RREADY RLAST RRESP</p></div></section>
+<section class="detail-section" id="files"><div class="prose"><h2>开源工程与复现步骤</h2><p>在 Vivado 2019.2 命令行中进入解压后的短英文路径，先仿真，再从空工程目录构建。只创建工程时可单独运行 create.tcl。</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/simulate.tcl
+vivado -mode batch -source scripts/build.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/20-axi4-full" target="_blank" rel="noopener">GitHub ↗</a> <a class="button" download href="../assets/axi4-full-lab/axi4-full.zip">下载工程 ZIP ↓</a></section><section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

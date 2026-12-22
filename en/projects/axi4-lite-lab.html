@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta name="description" content="I trace a host configuration write from address and payload to response, including cases where data arrives first.">
+<meta content="#112638" name="theme-color"/>
+<title>AXI4-Lite Register Access · Yancheng_Wen</title>
+<script src="../theme.js"></script>
+<link href="../../styles.css?v=9" rel="stylesheet"/>
+<link href="../../home.css?v=8" rel="stylesheet"/>
+<script defer="" src="../../motion.js"></script>
+<script defer="" src="chapters.js"></script>
+<link href="../english.css" rel="stylesheet"/><script defer="" src="../lang.js"></script><link href="https://yancheng-wen.github.io/projects/axi4-lite-lab.html" hreflang="zh-CN" rel="alternate"/><link href="https://yancheng-wen.github.io/en/projects/axi4-lite-lab.html" hreflang="en" rel="alternate"/></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../index.html"><span aria-hidden="true" class="brand-mark"></span><span>Yancheng_Wen</span></a>
+<nav aria-label="Site navigation" class="site-nav">
+<a href="../index.html#projects">FPGA</a>
+<a href="../index.html#pcb-projects">PCB Design</a>
+<a href="../index.html#software-projects">PC Software</a>
+<a href="../index.html#esp32-projects">ESP32</a>
+<a href="../index.html#debug-tools">Lab Tools</a>
+<a href="#contact">Contact</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="detail-header">
+<div class="wrap detail-head-inner">
+<a class="back-link" href="../index.html#interfaces" title="Interface Debugging Notes"><span aria-hidden="true">←</span> <span class="return-name">Back</span></a>
+<p class="project-type">NOTE 19　/　AXI4-LITE</p><h1>AXI4-Lite Register Access</h1><p class="detail-intro">I trace a host configuration write from address and payload to response, including cases where data arrives first.</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Kintex-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>ILA</dt><dd>64 bit</dd></div><div><dt>Depth</dt><dd>2048</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">Interface</a><a href="#bus">Hardware and logic</a><a href="#board">Schematics</a><a href="#pins">Pin map</a><a href="#ip">Vivado IP</a><a href="#rtl">RTL flow</a><a href="#sim">Simulation</a><a href="#timing">Implementation</a><a href="#bench">Board debug</a><a href="#files">Source</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>How a register write completes</h2><p>AXI4-Lite connects processors or PCIe bridges to control registers. Each transaction accesses one word. Each of the five channels transfers on a rising edge with VALID and READY high. Write address AW and data W may arrive in either order. B acknowledges the write. AR selects a register and R returns its value and status.</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>Hardware and logic</h2><p>I probe registers and follow the signal path below.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/axi4-lite-lab/en-bus.svg" target="_blank" rel="noopener"><img src="../../assets/axi4-lite-lab/en-bus.svg" alt="32 bit · AW / W / B · AR / R" loading="lazy"><span>Full size ↗</span></a><figcaption>32 bit · AW / W / B · AR / R</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>Board wiring and signal direction</h2><p>Y1 on sheet 3 supplies the system clock through T26. An internal sequencer stands in for a host. All five channels stay inside the FPGA.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/ac7k325/p3.webp" target="_blank" rel="noopener"><img src="../../assets/ac7k325/p3.webp" alt="Board clock · sheet 3" loading="lazy"><span>Full size ↗</span></a><figcaption>Board clock · sheet 3</figcaption></figure><a class="button" href="../../assets/ac7k325/schematic.pdf" target="_blank" rel="noopener">Full schematic ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>Pin assignments and I/O standards</h2><p>These pins are assigned explicitly in the XDC. Verify package, pair polarity, bank voltage and external timing before programming.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Port</td><td style="padding:11px;border-bottom:1px solid var(--line)">Pin</td><td style="padding:11px;border-bottom:1px solid var(--line)">I/O</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">sys_100m</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>Vivado settings and rationale</h2><p>The design uses 32-bit addresses and data. Each of four WSTRB bits enables one byte. One outstanding transaction per direction makes stalls visible. Registers and ILA share the 100 MHz clock. ILA · 64 bit × 2048.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>RTL sequence</h2><p>Control is at 0x00 and period at 0x04. Separate slots collect AW and W. Once both are occupied the enabled bytes commit once. A pending response blocks new writes. Address 0x08 returns SLVERR and reads as zero.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/axi4-lite-lab/en-flow.svg" target="_blank" rel="noopener"><img src="../../assets/axi4-lite-lab/en-flow.svg" alt="rtl/top.v" loading="lazy"><span>Full size ↗</span></a><figcaption>rtl/top.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>Simulation and waveform analysis</h2><p>Each 16-cycle sequence writes and reads back. The second sequence reverses AW and W and uses 0101 to update bytes 0 and 2. BVALID stays asserted until step 7. The test checks readback and invalid-address responses.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/axi4-lite-lab/en-wave.svg" target="_blank" rel="noopener"><img src="../../assets/axi4-lite-lab/en-wave.svg" alt="XSim · sim/tb.v → trace.csv · clock cycles" loading="lazy"><span>Full size ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · clock cycles</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>Post-route timing and resources</h2><p>These figures include the debug cores. Slack covers constrained internal paths. Check external setup and hold times on the target board. Verify CFGBVS and CONFIG_VOLTAGE against the board and review the DRC warnings below.</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+5.151 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.060 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1235 / 2161 / 4</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC</td><td style="padding:11px;border-bottom:1px solid var(--line)">RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>Board checks and interpretation</h2><p>Trigger on AW or W, check that both arrive and that BVALID persists until BREADY. Inspect data during RVALID. The expected error response is binary 10. The top bit latches unexpected errors.<br><br><strong>ILA · probe0</strong><br>[63] error · [62:56] AWVALID WVALID BVALID BREADY ARVALID RVALID RREADY · [55:52] BRESP RRESP · [51:48] WSTRB · [47:32] count · [31:0] RDATA</p></div></section>
+<section class="detail-section" id="files"><div class="prose"><h2>Source and build instructions</h2><p>Use a short ASCII path in the Vivado 2019.2 command prompt. Simulate first and build with no existing project folder. For project creation only, run create.tcl separately.</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/simulate.tcl
+vivado -mode batch -source scripts/build.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/19-axi4-lite" target="_blank" rel="noopener">GitHub ↗</a> <a class="button" download href="../../assets/axi4-lite-lab/axi4-lite.zip">Download source ZIP ↓</a></section><section aria-labelledby="contact-title" class="contact-panel contact-detail" id="contact">
+<div>
+<h2 id="contact-title">Discuss this project</h2>
+<p>Please indicate the features, interfaces, or application scenarios that you are interested in. <span class="contact-note">When leaving comments in the GitHub discussion area, please include the name of your project.</span></p>
+</div>
+<a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">Open GitHub Discussions <span aria-hidden="true">↗</span></a>
+</section>
+</article>
+</main>
+<footer class="site-footer">
+<div class="wrap footer-inner">
+<span>Yancheng_Wen</span>
+<a href="https://github.com/yancheng-wen/yancheng-wen.github.io">Website repository <span aria-hidden="true">↗</span></a>
+</div>
+</footer>
+</body>
+</html>
