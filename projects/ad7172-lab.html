@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="我沿着复位、器件识别、通道配置和转换读取，核对同一根引脚怎样交替提供就绪标志和采样数据。">
+  <meta name="theme-color" content="#112638">
+  <title>AD7172 高精度 ADC 数据采集 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试笔记"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">NOTE 16　/　ADC</p><h1>AD7172 高精度 ADC 数据采集</h1><p class="detail-intro">我沿着复位、器件识别、通道配置和转换读取，核对同一根引脚怎样交替提供就绪标志和采样数据。</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Kintex-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>ILA</dt><dd>40 bit</dd></div><div><dt>深度</dt><dd>2048</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">接口原理</a><a href="#bus">工程结构</a><a href="#board">原理图</a><a href="#pins">引脚约束</a><a href="#ip">IP 配置</a><a href="#rtl">RTL 流程</a><a href="#sim">仿真</a><a href="#timing">实现报告</a><a href="#bench">板级调试</a><a href="#files">工程下载</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>怎样知道读到的是一次新转换</h2><p>AD7172 是用于传感器和低频测量的 Σ-Δ ADC。数字滤波器根据配置输出转换结果。FPGA 通过 SPI 选择输入、参考源和滤波设置，并在转换就绪后读数据。24 位表示码字宽度，实际分辨能力还取决于噪声和输入范围。</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>工程结构</h2><p>我把观察点放在 ad7172_ctrl，沿下图核对上游输入和下游输出。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ad7172-lab/zh-bus.svg" target="_blank" rel="noopener"><img src="../assets/ad7172-lab/zh-bus.svg" alt="24 bit · SPI · DOUT/RDY" loading="lazy"><span>查看大图 ↗</span></a><figcaption>24 bit · SPI · DOUT/RDY</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>板上连接与信号方向</h2><p>按接线约束，C27 选中器件，H26 输出串行时钟，D28 发送命令。K26 在片选有效时既指示就绪，又返回数据。核对数字供电后再接线，参考电压需要单独确认。</p></div><div class="board-figures"></div></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>引脚分配与电气标准</h2><p>表中列出 XDC 显式指定的管脚。上板前逐项核对器件封装、差分配对、Bank 供电和外部时序。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Port</td><td style="padding:11px;border-bottom:1px solid var(--line)">Pin</td><td style="padding:11px;border-bottom:1px solid var(--line)">I/O</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">clk_100m</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_sclk</td><td style="padding:11px;border-bottom:1px solid var(--line)">H26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_dout</td><td style="padding:11px;border-bottom:1px solid var(--line)">K26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_din</td><td style="padding:11px;border-bottom:1px solid var(--line)">D28</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_cs</td><td style="padding:11px;border-bottom:1px solid var(--line)">C27</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>Vivado 配置与参数选择</h2><p>Clock Wizard 输出 50 MHz，主机每 25 拍翻转一次 SCLK，得到 1 MHz。配置完成后留出 150 万拍即 30 ms，再按 RDY 判断何时读取。换滤波设置时重新核算建立时间。 ILA · 40 bit × 2048.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>代码运行流程</h2><p>先送 128 个 1 复位串行接口，发 0x47 核对 ID 的高 12 位为 0x00D。八次写入中，0x10 写 0x8001 选择 AIN0 和 AIN1，0x02 写 0x0040 使能附加状态。0x44 后读 32 位，前 24 位是样值，末字节低四位为通道号。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ad7172-lab/zh-flow.svg" target="_blank" rel="noopener"><img src="../assets/ad7172-lab/zh-flow.svg" alt="rtl/top.v" loading="lazy"><span>查看大图 ↗</span></a><figcaption>rtl/top.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>仿真验证与波形分析</h2><p>引脚模型回送 0x00D1，逐位检查八个写帧。第一帧 0x12345600 应给出样值 0x123456 和通道 0。第二帧 0x65432140 用于检查错误标志。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ad7172-lab/zh-wave.svg" target="_blank" rel="noopener"><img src="../assets/ad7172-lab/zh-wave.svg" alt="XSim · sim/tb.v → trace.csv · 时钟周期" loading="lazy"><span>查看大图 ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · 时钟周期</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>布线后时序与资源</h2><p>下表来自独立工程，含在线调试核。裕量只覆盖已约束的内部路径，仍需按目标板检查外部建立和保持时间。 下载前请按板上配置电压核对 CFGBVS 和 CONFIG_VOLTAGE，并复核报告列出的 DRC 警告。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+16.247 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.044 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1229 / 2142 / 2.5</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC</td><td style="padding:11px;border-bottom:1px solid var(--line)">CFGBVS-1, IOSR-1, RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>板级调试与判读</h2><p>原板记录在采样点 93816 附近出现 DOUT 跳变。这里展示串行应答。独立工程用 valid 上升沿触发，再读通道号和错误位。测量精度需用已知输入和参考源另行核对。<br><br><strong>ILA · probe0</strong><br>[39:36] CS SCLK DIN DOUT · [35:32] configured ID valid error · [31:28] state · [27:24] CH · [23:0] data</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ad7172-lab/zh-ila.svg" target="_blank" rel="noopener"><img src="../assets/ad7172-lab/zh-ila.svg" alt="原工程 ILA 记录 · 从 .ila 内的 CSV 重绘，横轴为采样序号" loading="lazy"><span>查看大图 ↗</span></a><figcaption>原工程 ILA 记录 · 从 .ila 内的 CSV 重绘，横轴为采样序号</figcaption></figure></section>
+<section class="detail-section" id="files"><div class="prose"><h2>开源工程与复现步骤</h2><p>在 Vivado 2019.2 命令行中进入解压后的短英文路径，先仿真，再从空工程目录构建。只创建工程时可单独运行 create.tcl。</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/simulate.tcl
+vivado -mode batch -source scripts/build.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/16-ad7172" target="_blank" rel="noopener">GitHub ↗</a> <a class="button" download href="../assets/ad7172-lab/ad7172.zip">下载工程 ZIP ↓</a></section><section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

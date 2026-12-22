@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="我用随路时钟恢复四路采样字，再通过帧时钟和已知码型分辨采样偏移、位序和极性问题。">
+  <meta name="theme-color" content="#112638">
+  <title>AD9653 四通道串行 LVDS 采集与对齐 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试笔记"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">NOTE 15　/　ADC</p><h1>AD9653 四通道串行 LVDS 采集与对齐</h1><p class="detail-intro">我用随路时钟恢复四路采样字，再通过帧时钟和已知码型分辨采样偏移、位序和极性问题。</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Kintex-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>ILA</dt><dd>67 bit</dd></div><div><dt>深度</dt><dd>2048</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">接口原理</a><a href="#bus">工程结构</a><a href="#board">原理图</a><a href="#pins">引脚约束</a><a href="#ip">IP 配置</a><a href="#rtl">RTL 流程</a><a href="#sim">仿真</a><a href="#timing">实现报告</a><a href="#bench">板级调试</a><a href="#files">工程下载</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>怎样从八对差分线还原四路采样</h2><p>串行 LVDS 常用于多通道 ADC 和 FPGA 之间。每通道两条数据线分别传高、低字节，DCO 给出采样边沿，FCO 标记字边界。每条线在一个 DCO 周期送两位，四个周期凑够一个 16 位样点。即使时钟稳定，字边界错一拍也会让波形失真。</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>工程结构</h2><p>我把观察点放在 word_align，沿下图核对上游输入和下游输出。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ad9653-lab/zh-bus.svg" target="_blank" rel="noopener"><img src="../assets/ad9653-lab/zh-bus.svg" alt="4 CH · 16 bit · DCO / FCO" loading="lazy"><span>查看大图 ↗</span></a><figcaption>4 CH · 16 bit · DCO / FCO</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>板上连接与信号方向</h2><p>按原工程 XDC 和接收逻辑整理板级连接。DCO、FCO 正端接 D26、H30。B0、D1 在接收端反相，换板时应逐对检查 P/N。下表按实际管脚列出，不能照搬其他型号 ADC 的走线。</p></div><div class="board-figures"></div></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>引脚分配与电气标准</h2><p>表中列出 XDC 显式指定的管脚。上板前逐项核对器件封装、差分配对、Bank 供电和外部时序。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Port</td><td style="padding:11px;border-bottom:1px solid var(--line)">Pin</td><td style="padding:11px;border-bottom:1px solid var(--line)">I/O</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">i_sys_clk</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">clk_dco_p</td><td style="padding:11px;border-bottom:1px solid var(--line)">D26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">clk_fco_p</td><td style="padding:11px;border-bottom:1px solid var(--line)">H30</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_d_a_p[1]</td><td style="padding:11px;border-bottom:1px solid var(--line)">F26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_d_a_p[0]</td><td style="padding:11px;border-bottom:1px solid var(--line)">D29</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_d_b_p[1]</td><td style="padding:11px;border-bottom:1px solid var(--line)">D27</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_d_b_p[0]</td><td style="padding:11px;border-bottom:1px solid var(--line)">H26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_d_c_p[1]</td><td style="padding:11px;border-bottom:1px solid var(--line)">B28</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_d_c_p[0]</td><td style="padding:11px;border-bottom:1px solid var(--line)">H24</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_d_d_p[0]</td><td style="padding:11px;border-bottom:1px solid var(--line)">E28</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_d_d_p[1]</td><td style="padding:11px;border-bottom:1px solid var(--line)">B30</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVDS_25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_cs_n</td><td style="padding:11px;border-bottom:1px solid var(--line)">B27</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_power</td><td style="padding:11px;border-bottom:1px solid var(--line)">D24</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_sense</td><td style="padding:11px;border-bottom:1px solid var(--line)">E24</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS25</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">lmk_sclk</td><td style="padding:11px;border-bottom:1px solid var(--line)">AE24</td><td style="padding:11px;border-bottom:1px solid var(--line)">GT</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">lmk_csn</td><td style="padding:11px;border-bottom:1px solid var(--line)">AC22</td><td style="padding:11px;border-bottom:1px solid var(--line)">GT</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">lmk_sdo</td><td style="padding:11px;border-bottom:1px solid var(--line)">AD23</td><td style="padding:11px;border-bottom:1px solid var(--line)">GT</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_sclk</td><td style="padding:11px;border-bottom:1px solid var(--line)">C25</td><td style="padding:11px;border-bottom:1px solid var(--line)">GT</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">adc_sdi</td><td style="padding:11px;border-bottom:1px solid var(--line)">A27</td><td style="padding:11px;border-bottom:1px solid var(--line)">GT</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">test</td><td style="padding:11px;border-bottom:1px solid var(--line)">B25</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS25</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>Vivado 配置与参数选择</h2><p>Clock Wizard 从 100 MHz 产生 200 MHz 校准参考。DCO 按 4 ns 约束，BUFIO 供 IDDR，BUFR 供拼字逻辑。VIO 输出 0 至 7 调节 A0 到 D1，8 和 9 调节 DCO、FCO。设置五位抽头值后将输出 10 的对应位置一再清零。 ILA · 67 bit × 2048.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>代码运行流程</h2><p>word_align 从 00 到 11 的跳变开始接收，依次检查 11、11、00、00。两条线各移入两位，第四拍同时提交高低字节。帧模式中断就丢弃当前字，下一次边界再开始。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ad9653-lab/zh-flow.svg" target="_blank" rel="noopener"><img src="../assets/ad9653-lab/zh-flow.svg" alt="rtl/top.v" loading="lazy"><span>查看大图 ↗</span></a><figcaption>rtl/top.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>仿真验证与波形分析</h2><p>连续输入 12 帧，第 5 帧第二拍故意改为 01。该帧没有 valid，随后恢复。其余 11 帧逐字对照，仿真覆盖 IDDR 之后的拼字逻辑。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ad9653-lab/zh-wave.svg" target="_blank" rel="noopener"><img src="../assets/ad9653-lab/zh-wave.svg" alt="XSim · sim/tb.v → trace.csv · 时钟周期" loading="lazy"><span>查看大图 ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · 时钟周期</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>布线后时序与资源</h2><p>下表来自独立工程，含在线调试核。裕量只覆盖已约束的内部路径，仍需按目标板检查外部建立和保持时间。 下载前请按板上配置电压核对 CFGBVS 和 CONFIG_VOLTAGE，并复核报告列出的 DRC 警告。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.588 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.056 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1437 / 2682 / 4</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC</td><td style="padding:11px;border-bottom:1px solid var(--line)">CFGBVS-1, RPBF-3, RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>板级调试与判读</h2><p>原工程的 FCO 在 0 和 3 之间切换，A 通道有效脉冲可用来核对字周期。移植时先看 VIO 输入 0 的校准完成标志，再用固定码扫描各路抽头，记录连续正确区间并选中点。最后用变化码检查高低字节。<br><br><strong>ILA · probe0</strong><br>[66:65] FCO · [64] valid A · [63:0] A / B / C / D</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ad9653-lab/zh-ila.svg" target="_blank" rel="noopener"><img src="../assets/ad9653-lab/zh-ila.svg" alt="原工程 ILA 记录 · 从 .ila 内的 CSV 重绘，横轴为采样序号" loading="lazy"><span>查看大图 ↗</span></a><figcaption>原工程 ILA 记录 · 从 .ila 内的 CSV 重绘，横轴为采样序号</figcaption></figure></section>
+<section class="detail-section" id="files"><div class="prose"><h2>开源工程与复现步骤</h2><p>在 Vivado 2019.2 命令行中进入解压后的短英文路径，先仿真，再从空工程目录构建。只创建工程时可单独运行 create.tcl。</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/simulate.tcl
+vivado -mode batch -source scripts/build.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/15-ad9653" target="_blank" rel="noopener">GitHub ↗</a> <a class="button" download href="../assets/ad9653-lab/ad9653.zip">下载工程 ZIP ↓</a></section><section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>
