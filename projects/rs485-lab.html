@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在混合通信板上，串口字节正确只是第一步。我还要检查最后一位发完之前驱动有没有提前关闭，以及下一次接收前总线是否已释放。">
+  <meta name="theme-color" content="#112638">
+  <title>RS485 半双工通信 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试笔记"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">NOTE 13　/　SERIAL</p><h1>RS485 半双工通信</h1><p class="detail-intro">在混合通信板上，串口字节正确只是第一步。我还要检查最后一位发完之前驱动有没有提前关闭，以及下一次接收前总线是否已释放。</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Kintex-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>ILA</dt><dd>13 bit</dd></div><div><dt>深度</dt><dd>32768</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">接口原理</a><a href="#bus">工程结构</a><a href="#board">原理图</a><a href="#pins">引脚约束</a><a href="#ip">IP 配置</a><a href="#rtl">RTL 流程</a><a href="#sim">仿真</a><a href="#timing">实现报告</a><a href="#bench">板级调试</a><a href="#files">工程下载</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>两个方向怎样共用一对线？</h2><p>RS485 规定差分电气接口，常用于工业仪器、执行器和长线传感器。这里用 UART 定义起始位、八个数据位和停止位。半双工时双方分时驱动同一对线，谁先发送、何时应答由通信双方约定。</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>工程结构</h2><p>我把观察点放在 serial_echo，沿下图核对上游输入和下游输出。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/rs485-lab/zh-bus.svg" target="_blank" rel="noopener"><img src="../assets/rs485-lab/zh-bus.svg" alt="PXIe · 115200 bit/s · 8N1" loading="lazy"><span>查看大图 ↗</span></a><figcaption>PXIe · 115200 bit/s · 8N1</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>板上连接与信号方向</h2><p>第 5 页的收发器把 FPGA 逻辑电平转换到差分总线，第 11 页是板间连接。我用 P23 接收、K28 发送，K29 控制驱动，N24 控制低有效接收使能。接线前核对极性、参考地和两端终端电阻。</p></div><div class="board-figures"><figure class="figure figure-image"><a class="figure-link" href="../assets/rs485-lab/p5.webp" target="_blank" rel="noopener"><img src="../assets/rs485-lab/p5.webp" alt="PXIe RS-485 · p. 5" loading="lazy"><span>查看大图 ↗</span></a><figcaption>PXIe RS-485 · p. 5</figcaption></figure><figure class="figure figure-image"><a class="figure-link" href="../assets/rs485-lab/p11.webp" target="_blank" rel="noopener"><img src="../assets/rs485-lab/p11.webp" alt="PXIe RS-485 · p. 11" loading="lazy"><span>查看大图 ↗</span></a><figcaption>PXIe RS-485 · p. 11</figcaption></figure></div><a class="button" href="../assets/fpga-schematics/pxie-communication.pdf" target="_blank" rel="noopener">完整原理图 ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>引脚分配与电气标准</h2><p>表中列出 XDC 显式指定的管脚。上板前逐项核对器件封装、差分配对、Bank 供电和外部时序。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Port</td><td style="padding:11px;border-bottom:1px solid var(--line)">Pin</td><td style="padding:11px;border-bottom:1px solid var(--line)">I/O</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">clk_100M</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">rs485_re</td><td style="padding:11px;border-bottom:1px solid var(--line)">N24</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">rs485_de</td><td style="padding:11px;border-bottom:1px solid var(--line)">K29</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">rs485_rx</td><td style="padding:11px;border-bottom:1px solid var(--line)">P23</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">rs485_tx</td><td style="padding:11px;border-bottom:1px solid var(--line)">K28</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>Vivado 配置与参数选择</h2><p>100 MHz 除以 115,200 得到约 868.06，每位使用 868 拍。输入通过两级寄存器同步。ILA 以 100 MHz 采样，深度 32,768 点，窗口约 327.68 µs，可覆盖一次单字节请求与回显。 ILA · 13 bit × 32768.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>代码运行流程</h2><p>serial_echo 在起始位中点复核低电平，之后每隔一位采样一次，低位先收。停止位正确才应答。先等一位让对端释放，再拉高 DE 和接收禁止信号，提前一位打开驱动。完整停止位结束才撤销 DE。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/rs485-lab/zh-flow.svg" target="_blank" rel="noopener"><img src="../assets/rs485-lab/zh-flow.svg" alt="rtl/top.v" loading="lazy"><span>查看大图 ↗</span></a><figcaption>rtl/top.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>仿真验证与波形分析</h2><p>仿真送入 0x96，逐位比较回显并检查驱动窗口。第二帧把 0x3A 的停止位故意拉低，检查错误计数增加且没有回显。每 20 拍记录一次图中的三个信号。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/rs485-lab/zh-wave.svg" target="_blank" rel="noopener"><img src="../assets/rs485-lab/zh-wave.svg" alt="XSim · sim/tb.v → trace.csv · 时钟周期" loading="lazy"><span>查看大图 ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · 时钟周期</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>布线后时序与资源</h2><p>下表来自独立工程，含在线调试核。裕量只覆盖已约束的内部路径，仍需按目标板检查外部建立和保持时间。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+5.968 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.044 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1114 / 1901 / 13</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC</td><td style="padding:11px;border-bottom:1px solid var(--line)">RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>板级调试与判读</h2><p>原板模块联调记录中，FIFO 数据端为 0xAB。独立工程专门观察单字节换向。电脑以 115200、8N1 发送一个字节，收到回显后再发下一个。不要连续灌入多字节报文，回显期间接收器处于关闭状态。<br><br><strong>ILA · probe0</strong><br>[12] RX · [11] TX · [10] DE · [9] valid · [8] error · [7:0] byte</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/pxie-validation/px140-panel.png" target="_blank" rel="noopener"><img src="../assets/pxie-validation/px140-panel.png" alt="原工程 ILA 记录" loading="lazy"><span>查看大图 ↗</span></a><figcaption>原工程 ILA 记录</figcaption></figure></section>
+<section class="detail-section" id="files"><div class="prose"><h2>开源工程与复现步骤</h2><p>在 Vivado 2019.2 命令行中进入解压后的短英文路径，先仿真，再从空工程目录构建。只创建工程时可单独运行 create.tcl。</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/simulate.tcl
+vivado -mode batch -source scripts/build.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-rs485-lab" target="_blank" rel="noopener">GitHub ↗</a> <a class="button" download href="../assets/rs485-lab/rs485.zip">下载工程 ZIP ↓</a></section><section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

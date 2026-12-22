@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="调试 PXIe 模拟量输出板时，我用各不相同的目标码检查通道地址，再用示波器核对每个端子的输出。">
+  <meta name="theme-color" content="#112638">
+  <title>AD5676R 多通道输出 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=8">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试笔记"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">NOTE 11　/　DAC</p><h1>AD5676R 多通道输出</h1><p class="detail-intro">调试 PXIe 模拟量输出板时，我用各不相同的目标码检查通道地址，再用示波器核对每个端子的输出。</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Kintex-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>ILA</dt><dd>28 bit</dd></div><div><dt>深度</dt><dd>2048</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">接口原理</a><a href="#bus">工程结构</a><a href="#board">原理图</a><a href="#pins">引脚约束</a><a href="#ip">IP 配置</a><a href="#rtl">RTL 流程</a><a href="#sim">仿真</a><a href="#timing">实现报告</a><a href="#bench">板级调试</a><a href="#files">工程下载</a></nav>
+<section class="detail-section" id="intro"><div class="prose"><h2>一条 SPI 总线怎样控制八路输出？</h2><p>AD5676R 用串行命令设置八路 16 位 DAC，常用于多路偏置、传感器激励和自动化测试。每次写入包含操作、目标地址和码值。每个通道独立保持上一次的值，因此使用逐路写入并更新时，各通道更新时间会错开。</p></div></section>
+<section class="detail-section" id="bus"><div class="prose"><h2>工程结构</h2><p>我把观察点放在 dac_writer，沿下图核对上游输入和下游输出。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ad5676r-lab/zh-bus.svg" target="_blank" rel="noopener"><img src="../assets/ad5676r-lab/zh-bus.svg" alt="PXIe · 8 CH · 16-bit DAC" loading="lazy"><span>查看大图 ↗</span></a><figcaption>PXIe · 8 CH · 16-bit DAC</figcaption></figure></section>
+<section class="detail-section" id="board"><div class="prose"><h2>板上连接与信号方向</h2><p>先看第 4 页的 SYNC、SCLK、DIN，再看 GAIN、RSTSEL 和复位。GAIN 决定增益选择，RSTSEL 决定复位码。DAC 引脚到板卡端子之间还有模拟调理，必须分别核对两个测点。</p></div><div class="board-figures"><figure class="figure figure-image"><a class="figure-link" href="../assets/ad5676r-lab/p4.webp" target="_blank" rel="noopener"><img src="../assets/ad5676r-lab/p4.webp" alt="PXIe AO · p. 4" loading="lazy"><span>查看大图 ↗</span></a><figcaption>PXIe AO · p. 4</figcaption></figure></div><a class="button" href="../assets/fpga-schematics/pxie-analog-output.pdf" target="_blank" rel="noopener">完整原理图 ↗</a></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>引脚分配与电气标准</h2><p>表中列出 XDC 显式指定的管脚。上板前逐项核对器件封装、差分配对、Bank 供电和外部时序。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">Port</td><td style="padding:11px;border-bottom:1px solid var(--line)">Pin</td><td style="padding:11px;border-bottom:1px solid var(--line)">I/O</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">clk_100M</td><td style="padding:11px;border-bottom:1px solid var(--line)">T26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">spi_sync</td><td style="padding:11px;border-bottom:1px solid var(--line)">K26</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">spi_mosi</td><td style="padding:11px;border-bottom:1px solid var(--line)">E30</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">rstsel</td><td style="padding:11px;border-bottom:1px solid var(--line)">J29</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">spi_sclk</td><td style="padding:11px;border-bottom:1px solid var(--line)">E29</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">gain</td><td style="padding:11px;border-bottom:1px solid var(--line)">L30</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">reset</td><td style="padding:11px;border-bottom:1px solid var(--line)">G29</td><td style="padding:11px;border-bottom:1px solid var(--line)">LVCMOS33</td></tr></table></div></section>
+<section class="detail-section" id="ip"><div class="prose"><h2>Vivado 配置与参数选择</h2><p>我把 100 MHz 时钟每十拍翻转一次得到 5 MHz 串行时钟。VIO 的 probe_out0 默认 0，器件保持复位。先断开外部负载并确认量程，再置 1。关闭时回到复位状态。 ILA · 28 bit × 2048.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>代码运行流程</h2><p>dac_writer 拉低 SYNC 后从高位发出 24 位命令。命令 3 表示写入并更新目标通道，地址从 0 轮询到 7，数据从 0x0100 增至 0x0800。每个下降沿采样，最后一个下降沿过后才释放片选。两帧之间空闲 1 ms。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ad5676r-lab/zh-flow.svg" target="_blank" rel="noopener"><img src="../assets/ad5676r-lab/zh-flow.svg" alt="rtl/top.v" loading="lazy"><span>查看大图 ↗</span></a><figcaption>rtl/top.v</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>仿真验证与波形分析</h2><p>仿真缩短帧间空闲时间，保持每位 20 拍。接收模型在下降沿重组八帧，与 0x300100 到 0x370800 的预期值逐帧比较，并验证关闭后的空闲电平。图中显示首帧。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/ad5676r-lab/zh-wave.svg" target="_blank" rel="noopener"><img src="../assets/ad5676r-lab/zh-wave.svg" alt="XSim · sim/tb.v → trace.csv · 时钟周期" loading="lazy"><span>查看大图 ↗</span></a><figcaption>XSim · sim/tb.v → trace.csv · 时钟周期</figcaption></figure></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>布线后时序与资源</h2><p>下表来自独立工程，含在线调试核。裕量只覆盖已约束的内部路径，仍需按目标板检查外部建立和保持时间。</p></div><div style="overflow:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WNS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+5.977 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">WHS</td><td style="padding:11px;border-bottom:1px solid var(--line)">+0.066 ns</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">LUT / FF / BRAM</td><td style="padding:11px;border-bottom:1px solid var(--line)">1221 / 2150 / 2</td></tr><tr><td style="padding:11px;border-bottom:1px solid var(--line)">DRC</td><td style="padding:11px;border-bottom:1px solid var(--line)">RTSTAT-10</td></tr></table></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>板级调试与判读</h2><p>原工程的 ILA 在样点 524 至 1,004 之间记录了一次完整写操作。先数 24 个下降沿，再分出命令、地址和数据。独立工程改用固定的通道识别码，便于区分地址错误和模拟输出增益异常。<br><br><strong>ILA · probe0</strong><br>[27] arm · [26] SYNC · [25] SCLK · [24] MOSI · [23:0] word</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/pxie-validation/px137-panel.png" target="_blank" rel="noopener"><img src="../assets/pxie-validation/px137-panel.png" alt="原工程 ILA 记录" loading="lazy"><span>查看大图 ↗</span></a><figcaption>原工程 ILA 记录</figcaption></figure></section>
+<section class="detail-section" id="files"><div class="prose"><h2>开源工程与复现步骤</h2><p>在 Vivado 2019.2 命令行中进入解压后的短英文路径，先仿真，再从空工程目录构建。只创建工程时可单独运行 create.tcl。</p></div><pre style="overflow:auto">vivado -mode batch -source scripts/simulate.tcl
+vivado -mode batch -source scripts/build.tcl</pre><a class="button button-dark" href="https://github.com/yancheng-wen/fpga-ad5676r-lab" target="_blank" rel="noopener">GitHub ↗</a> <a class="button" download href="../assets/ad5676r-lab/ad5676r.zip">下载工程 ZIP ↓</a></section><section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>
