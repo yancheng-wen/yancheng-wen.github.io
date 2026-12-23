@@ -11,8 +11,8 @@
   <link rel="stylesheet" href="home.css?v=8">
   <script src="motion.js" defer></script>
   <script src="signal-lab.js?v=10" defer></script>
-<link rel="stylesheet" href="interface.css?v=4">
-<script src="note-pages.js" defer></script>
+<link rel="stylesheet" href="interface.css?v=5">
+<script src="note-pages.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
@@ -259,39 +259,39 @@
     </section>
     <section class="portfolio-section" id="interfaces" aria-labelledby="interfaces-title">
  <div class="section-head"><h2 id="interfaces-title">接口开发与调试笔记（持续更新中）</h2><p>记录本人实际工程中接口的调试过程，并归纳总结</p></div>
+ <h3 class="note-topic">总线与存储 <small>01–07</small></h3>
+ <a class="lab-entry" href="projects/axi4-lite-lab.html"><b>NOTE 01</b><div><h3>AXI4-Lite 寄存器读写</h3><p>32 bit · AW / W / B · AR / R</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/axi4-full-lab.html"><b>NOTE 02</b><div><h3>AXI4 Full 突发读写</h3><p>512 bit · INCR · 4 KiB · DDR3</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/axi4-stream-lab.html"><b>NOTE 03</b><div><h3>AXI4-Stream 数据传输</h3><p>32 bit · TVALID / TREADY · TLAST</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/async-fifo-lab.html"><b>NOTE 04</b><div><h3>异步 FIFO 与跨时钟域传输</h3><p>16 × 32 bit · Gray code · CDC</p></div><strong>阅读笔记 →</strong></a>
  <a class="lab-entry" href="projects/ddr3-lab.html">
-  <b>NOTE 01</b>
+  <b>NOTE 05</b>
   <div><h3>DDR3 突发读写与数据校验</h3><p>AXI4 · 512 位 · 16 拍突发读写与故障注入</p></div>
   <strong>阅读笔记 →</strong>
  </a>
- <a class="lab-entry" href="projects/xdma-lab.html"><b>NOTE 02</b><div><h3>PCIe XDMA 数据传输</h3><p>Gen2 ×4 · 128 位 AXI4 · 片上存储读写校验</p></div><strong>阅读笔记 →</strong></a>
-
- <a class="lab-entry" href="projects/udp10g-lab.html"><b>NOTE 03</b><div><h3>万兆以太网 UDP</h3><p>10GBASE-R · 64 位 AXI4-Stream · UDP 收发与回包校验</p></div><strong>阅读笔记 →</strong></a>
-
- <a class="lab-entry" href="projects/rgmii-lab.html"><b>NOTE 04</b><div><h3>RGMII/GMII 千兆通信</h3><p>125 MHz · 双沿收发 · UDP 双向收发</p></div><strong>阅读笔记 →</strong></a>
-
- <a class="lab-entry" href="projects/lmk04828-lab.html"><b>NOTE 05</b><div><h3>LMK04828 时钟配置</h3><p>三线 SPI · 131 条指令 · 时钟树</p></div><strong>阅读笔记 →</strong></a>
-
- <a class="lab-entry" href="projects/lvds-lab.html"><b>NOTE 06</b><div><h3>LVDS 数据采集与对齐</h3><p>ADS4249 · 双通道 · 32 档延时扫描</p></div><strong>阅读笔记 →</strong></a>
-
- <a class="lab-entry" href="projects/camera-link-lab.html"><b>NOTE 07</b><div><h3>Camera Link 图像接收</h3><p>Virtex-7 · 7:1 解串 · 行场有效信号</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/sgmii-lab.html"><b>NOTE 08</b><div><h3>SGMII 千兆串行通信</h3><p>Virtex-7 · 88E1111 · 1.25 Gbit/s</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/jesd204b-lab.html"><b>NOTE 09</b><div><h3>JESD204B 数据接收</h3><p>AD9680 × 2 · 4 CH · 5 Gbit/s/lane</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/ads127l18-lab.html"><b>NOTE 10</b><div><h3>ADS127L18 多通道采集</h3><p>PXIe · 8 CH · 24-bit ADC</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/ad5676r-lab.html"><b>NOTE 11</b><div><h3>AD5676R 多通道输出</h3><p>PXIe · 8 CH · 16-bit DAC</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/ad9767-lab.html"><b>NOTE 12</b><div><h3>AD9767 波形输出</h3><p>Kintex-7 · 14-bit DAC · CH A</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/rs485-lab.html"><b>NOTE 13</b><div><h3>RS485 半双工通信</h3><p>PXIe · 115200 bit/s · 8N1</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/ft601-lab.html"><b>NOTE 14</b><div><h3>FT601 USB 3.0 高速数据传输</h3><p>245 FIFO · 32 bit · 100 MHz</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/ad9653-lab.html"><b>NOTE 15</b><div><h3>AD9653 四通道串行 LVDS 采集与对齐</h3><p>4 CH · 16 bit · DCO / FCO</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/ad7172-lab.html"><b>NOTE 16</b><div><h3>AD7172 高精度 ADC 数据采集</h3><p>24 bit · SPI · DOUT/RDY</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/ad9625-lab.html"><b>NOTE 17</b><div><h3>AD9625 JESD204B 链路同步与数据解包</h3><p>2 × 6 lanes · 156.25 MHz · 16 samples</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/lmh6401-lab.html"><b>NOTE 18</b><div><h3>LMH6401 可编程增益放大器控制</h3><p>4 CH · SPI · VIO</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/axi4-lite-lab.html"><b>NOTE 19</b><div><h3>AXI4-Lite 寄存器读写</h3><p>32 bit · AW / W / B · AR / R</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/axi4-full-lab.html"><b>NOTE 20</b><div><h3>AXI4 Full 突发读写</h3><p>512 bit · INCR · 4 KiB · DDR3</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/axi4-stream-lab.html"><b>NOTE 21</b><div><h3>AXI4-Stream 数据传输</h3><p>32 bit · TVALID / TREADY · TLAST</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/async-fifo-lab.html"><b>NOTE 22</b><div><h3>异步 FIFO 与跨时钟域传输</h3><p>16 × 32 bit · Gray code · CDC</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/arp-icmp-lab.html"><b>NOTE 23</b><div><h3>FPGA 以太网 ARP 与 ICMP</h3><p>RGMII · ARP · ICMP Echo</p></div><strong>阅读笔记 →</strong></a>
- <a class="lab-entry" href="projects/gbe-udp-lab.html"><b>NOTE 24</b><div><h3>FPGA 千兆 UDP 协议栈</h3><p>Ethernet II · IPv4 · UDP · CRC32</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/xdma-lab.html"><b>NOTE 06</b><div><h3>PCIe XDMA 数据传输</h3><p>Gen2 ×4 · 128 位 AXI4 · 片上存储读写校验</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/ft601-lab.html"><b>NOTE 07</b><div><h3>FT601 USB 3.0 高速数据传输</h3><p>245 FIFO · 32 bit · 100 MHz</p></div><strong>阅读笔记 →</strong></a>
+ <h3 class="note-topic">高速串行与采集 <small>08–12</small></h3>
+ <a class="lab-entry" href="projects/jesd204b-lab.html"><b>NOTE 08</b><div><h3>JESD204B 数据接收</h3><p>AD9680 × 2 · 4 CH · 5 Gbit/s/lane</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/ad9625-lab.html"><b>NOTE 09</b><div><h3>AD9625 JESD204B 链路同步与数据解包</h3><p>2 × 6 lanes · 156.25 MHz · 16 samples</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/lvds-lab.html"><b>NOTE 10</b><div><h3>LVDS 数据采集与对齐</h3><p>ADS4249 · 双通道 · 32 档延时扫描</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/ad9653-lab.html"><b>NOTE 11</b><div><h3>AD9653 四通道串行 LVDS 采集与对齐</h3><p>4 CH · 16 bit · DCO / FCO</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/camera-link-lab.html"><b>NOTE 12</b><div><h3>Camera Link 图像接收</h3><p>Virtex-7 · 7:1 解串 · 行场有效信号</p></div><strong>阅读笔记 →</strong></a>
+ <h3 class="note-topic">网络 <small>13–17</small></h3>
+ <a class="lab-entry" href="projects/rgmii-lab.html"><b>NOTE 13</b><div><h3>RGMII/GMII 千兆通信</h3><p>125 MHz · 双沿收发 · UDP 双向收发</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/sgmii-lab.html"><b>NOTE 14</b><div><h3>SGMII 千兆串行通信</h3><p>Virtex-7 · 88E1111 · 1.25 Gbit/s</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/arp-icmp-lab.html"><b>NOTE 15</b><div><h3>FPGA 以太网 ARP 与 ICMP</h3><p>RGMII · ARP · ICMP Echo</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/gbe-udp-lab.html"><b>NOTE 16</b><div><h3>FPGA 千兆 UDP 协议栈</h3><p>Ethernet II · IPv4 · UDP · CRC32</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/udp10g-lab.html"><b>NOTE 17</b><div><h3>万兆以太网 UDP</h3><p>10GBASE-R · 64 位 AXI4-Stream · UDP 收发与回包校验</p></div><strong>阅读笔记 →</strong></a>
+ <h3 class="note-topic">时钟、转换与控制 <small>18–24</small></h3>
+ <a class="lab-entry" href="projects/lmk04828-lab.html"><b>NOTE 18</b><div><h3>LMK04828 时钟配置</h3><p>三线 SPI · 131 条指令 · 时钟树</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/lmh6401-lab.html"><b>NOTE 19</b><div><h3>LMH6401 可编程增益放大器控制</h3><p>4 CH · SPI · VIO</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/ads127l18-lab.html"><b>NOTE 20</b><div><h3>ADS127L18 多通道采集</h3><p>PXIe · 8 CH · 24-bit ADC</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/ad7172-lab.html"><b>NOTE 21</b><div><h3>AD7172 高精度 ADC 数据采集</h3><p>24 bit · SPI · DOUT/RDY</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/ad5676r-lab.html"><b>NOTE 22</b><div><h3>AD5676R 多通道输出</h3><p>PXIe · 8 CH · 16-bit DAC</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/ad9767-lab.html"><b>NOTE 23</b><div><h3>AD9767 波形输出</h3><p>Kintex-7 · 14-bit DAC · CH A</p></div><strong>阅读笔记 →</strong></a>
+ <a class="lab-entry" href="projects/rs485-lab.html"><b>NOTE 24</b><div><h3>RS485 半双工通信</h3><p>PXIe · 115200 bit/s · 8N1</p></div><strong>阅读笔记 →</strong></a>
+ <h3 class="note-topic">信号处理 <small>25–28</small></h3>
  <a class="lab-entry" href="projects/adc-decimation-lab.html"><b>NOTE 25</b><div><h3>ADC 数据抽取与滑动平均</h3><p>16 bit · 8-point mean · 4:1</p></div><strong>阅读笔记 →</strong></a>
  <a class="lab-entry" href="projects/adc-baseline-lab.html"><b>NOTE 26</b><div><h3>ADC 基线测量与零偏校正</h3><p>2048 samples · Signed 16 bit · Saturation</p></div><strong>阅读笔记 →</strong></a>
  <a class="lab-entry" href="projects/dds-sine-lab.html"><b>NOTE 27</b><div><h3>DDS IP 核正弦波生成</h3><p>相位累加 · 频率控制</p></div><strong>阅读笔记 →</strong></a>

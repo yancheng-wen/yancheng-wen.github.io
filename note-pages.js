@@ -1,6 +1,13 @@
 (() => {
   const section = document.getElementById('interfaces');
   const notes = [...section.querySelectorAll('.lab-entry')];
+  const topics = [...section.querySelectorAll('.note-topic')].map(heading => {
+    const entries = [];
+    for (let el = heading.nextElementSibling; el?.matches('.lab-entry'); el = el.nextElementSibling) {
+      entries.push(el);
+    }
+    return { heading, entries };
+  });
   const size = 5;
   const total = Math.ceil(notes.length / size);
   if (total <= 1) return;
@@ -35,6 +42,9 @@
     page = Math.min(total, Math.max(1, n));
     notes.forEach((note, i) => {
       note.hidden = Math.floor(i / size) !== page - 1;
+    });
+    topics.forEach(({ heading, entries }) => {
+      heading.hidden = entries.every(entry => entry.hidden);
     });
     numbers.forEach((el, i) => {
       if (i + 1 === page) el.setAttribute('aria-current', 'page');
