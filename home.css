@@ -261,3 +261,14 @@ body {
     border-top:1px solid var(--line); border-radius:0; font-weight:650;
   }
 }
+
+@media (min-width:1021px) and (max-width:1250px) {
+  .header-inner { gap:8px }
+  .site-nav { gap:0 10px }
+  .site-nav a { font-size:13px }
+}
+@media (max-width:760px) {
+  .site-nav { display:flex; flex-wrap:wrap }
+  .site-nav a { flex:1 0 auto; line-height:1.15 }
+  .site-nav a:nth-child(-n+3) { flex:0 0 33.333% }
+}
