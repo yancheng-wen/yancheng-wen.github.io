@@ -45,7 +45,9 @@
       <nav class="article-nav" aria-label="本页章节">
 <a href="#architecture">系统结构</a>
 <a href="#trigger">触发与频点</a>
+<a href="#sequence">采集流程</a>
 <a href="#readout">相位与回读</a>
+<a href="#playback">双卡波形回放</a>
 <a href="#interface">软件界面</a>
 <a href="#test-setup">联调现场</a>
 </nav>
@@ -65,26 +67,35 @@
 <p>软件触发由上位机发出启动命令。使用硬件触发时，先指定主卡，程序轮询板卡的触发标志，收到外部触发后再读数据。顶部绿灯表示空闲，红灯表示采集中。</p>
 </div>
 </section>
+<section class="detail-section" id="sequence" aria-labelledby="heading-sequence">
+<div class="prose"><h2 id="heading-sequence">从启动到一炮结束</h2>
+<p>点击启动后，软件触发和硬件触发走两条路径。前者由主机发出启动命令，后者要等到板卡收到外部触发。两条路径汇合后，上位机循环查询 FPGA 状态。一次查询收到的数据可能只占整炮的一部分，因此每轮都要累计点数。</p>
+<p>按照软件设计文档中的流程，频谱漂移判断先于点数判断。若 FPGA 报告某个分量发生漂移，界面提示对应分量并暂停采集，留给操作人员检查信号和频点配置。没有告警时，点数不足就继续接收，收齐后才保存本炮记录。</p>
+<p>复查时可以只看相位曲线。需要追溯输入信号时，再按通道回读 DDR 中的数据。这样，查看相位趋势时不必先等全部原始数据传完。</p>
+</div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/software/laser-xdma/flow.svg?v=2" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/flow.svg?v=2" width="1440" height="1410" alt="根据软件设计文档图 5-2 重绘。绿色回路表示持续接收，橙色分支表示漂移告警，紫色分支表示可选的 DDR 回读。" loading="lazy" decoding="async"><span>查看大图 ↗</span></a><figcaption>根据软件设计文档图 5-2 重绘。绿色回路表示持续接收，橙色分支表示漂移告警，紫色分支表示可选的 DDR 回读。</figcaption></figure>
+</section>
 <section class="detail-section" id="readout" aria-labelledby="heading-readout">
 <div class="prose"><h2 id="heading-readout">采集时看相位，采集后查原始信号</h2>
 <p>实时显示时，程序先从用户寄存器读取可用数据长度，再从实时数据区取回相位值。以 100 μs 的挑点间隔为例，200 ms 的采集窗口包含 2,000 个这样的时间间隔。这个间隔只描述实时相位的取点节奏，不能用它推算 ADC 采样率。</p>
-<p>复查某一炮时，我还需要知道相位变化时两路输入是什么样子。程序按通道基地址和触发位置定位板载 DDR 数据，通过 XDMA 的 C2H 通道分块读回。参考、测量和三路相位分别对应独立的通道标识。</p>
+<p>复查某一炮时，我还需要知道相位变化时两路输入是什么样子。V250604 从每个通道的 DDR 基地址开始，通过 XDMA 的 C2H 通道分块读回。每读完一块就按块长推进地址，最后一块只读取剩余的字节。参考、测量和三路相位分别对应独立的通道标识。</p>
 <p>每次采集用炮号关联 DAT 数据和 INF 通道信息。按同一炮号、板卡和通道 ID 查找记录，就能将实时监测结果与采集后保存的数据对应起来。</p>
 </div>
 </section>
-<section class="detail-section" id="interface" aria-labelledby="heading-interface">
-<div class="prose"><h2 id="heading-interface">从参数设置到分卡显示</h2>
-<p>我把常用的启动、停止、炮号和时长放在顶部工具栏。进入高级选项后，可以一边核对频点，一边查看板卡识别和数据保存日志。切换到通道名称页后，可以分别设置原始数据与实时数据的名称和 ID。</p>
+<section class="detail-section" id="playback" aria-labelledby="heading-playback">
+<div class="prose"><h2 id="heading-playback">同一炮的两张卡，六条相位曲线</h2>
+<p>下面用两份合成 DAT 文件演示一次离线回放。每张卡对应一个文件，每个文件包含 2,000 组数据。按 100 μs 取一点，一组记录覆盖 200 ms。两张图使用相同的纵轴范围，便于比较相位变化的大小。</p>
+<p>先看蓝线。卡 1 的主峰在第 670 点附近，卡 2 的主峰在第 790 点附近。两条曲线的低谷也依次出现。这是我在演示文件里设置的 120 点偏移，按取点间隔换算为 12 ms，不能据此判断板卡的同步误差。</p>
 </div>
-<figure class="figure figure-image">
-<a class="figure-link" href="../assets/software/laser-xdma/controls.png" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/controls.png" width="1104" height="758" alt="V250928 操作界面。区域 1 控制触发，区域 2 配置相位，区域 3 显示日志，区域 4 设置网络与文件路径。" loading="lazy" decoding="async"><span>查看大图 ↗</span></a>
-<figcaption>V250928 操作界面。区域 1 控制触发，区域 2 配置相位，区域 3 显示日志，区域 4 设置网络与文件路径。</figcaption></figure>
-<figure class="figure figure-image">
-<a class="figure-link" href="../assets/software/laser-xdma/channels.png" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/channels.png" width="1100" height="755" alt="V250928 通道设置。区域 5 上半部分是参考、测量和三路相位，下半部分是实时相位。" loading="lazy" decoding="async"><span>查看大图 ↗</span></a>
-<figcaption>V250928 通道设置。区域 5 上半部分是参考、测量和三路相位，下半部分是实时相位。</figcaption></figure>
-<figure class="figure figure-image">
-<a class="figure-link" href="../assets/software/laser-xdma/monitor.png" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/monitor.png" width="1500" height="1042" alt="V250604 主界面离线预览。这里按两张卡展示等待采集时的布局，图中没有加载实验数据。" loading="lazy" decoding="async"><span>查看大图 ↗</span></a>
-<figcaption>V250604 主界面离线预览。这里按两张卡展示等待采集时的布局，图中没有加载实验数据。</figcaption></figure>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/software/laser-xdma/monitor.png?v=2" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/monitor.png?v=2" width="2220" height="1575" alt="Qt 离线回放截图。横轴为采样点序号，纵轴为相位原始码值。曲线由软件读取合成文件后绘制。" loading="lazy" decoding="async"><span>查看大图 ↗</span></a><figcaption>Qt 离线回放截图。横轴为采样点序号，纵轴为相位原始码值。曲线由软件读取合成文件后绘制。</figcaption></figure>
+<div class="prose"><p>三频文件中，一个采样时刻占 8 字节。读取器按小端序取出一个 64 位数据字，将低 16 位、中间 16 位和高 32 位分别解释为有符号数，再送入蓝、绿、紫红三条曲线。每张卡的演示文件恰好是 16,000 字节。若误用单频格式读取，点数与通道对应关系都会改变。</p></div></section>
+<section class="detail-section" id="interface" aria-labelledby="heading-interface">
+<div class="prose"><h2 id="heading-interface">参数设置与通道命名</h2>
+<p>在参数设置页，我先选择单频或三频，再分别检查参考端和测量端的峰值索引。右侧日志记录本次读取的文件和点数，联调时可以据此确认两张卡的数据是否都已加载。</p>
+</div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/software/laser-xdma/controls.png?v=2" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/controls.png?v=2" width="2220" height="1575" alt="V250604 参数页。左侧选择工作模式与触发主卡，中间是频点参数，右侧是离线回放日志。" loading="lazy" decoding="async"><span>查看大图 ↗</span></a><figcaption>V250604 参数页。左侧选择工作模式与触发主卡，中间是频点参数，右侧是离线回放日志。</figcaption></figure>
+<div class="prose"><p>通道名称页的每一行对应一张板卡。上表为参考、测量和三路相位分配名称及 ID，下表单独设置实时相位的标识。查找同名信号时，我先按板卡行定位，再按数据类型选表，避免把实时记录与板载存储中的通道混在一起。</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../assets/software/laser-xdma/channels.png?v=2" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/channels.png?v=2" width="2220" height="1575" alt="V250604 通道名称页。两张卡分别配置原始数据和实时相位的名称与 ID。" loading="lazy" decoding="async"><span>查看大图 ↗</span></a><figcaption>V250604 通道名称页。两张卡分别配置原始数据和实时相位的名称与 ID。</figcaption></figure>
 </section>
 <section class="detail-section" id="test-setup" aria-labelledby="heading-test-setup">
 <div class="prose"><h2 id="heading-test-setup">信号发生器与 PXIe 机箱联调</h2>

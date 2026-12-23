@@ -46,7 +46,9 @@
 <nav class="article-nav" aria-label="On this page">
 <a href="#architecture">Architecture</a>
 <a href="#trigger">Trigger and peaks</a>
+<a href="#sequence">Acquisition flow</a>
 <a href="#readout">Phase and readback</a>
+<a href="#playback">Two-board replay</a>
 <a href="#interface">Software interface</a>
 <a href="#test-setup">Bench setup</a>
 </nav>
@@ -66,26 +68,35 @@
 <p>For a software trigger, the host issues the start command. For an external trigger, I select a master board and the application polls the trigger flag before reading data. Green means idle and red means acquisition is in progress.</p>
 </div>
 </section>
+<section class="detail-section" id="sequence" aria-labelledby="heading-sequence">
+<div class="prose"><h2 id="heading-sequence">From arming to the end of a shot</h2>
+<p>A software trigger starts the boards on command. With a hardware trigger, the host waits for the external trigger flag. Both paths lead to the same polling loop. Each read can return only part of a shot, so the host keeps a running sample count.</p>
+<p>The documented sequence checks for spectral drift before checking the count. A drift flag identifies the affected tone and pauses acquisition for the operator to inspect the signal and the configured bins. Otherwise the host continues until the target count is reached and saves the shot.</p>
+<p>The operator can inspect phase immediately or request the original signals from DDR. This keeps the phase display independent of a full raw-data transfer.</p>
+</div>
+<figure class="figure figure-image"><a class="figure-link" href="../../assets/software/laser-xdma/flow-en.svg?v=2" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/flow-en.svg?v=2" width="1440" height="1410" alt="Redrawn from Figure 5-2 of the software design document. Green shows the receiving loop, orange the drift alarm and purple the optional DDR readback." loading="lazy" decoding="async"><span>View full size ↗</span></a><figcaption>Redrawn from Figure 5-2 of the software design document. Green shows the receiving loop, orange the drift alarm and purple the optional DDR readback.</figcaption></figure>
+</section>
 <section class="detail-section" id="readout" aria-labelledby="heading-readout">
 <div class="prose"><h2 id="heading-readout">Live phase and raw signal readback</h2>
 <p>The host checks the available length in a user register before reading live phase values from the user interface. A 200 ms shot spans 2,000 intervals at a 100 μs phase display interval. This setting describes the phase update cadence, not the ADC sampling rate.</p>
-<p>To investigate a change in phase, I also need the two input signals. The host locates the records in onboard DDR using the channel base address and trigger position, then transfers blocks through the XDMA card-to-host (C2H) channel.</p>
+<p>To investigate a change in phase, I also need the two input signals. V250604 starts at each channel’s DDR base address. It advances by one block per XDMA card-to-host (C2H) transfer and reads only the bytes remaining in the final block.</p>
 <p>The shot ID links DAT data files to INF channel descriptions. The board number and channel ID identify the reference, measurement and three phase records for comparison with the live trace.</p>
 </div>
 </section>
-<section class="detail-section" id="interface" aria-labelledby="heading-interface">
-<div class="prose"><h2 id="heading-interface">From setup to per-board plots</h2>
-<p>The toolbar keeps start, stop, shot ID and duration visible. Advanced settings place frequency bins beside the device and file logs. A separate tab maps names and IDs independently for stored and live data.</p>
+<section class="detail-section" id="playback" aria-labelledby="heading-playback">
+<div class="prose"><h2 id="heading-playback">Six phase traces from two boards</h2>
+<p>This offline replay uses two synthetic DAT files, one per board. Each contains 2,000 records at 100 μs intervals, covering a 200 ms window. Both panels use the same vertical scale.</p>
+<p>On the blue trace, the main peak appears near sample 670 on board 1 and 790 on board 2. The trough also shifts. I deliberately shifted the second record by 120 samples, or 12 ms. This illustrates how to compare traces and does not measure board synchronization.</p>
 </div>
-<figure class="figure figure-image">
-<a class="figure-link" href="../../assets/software/laser-xdma/controls.png" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/controls.png" width="1104" height="758" alt="V250928. Areas 1–4 cover trigger controls, phase settings, logs and network or file settings." loading="lazy" decoding="async"><span>View full size ↗</span></a>
-<figcaption>V250928. Areas 1–4 cover trigger controls, phase settings, logs and network or file settings.</figcaption></figure>
-<figure class="figure figure-image">
-<a class="figure-link" href="../../assets/software/laser-xdma/channels.png" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/channels.png" width="1100" height="755" alt="V250928. Area 5 maps stored reference, measurement and phase channels above the three live phase channels." loading="lazy" decoding="async"><span>View full size ↗</span></a>
-<figcaption>V250928. Area 5 maps stored reference, measurement and phase channels above the three live phase channels.</figcaption></figure>
-<figure class="figure figure-image">
-<a class="figure-link" href="../../assets/software/laser-xdma/monitor.png" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/monitor.png" width="1500" height="1042" alt="V250604 offline preview with two board panels waiting for a trigger. No experimental traces are loaded." loading="lazy" decoding="async"><span>View full size ↗</span></a>
-<figcaption>V250604 offline preview with two board panels waiting for a trigger. No experimental traces are loaded.</figcaption></figure>
+<figure class="figure figure-image"><a class="figure-link" href="../../assets/software/laser-xdma/monitor.png?v=2" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/monitor.png?v=2" width="2220" height="1575" alt="Qt offline replay of synthetic records. The axes show sample index and raw phase codes." loading="lazy" decoding="async"><span>View full size ↗</span></a><figcaption>Qt offline replay of synthetic records. The axes show sample index and raw phase codes.</figcaption></figure>
+<div class="prose"><p>Each three-tone record occupies eight bytes. The reader unpacks a little-endian 64-bit word into signed fields of 16, 16 and 32 bits, from least to most significant. These feed the blue, green and magenta traces. Each demonstration file is 16,000 bytes. Reading it in single-tone mode would change both the sample count and the channel mapping.</p></div></section>
+<section class="detail-section" id="interface" aria-labelledby="heading-interface">
+<div class="prose"><h2 id="heading-interface">Settings and channel mapping</h2>
+<p>I select single-tone or three-tone operation and check the reference and measurement bins. The log on the right shows which files were loaded and how many samples were read for each board.</p>
+</div>
+<figure class="figure figure-image"><a class="figure-link" href="../../assets/software/laser-xdma/controls.png?v=2" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/controls.png?v=2" width="2220" height="1575" alt="V250604 settings with mode and trigger master on the left, bin indices in the center and the offline replay log on the right." loading="lazy" decoding="async"><span>View full size ↗</span></a><figcaption>V250604 settings with mode and trigger master on the left, bin indices in the center and the offline replay log on the right.</figcaption></figure>
+<div class="prose"><p>Each row represents one board. The upper table maps the reference signal, measurement signal and three phase channels. The lower table assigns separate identifiers to live phase data. To locate a record, I first select the board row, then the table matching the data source.</p></div>
+<figure class="figure figure-image"><a class="figure-link" href="../../assets/software/laser-xdma/channels.png?v=2" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/channels.png?v=2" width="2220" height="1575" alt="V250604 channel names and IDs for stored and live data on two boards." loading="lazy" decoding="async"><span>View full size ↗</span></a><figcaption>V250604 channel names and IDs for stored and live data on two boards.</figcaption></figure>
 </section>
 <section class="detail-section" id="test-setup" aria-labelledby="heading-test-setup">
 <div class="prose"><h2 id="heading-test-setup">Testing with a signal generator and PXIe chassis</h2>
