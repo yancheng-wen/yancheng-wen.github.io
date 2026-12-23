@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="我用 Qt 控制多张 FPGA 采集卡，按炮号记录参考信号、测量信号和三路相位。采集时看实时曲线，结束后从板载 DDR 回读原始数据。">
+  <meta name="theme-color" content="#112638">
+  <title>基于 PCIe XDMA 的多板卡激光干涉仪数据采集系统 · Yancheng_Wen的个人博客</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=9">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="../index.html#interfaces">接口笔记</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#software-projects" title="返回上位机软件工程实践"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <h1>基于 PCIe XDMA 的多板卡激光干涉仪数据采集系统</h1>
+<p class="detail-intro">研一时，我在同事协助下开发了这套红外激光干涉仪上位机。实验时，我需要同时观察多张板卡的相位变化，实验结束后还要能回到同一炮的参考信号和测量信号，核对相位曲线上的变化。</p>
+<dl class="fact-grid"><div><dt>开发平台</dt><dd>Windows · Qt Widgets</dd></div>
+<div><dt>板卡通信</dt><dd>PCIe XDMA</dd></div>
+<div><dt>工作模式</dt><dd>单频 / 三频</dd></div>
+<div><dt>记录索引</dt><dd>炮号 · 板卡 · 通道</dd></div>
+</dl>
+      </div>
+    </div>
+    <article class="wrap article board-article">
+      <nav class="article-nav" aria-label="本页章节">
+<a href="#architecture">系统结构</a>
+<a href="#trigger">触发与频点</a>
+<a href="#readout">相位与回读</a>
+<a href="#interface">软件界面</a>
+<a href="#test-setup">联调现场</a>
+</nav>
+<section class="detail-section" id="architecture" aria-labelledby="heading-architecture">
+<div class="prose"><h2 id="heading-architecture">一个炮号下的多张采集卡</h2>
+<p>我把界面、数据管理和设备通信分成三层。Qt 主窗口管理炮号、采集时长和触发模式。数据管理层为每张卡分配采集和文件读取任务。设备通信层通过 XDMA 访问 FPGA 寄存器和板载存储器。</p>
+<p>多卡联调时，首先要弄清屏幕上的“卡 1”对应机箱里的哪张卡。程序扫描 PCIe 设备后，按现场配置文件 pcie.txt 的顺序匹配设备路径。通道名称、触发主卡和波形窗口都沿用这套编号。</p>
+</div>
+<figure class="figure figure-image">
+<a class="figure-link" href="../assets/software/laser-xdma/architecture.svg" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/architecture.svg" width="1440" height="772" alt="控制、实时相位和 DDR 回读分别经过哪些接口" loading="lazy" decoding="async"><span>查看大图 ↗</span></a>
+<figcaption>控制、实时相位和 DDR 回读分别经过哪些接口</figcaption></figure>
+</section>
+<section class="detail-section" id="trigger" aria-labelledby="heading-trigger">
+<div class="prose"><h2 id="heading-trigger">从频点配置到触发采集</h2>
+<p>单频模式处理一个频率分量，三频模式同时关注三个分量。参数名末尾的 r 和 s 分别对应参考信号和测量信号。以 nf1_r 和 nf1_s 为例，两者描述的是同一个频率分量在两路频谱中的峰值位置。</p>
+<p>软件可以用 FFT 查找谱峰，把峰值索引填回参数区。这里填写的是频点序号，不能直接填入以 MHz 表示的频率。联调时，我会先对照输入信号检查频点，再设置采集时长和炮号。</p>
+<p>软件触发由上位机发出启动命令。使用硬件触发时，先指定主卡，程序轮询板卡的触发标志，收到外部触发后再读数据。顶部绿灯表示空闲，红灯表示采集中。</p>
+</div>
+</section>
+<section class="detail-section" id="readout" aria-labelledby="heading-readout">
+<div class="prose"><h2 id="heading-readout">采集时看相位，采集后查原始信号</h2>
+<p>实时显示时，程序先从用户寄存器读取可用数据长度，再从实时数据区取回相位值。以 100 μs 的挑点间隔为例，200 ms 的采集窗口包含 2,000 个这样的时间间隔。这个间隔只描述实时相位的取点节奏，不能用它推算 ADC 采样率。</p>
+<p>复查某一炮时，我还需要知道相位变化时两路输入是什么样子。程序按通道基地址和触发位置定位板载 DDR 数据，通过 XDMA 的 C2H 通道分块读回。参考、测量和三路相位分别对应独立的通道标识。</p>
+<p>每次采集用炮号关联 DAT 数据和 INF 通道信息。按同一炮号、板卡和通道 ID 查找记录，就能将实时监测结果与采集后保存的数据对应起来。</p>
+</div>
+</section>
+<section class="detail-section" id="interface" aria-labelledby="heading-interface">
+<div class="prose"><h2 id="heading-interface">从参数设置到分卡显示</h2>
+<p>我把常用的启动、停止、炮号和时长放在顶部工具栏。进入高级选项后，可以一边核对频点，一边查看板卡识别和数据保存日志。切换到通道名称页后，可以分别设置原始数据与实时数据的名称和 ID。</p>
+</div>
+<figure class="figure figure-image">
+<a class="figure-link" href="../assets/software/laser-xdma/controls.png" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/controls.png" width="1104" height="758" alt="V250928 操作界面。区域 1 控制触发，区域 2 配置相位，区域 3 显示日志，区域 4 设置网络与文件路径。" loading="lazy" decoding="async"><span>查看大图 ↗</span></a>
+<figcaption>V250928 操作界面。区域 1 控制触发，区域 2 配置相位，区域 3 显示日志，区域 4 设置网络与文件路径。</figcaption></figure>
+<figure class="figure figure-image">
+<a class="figure-link" href="../assets/software/laser-xdma/channels.png" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/channels.png" width="1100" height="755" alt="V250928 通道设置。区域 5 上半部分是参考、测量和三路相位，下半部分是实时相位。" loading="lazy" decoding="async"><span>查看大图 ↗</span></a>
+<figcaption>V250928 通道设置。区域 5 上半部分是参考、测量和三路相位，下半部分是实时相位。</figcaption></figure>
+<figure class="figure figure-image">
+<a class="figure-link" href="../assets/software/laser-xdma/monitor.png" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/monitor.png" width="1500" height="1042" alt="V250604 主界面离线预览。这里按两张卡展示等待采集时的布局，图中没有加载实验数据。" loading="lazy" decoding="async"><span>查看大图 ↗</span></a>
+<figcaption>V250604 主界面离线预览。这里按两张卡展示等待采集时的布局，图中没有加载实验数据。</figcaption></figure>
+</section>
+<section class="detail-section" id="test-setup" aria-labelledby="heading-test-setup">
+<div class="prose"><h2 id="heading-test-setup">信号发生器与 PXIe 机箱联调</h2>
+<p>联调时，信号发生器给采集板提供输入。软件触发适合单独检查采集和保存流程；接入外部触发后，还要核对主卡选择与触发状态。检查记录时，我按炮号找到对应文件，再用通道 ID 区分参考信号和测量信号。</p>
+</div>
+<figure class="figure figure-image">
+<a class="figure-link" href="../assets/software/laser-xdma/bench.jpg" target="_blank" rel="noopener"><img src="../assets/software/laser-xdma/bench.jpg" width="926" height="694" alt="联调现场原照。左侧为信号发生器，右下方为 PXIe 机箱，显示器上打开的是上位机参数设置页。" loading="lazy" decoding="async"><span>查看大图 ↗</span></a>
+<figcaption>联调现场原照。左侧为信号发生器，右下方为 PXIe 机箱，显示器上打开的是上位机参数设置页。</figcaption></figure>
+</section>
+<section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+        <div>
+          <h2 id="contact-title">交流这个项目</h2>
+          <p>欢迎在 GitHub 讨论区交流多板卡触发、相位监测和 PCIe 数据回读。</p>
+        </div>
+        <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+      </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

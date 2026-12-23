@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta name="description" content="I built a Qt application to control multiple FPGA boards, monitor phase during each shot and read back reference, measurement and phase data from onboard DDR.">
+<meta content="#112638" name="theme-color"/>
+<title>Multi-Board Laser Interferometer Data Acquisition with PCIe XDMA · Yancheng_Wen</title>
+<script src="../theme.js"></script>
+<link href="../../styles.css?v=9" rel="stylesheet"/>
+<link href="../../home.css?v=9" rel="stylesheet"/>
+<script defer="" src="../../motion.js"></script>
+<script defer="" src="chapters.js"></script>
+<link href="../english.css" rel="stylesheet"/><script defer="" src="../lang.js"></script><link href="https://yancheng-wen.github.io/projects/laser-xdma.html" hreflang="zh-CN" rel="alternate"/><link href="https://yancheng-wen.github.io/en/projects/laser-xdma.html" hreflang="en" rel="alternate"/></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../index.html"><span aria-hidden="true" class="brand-mark"></span><span>Yancheng_Wen</span></a>
+<nav aria-label="Site navigation" class="site-nav">
+<a href="../index.html#projects">FPGA</a>
+<a href="../index.html#pcb-projects">PCB Design</a>
+<a href="../index.html#software-projects">PC Software</a>
+<a href="../index.html#esp32-projects">ESP32</a>
+<a href="../index.html#debug-tools">Lab Tools</a>
+<a href="../index.html#interfaces">Interface Notes</a>
+<a href="#contact">Contact</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="detail-header">
+<div class="wrap detail-head-inner">
+<a class="back-link" href="../index.html#software-projects" title="Return to the collection of software applications for the host PC."><span aria-hidden="true">←</span> <span class="return-name">Back</span></a>
+<h1>Multi-Board Laser Interferometer Data Acquisition with PCIe XDMA</h1>
+<p class="detail-intro">In my first year of graduate study, I developed this Qt application with help from colleagues. During a shot, I needed to monitor phase across multiple infrared laser interferometer boards. Afterwards, I needed to trace a change in phase back to the reference and measurement signals from that same shot.</p>
+<dl class="fact-grid"><div><dt>Platform</dt><dd>Windows · Qt Widgets</dd></div>
+<div><dt>Board link</dt><dd>PCIe XDMA</dd></div>
+<div><dt>Modes</dt><dd>Single / three-tone</dd></div>
+<div><dt>Record key</dt><dd>Shot · board · channel</dd></div>
+</dl>
+</div>
+</div>
+<article class="wrap article board-article">
+<nav class="article-nav" aria-label="On this page">
+<a href="#architecture">Architecture</a>
+<a href="#trigger">Trigger and peaks</a>
+<a href="#readout">Phase and readback</a>
+<a href="#interface">Software interface</a>
+<a href="#test-setup">Bench setup</a>
+</nav>
+<section class="detail-section" id="architecture" aria-labelledby="heading-architecture">
+<div class="prose"><h2 id="heading-architecture">Multiple boards, one shot ID</h2>
+<p>The Qt window collects the shot ID, acquisition duration and trigger mode. A data layer assigns acquisition and file-reading tasks to each board. The device layer uses XDMA to access FPGA registers and onboard memory.</p>
+<p>Before comparing traces, I need to know which physical board the first plot represents. The application matches enumerated PCIe device paths to their order in pcie.txt. Channel names, the trigger master and plot panels use that same board order.</p>
+</div>
+<figure class="figure figure-image">
+<a class="figure-link" href="../../assets/software/laser-xdma/architecture-en.svg" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/architecture-en.svg" width="1440" height="772" alt="Control, live phase monitoring and DDR readback use different access paths." loading="lazy" decoding="async"><span>View full size ↗</span></a>
+<figcaption>Control, live phase monitoring and DDR readback use different access paths.</figcaption></figure>
+</section>
+<section class="detail-section" id="trigger" aria-labelledby="heading-trigger">
+<div class="prose"><h2 id="heading-trigger">From frequency bins to the trigger</h2>
+<p>Single-tone mode tracks one frequency component. Three-tone mode tracks three. The suffixes r and s identify the reference and measurement signals. For example, nf1_r and nf1_s locate the same component in the two spectra.</p>
+<p>The software can run an FFT, find peaks and populate the settings with bin indices. These values are indices, not frequencies in MHz. I check the bins against the input signal before setting the shot ID and duration.</p>
+<p>For a software trigger, the host issues the start command. For an external trigger, I select a master board and the application polls the trigger flag before reading data. Green means idle and red means acquisition is in progress.</p>
+</div>
+</section>
+<section class="detail-section" id="readout" aria-labelledby="heading-readout">
+<div class="prose"><h2 id="heading-readout">Live phase and raw signal readback</h2>
+<p>The host checks the available length in a user register before reading live phase values from the user interface. A 200 ms shot spans 2,000 intervals at a 100 μs phase display interval. This setting describes the phase update cadence, not the ADC sampling rate.</p>
+<p>To investigate a change in phase, I also need the two input signals. The host locates the records in onboard DDR using the channel base address and trigger position, then transfers blocks through the XDMA card-to-host (C2H) channel.</p>
+<p>The shot ID links DAT data files to INF channel descriptions. The board number and channel ID identify the reference, measurement and three phase records for comparison with the live trace.</p>
+</div>
+</section>
+<section class="detail-section" id="interface" aria-labelledby="heading-interface">
+<div class="prose"><h2 id="heading-interface">From setup to per-board plots</h2>
+<p>The toolbar keeps start, stop, shot ID and duration visible. Advanced settings place frequency bins beside the device and file logs. A separate tab maps names and IDs independently for stored and live data.</p>
+</div>
+<figure class="figure figure-image">
+<a class="figure-link" href="../../assets/software/laser-xdma/controls.png" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/controls.png" width="1104" height="758" alt="V250928. Areas 1–4 cover trigger controls, phase settings, logs and network or file settings." loading="lazy" decoding="async"><span>View full size ↗</span></a>
+<figcaption>V250928. Areas 1–4 cover trigger controls, phase settings, logs and network or file settings.</figcaption></figure>
+<figure class="figure figure-image">
+<a class="figure-link" href="../../assets/software/laser-xdma/channels.png" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/channels.png" width="1100" height="755" alt="V250928. Area 5 maps stored reference, measurement and phase channels above the three live phase channels." loading="lazy" decoding="async"><span>View full size ↗</span></a>
+<figcaption>V250928. Area 5 maps stored reference, measurement and phase channels above the three live phase channels.</figcaption></figure>
+<figure class="figure figure-image">
+<a class="figure-link" href="../../assets/software/laser-xdma/monitor.png" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/monitor.png" width="1500" height="1042" alt="V250604 offline preview with two board panels waiting for a trigger. No experimental traces are loaded." loading="lazy" decoding="async"><span>View full size ↗</span></a>
+<figcaption>V250604 offline preview with two board panels waiting for a trigger. No experimental traces are loaded.</figcaption></figure>
+</section>
+<section class="detail-section" id="test-setup" aria-labelledby="heading-test-setup">
+<div class="prose"><h2 id="heading-test-setup">Testing with a signal generator and PXIe chassis</h2>
+<p>The generator supplies a known input to the boards. A software trigger lets me check acquisition and storage independently. With an external trigger, I also check the master board and trigger status. The shot ID identifies the files and the channel IDs distinguish the reference and measurement signals.</p>
+</div>
+<figure class="figure figure-image">
+<a class="figure-link" href="../../assets/software/laser-xdma/bench.jpg" target="_blank" rel="noopener"><img src="../../assets/software/laser-xdma/bench.jpg" width="926" height="694" alt="Bench photograph showing the signal generator at left, PXIe chassis below the monitor and the Qt settings panel on screen." loading="lazy" decoding="async"><span>View full size ↗</span></a>
+<figcaption>Bench photograph showing the signal generator at left, PXIe chassis below the monitor and the Qt settings panel on screen.</figcaption></figure>
+</section>
+<section aria-labelledby="contact-title" class="contact-panel contact-detail" id="contact">
+<div>
+<h2 id="contact-title">Discuss this project</h2>
+<p>Join the discussion on multi-board triggering, phase monitoring and PCIe readback.</p>
+</div>
+<a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">Open GitHub Discussions <span aria-hidden="true">↗</span></a>
+</section>
+</article>
+</main>
+<footer class="site-footer">
+<div class="wrap footer-inner">
+<span>Yancheng_Wen</span>
+<a href="https://github.com/yancheng-wen/yancheng-wen.github.io">Website repository <span aria-hidden="true">↗</span></a>
+</div>
+</footer>
+</body>
+</html>

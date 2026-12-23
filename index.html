@@ -193,12 +193,22 @@
       <div class="section-head"><h2 id="software-projects-title">上位机软件工程实践</h2><p>从板卡控制、可靠回读到桌面波形分析。</p></div>
       <div class="project-grid board-grid">
         <a class="project-card feature-card" href="projects/qt-udp-daq-host.html" aria-labelledby="card-qt-udp-daq">
-          <div class="project-cover"><img src="assets/covers/qt-udp-daq.svg" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
+          <div class="project-cover"><img src="assets/covers/qt-udp-daq.svg?v=9" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
           <div class="project-copy">
             <p class="project-type">采集控制与波形分析</p>
-            <h3 id="card-qt-udp-daq">Qt UDP 数据采集上位机</h3>
+            <h3 id="card-qt-udp-daq">用于磁惯性约束聚变能源实验的数据采集上位机</h3>
             <p class="project-summary">用 Qt 控制配套 FPGA 采集板。各板把采样写入 DDR 后错峰回读，上位机按缺口补传，保存原始记录并按窗口回放波形。</p>
             <ul class="project-tags" aria-label="技术关键词"><li>Qt Widgets</li><li>UDP 选择性补传</li><li>分段回放</li></ul>
+            <span class="card-action" aria-hidden="true">项目详情 <span>→</span></span>
+          </div>
+        </a>
+        <a class="project-card feature-card" href="projects/laser-xdma.html" aria-labelledby="card-laser-xdma">
+          <div class="project-cover"><img src="assets/covers/laser-xdma.svg" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
+          <div class="project-copy">
+            <p class="project-type">激光干涉与多板卡采集</p>
+            <h3 id="card-laser-xdma">基于 PCIe XDMA 的多板卡激光干涉仪数据采集系统</h3>
+            <p class="project-summary">我用 Qt 控制多张 FPGA 采集卡，按炮号记录参考信号、测量信号和三路相位。采集时看实时曲线，结束后从板载 DDR 回读原始数据。</p>
+            <ul class="project-tags" aria-label="技术关键词"><li>Qt Widgets</li><li>PCIe XDMA</li><li>三频相位</li></ul>
             <span class="card-action" aria-hidden="true">项目详情 <span>→</span></span>
           </div>
         </a>
