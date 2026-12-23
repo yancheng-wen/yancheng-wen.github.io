@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta name="description" content="I use separate RX and TX lines to test asynchronous serial communication. Both endpoints agree on baud rate and framing. The falling start edge anchors sampling. I compare simulation loopback with the sequence of receive, buffer and transmit events on the board.">
+<meta content="#112638" name="theme-color"/>
+<title>UART · Loopback and Parity · Yancheng_Wen</title>
+<script src="../theme.js"></script>
+<link href="../../styles.css?v=9" rel="stylesheet"/>
+<link href="../../home.css?v=9" rel="stylesheet"/>
+<script defer="" src="../../motion.js"></script>
+<script defer="" src="chapters.js"></script>
+<link href="../english.css" rel="stylesheet"/><script defer="" src="../lang.js"></script><link href="https://yancheng-wen.github.io/projects/uart-lab.html" hreflang="zh-CN" rel="alternate"/><link href="https://yancheng-wen.github.io/en/projects/uart-lab.html" hreflang="en" rel="alternate"/></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../index.html"><span aria-hidden="true" class="brand-mark"></span><span>Yancheng_Wen</span></a>
+<nav aria-label="Site navigation" class="site-nav">
+<a href="../index.html#projects">FPGA</a>
+<a href="../index.html#pcb-projects">PCB Design</a>
+<a href="../index.html#software-projects">PC Software</a>
+<a href="../index.html#esp32-projects">ESP32</a>
+<a href="../index.html#debug-tools">Lab Tools</a>
+<a href="../index.html#interfaces" aria-current="true">Interface Notes</a>
+<a href="#contact">Contact</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="detail-header">
+<div class="wrap detail-head-inner">
+<a class="back-link" href="../index.html#interfaces" title="Interface Debugging Notes"><span aria-hidden="true">←</span> <span class="return-name">Back</span></a>
+<p class="project-type">NOTE 25　/　SERIAL</p><h1>UART · Loopback and Parity</h1><p class="detail-intro">I use separate RX and TX lines to test asynchronous serial communication. Both endpoints agree on baud rate and framing. The falling start edge anchors sampling. I compare simulation loopback with the sequence of receive, buffer and transmit events on the board.</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Artix-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>UART</dt><dd>115200 bit/s</dd></div><div><dt>ILA</dt><dd>4096</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">From idle to a complete frame</a><a href="#pins">Board wiring and IP</a><a href="#rtl">Receive, buffer and echo</a><a href="#sim">Loopback and timing</a><a href="#bench">Board capture</a><a href="#files">Source</a></nav><section class="detail-section" id="intro"><div class="prose"><h2>From idle to a complete frame</h2><p>UART connects debug consoles, sensors and controllers. TX idles high. A low start bit precedes eight bits, least significant first. The three set bits in 0x34 require a zero for odd parity or a one for even parity. Stop bits return the line high.</p></div></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>Board wiring and IP</h2><p>On the XC7A35TFGG484-2 the 200 MHz differential clock enters IBUFDS at positive pin R4, constrained to 5 ns. F15 resets low. L14 receives bridge TX and L15 drives bridge RX at LVCMOS33. Do not connect RS-232 levels directly. The ILA uses the same clock and probe widths of 1, 8, 1 and 8 bits.</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>Receive, buffer and echo</h2><p>Baud selector 4 gives 1,736 clocks per bit. uart_rx synchronizes RX, confirms start after half a bit and samples at full-bit intervals. Delivery requires good parity and a high stop bit. uart_test holds one byte until uart_tx accepts it. Use odd parity and two stop bits. Send isolated bytes first because continuous traffic can overrun the buffer.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/study/uart.svg" target="_blank" rel="noopener"><img style="background:white" loading="lazy" src="../../assets/study/uart.svg" alt="Transceiver and frame format"><span>View full size ↗</span></a><figcaption>Transceiver and frame format</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>Loopback and timing</h2><p>I looped TX into RX and corrected the sample counter and even parity. XSim passed 0x34 and 0x55 with odd parity, then 0x00 and 0x80 with even parity. The original routed design reported +0.678 ns WNS and +0.056 ns WHS. Those margins apply only to the original build.</p></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>Board capture</h2><p>At sample 2048 rx_data_valid rises with 0x34. At 2050 the transmit byte changes from 0x65 to 0x34. At 2052 TX falls to start transmission. This 4,096-sample record captures the handoff. A full frame needs a longer capture.</p></div><figure class="figure figure-image"><a class="figure-link" href="../../assets/study/ila19.svg" target="_blank" rel="noopener"><img style="background:white" loading="lazy" src="../../assets/study/ila19.svg" alt="Historical ILA data · Byte handoff"><span>View full size ↗</span></a><figcaption>Historical ILA data · Byte handoff</figcaption></figure></section>
+<section class="detail-section" id="files"><div class="prose"><h2>Source</h2><p>Extract to a fresh short path. Run vivado -mode batch -source create.tcl, open build/lab.xpr and use Run All in sim_1.</p></div><a class="button button-dark" target="_blank" rel="noopener" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/29-uart">GitHub · 29-uart ↗</a> <a class="button" download href="../../assets/study/29-uart.zip">Download ZIP ↓</a></section>
+<section aria-labelledby="contact-title" class="contact-panel contact-detail" id="contact">
+<div>
+<h2 id="contact-title">Discuss this project</h2>
+<p>Please indicate the features, interfaces, or application scenarios that you are interested in. <span class="contact-note">When leaving comments in the GitHub discussion area, please include the name of your project.</span></p>
+</div>
+<a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">Open GitHub Discussions <span aria-hidden="true">↗</span></a>
+</section>
+</article>
+</main>
+<footer class="site-footer">
+<div class="wrap footer-inner">
+<span>Yancheng_Wen</span>
+<a href="https://github.com/yancheng-wen/yancheng-wen.github.io">Website repository <span aria-hidden="true">↗</span></a>
+</div>
+</footer>
+</body>
+</html>

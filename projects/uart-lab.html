@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="我用一条接收线和一条发送线检查异步串行通信。双方约定波特率和帧格式，接收端从起始位下降沿恢复采样位置。我先把收发器在仿真中接成回环，再对照板上接收、缓存和发送的先后顺序。">
+  <meta name="theme-color" content="#112638">
+  <title>UART · 字节回环与奇偶校验 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=9">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools">辅助调试工具</a>
+        <a href="../index.html#interfaces" aria-current="true">接口笔记</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#interfaces" title="接口开发与调试笔记"><span aria-hidden="true">←</span> <span class="return-name">返回</span></a>
+        <p class="project-type">NOTE 25　/　SERIAL</p><h1>UART · 字节回环与奇偶校验</h1><p class="detail-intro">我用一条接收线和一条发送线检查异步串行通信。双方约定波特率和帧格式，接收端从起始位下降沿恢复采样位置。我先把收发器在仿真中接成回环，再对照板上接收、缓存和发送的先后顺序。</p><dl class="fact-grid"><div><dt>FPGA</dt><dd>Artix-7</dd></div><div><dt>Vivado</dt><dd>2019.2</dd></div><div><dt>UART</dt><dd>115200 bit/s</dd></div><div><dt>ILA</dt><dd>4096</dd></div></dl></div></div><article class="wrap article"><nav class="article-nav"><a href="#intro">从空闲电平到一帧数据</a><a href="#pins">板级连接与 IP 配置</a><a href="#rtl">接收、缓存与回送</a><a href="#sim">回环仿真与时序</a><a href="#bench">板级调试与实测结果</a><a href="#files">工程下载</a></nav><section class="detail-section" id="intro"><div class="prose"><h2>从空闲电平到一帧数据</h2><p>UART 常用于调试终端、传感器和控制器。空闲时 TX 为高，低起始位后按最低位优先送出八位数据。以 0x34 为例，数据含三个 1，奇校验位为 0，偶校验位为 1。停止位让线路回到高电平。</p></div></section>
+<section class="detail-section" id="pins"><div class="prose"><h2>板级连接与 IP 配置</h2><p>XC7A35TFGG484-2 上的 200 MHz 差分时钟从 R4 正端进入 IBUFDS，约束周期 5 ns。F15 为低有效复位。L14 接 USB 串口桥的 TX，L15 接桥的 RX，均为 LVCMOS33。不要直连 RS-232 电平。ILA 与收发器共用系统时钟，探针宽度依次为 1、8、1、8 位。</p></div></section>
+<section class="detail-section" id="rtl"><div class="prose"><h2>接收、缓存与回送</h2><p>波特率选择码 4 对应每位 1736 拍。uart_rx 对输入同步，半位后确认起始位，再间隔一位采样。校验通过且停止位为高才交付。uart_test 用单字节缓存等待发送器就绪，uart_tx 锁存字节并串行移出。默认使用奇校验和两个发送停止位，联调时先逐字节发送，连续高速输入可能覆盖缓存。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/study/uart.svg" target="_blank" rel="noopener"><img style="background:white" loading="lazy" src="../assets/study/uart.svg" alt="收发结构与帧格式"><span>查看大图 ↗</span></a><figcaption>收发结构与帧格式</figcaption></figure></section>
+<section class="detail-section" id="sim"><div class="prose"><h2>回环仿真与时序</h2><p>我把发送器串行输出接到接收器，修正了起始位到数据位的计数和偶校验。XSim 分别检查奇校验 0x34、0x55 与偶校验 0x00、0x80，四帧均通过。原始布线报告的 WNS 为 +0.678 ns，WHS 为 +0.056 ns，仅对应历史工程。</p></div></section>
+<section class="detail-section" id="bench"><div class="prose"><h2>板级调试与实测结果</h2><p>我在原始 ILA 的第 2048 点看到 rx_data_valid 拉高且接收数据为 0x34。第 2050 点发送缓存从 0x65 变为 0x34，第 2052 点 TX 拉低进入起始位。4096 点窗口能看清字节交接，完整发送帧需要更长的记录。</p></div><figure class="figure figure-image"><a class="figure-link" href="../assets/study/ila19.svg" target="_blank" rel="noopener"><img style="background:white" loading="lazy" src="../assets/study/ila19.svg" alt="历史 ILA 数据重绘 · 字节交接"><span>查看大图 ↗</span></a><figcaption>历史 ILA 数据重绘 · 字节交接</figcaption></figure></section>
+<section class="detail-section" id="files"><div class="prose"><h2>工程下载</h2><p>在全新短路径解压后运行 vivado -mode batch -source create.tcl，打开 build/lab.xpr，在 sim_1 中运行 Run All。</p></div><a class="button button-dark" target="_blank" rel="noopener" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/29-uart">GitHub · 29-uart ↗</a> <a class="button" download href="../assets/study/29-uart.zip">下载工程 ZIP ↓</a></section>
+<section class="contact-panel contact-detail" id="contact" aria-labelledby="contact-title">
+      <div>
+        <h2 id="contact-title">交流这个项目</h2>
+        <p>欢迎说明你关注的功能、接口条件或应用场景。<span class="contact-note">在 GitHub 讨论区留言时，可以带上项目名称。 </span></p>
+      </div>
+      <a class="button button-dark" href="https://github.com/yancheng-wen/yancheng-wen.github.io/discussions">进入 GitHub 讨论区 <span aria-hidden="true">↗</span></a>
+    </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>
