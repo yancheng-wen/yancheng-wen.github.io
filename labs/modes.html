@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>示波器采集模式 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 73　/　ADC 与采集</small><h1>示波器采集模式</h1><p>为什么同一个尖峰在屏幕上有时会消失？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>每四个样点压成一列。改变显示方式，检查第 13 点有没有留下痕迹。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="示波器采集模式交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>为什么同一个尖峰在屏幕上有时会消失？</h2>
+<h3><span>01</span>从问题出发</h3><p>屏幕列数有限，普通模式每组只取第一个点。峰值检测保存组内最小、最大值，能提示短时异常，但无法从一根竖线得知事件的精确宽度。</p>
+<h3><span>02</span>读图与计算</h3><p>多帧平均将多次触发对齐，对相同位置求平均后显示每组首点。高分辨率模式在一次记录内部按四点求均值，会衰减窄脉冲。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>比较偶发和重复。只在第一帧出现的尖峰会被跨帧平均稀释。若触发未对齐，重复信号也会被抹平。这里模拟常见策略，各仪器实现有所不同。</p>
+<details><summary>想一想　峰值检测能找回 ADC 没有采到的脉冲吗？</summary><p>不能。它只能保留已经出现在原始数据里的极值。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>四通道示波器采集卡</h2>
+<p>把 ADC 原始记录和屏幕显示分开理解。页面只模拟显示算法，不能据此推断板卡实现了全部四种模式。检查异常时先保留原始点。</p><a href="../assets/oscilloscope-flow-public.svg?v=3" target="_blank" rel="noopener"><img loading="lazy" src="../assets/oscilloscope-flow-public.svg?v=3" alt="四通道示波器采集卡 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/oscilloscope.html">查看对应工程 →</a><a href="decimate.html">关联实验 · ADC 数据抽取与平均 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["显示方式", ["普通", "峰值检测", "多帧平均", "高分辨率"]], ["尖峰位置", 1.0, 30.0, 1.0, "点"], ["平均帧数", 2.0, 16.0, 2.0, "帧"], ["事件", ["偶发", "重复"]]], [["普通漏点", 0.0, 13.0, 8.0, 0.0, 13.0], ["峰值捕获", 1.0, 13.0, 8.0, 0.0, 13.0], ["跨帧", 2.0, 12.0, 8.0, 0.0, 12.0], ["帧内", 3.0, 13.0, 8.0, 0.0, 13.0]], 31, ([a,b,c,d],k)=>{
+let x=(i,f=0)=>.25*sin(i*.4)+.08*cos(2*i+f*5)+(i===b&&(d||!f)?1:0),y=i=>a===2?seq(c,j=>x(i,j)).reduce((r,z)=>r+z)/c:a===3?seq(4,j=>x(i+j)).reduce((r,z)=>r+z)/4:x(i)
+rect(110+80*floor(k/4),15,80,260,'#ffffff20');txt(12,78,'原始');txt(12,226,'显示')
+for(let i=0;i<32;i++)dot(120+20*i,92-57*x(i),i===b?R:A)
+for(let i=0;i<8;i++){let h=seq(4,j=>x(4*i+j)),X=150+i*80;if(a===1)line(X,231-57*min(...h),X,231-57*max(...h),B,6);else dot(X,231-57*y(i*4),B,6)}
+txt(110,300,'青色原始点　红色尖峰　黄色为每一列的输出')
+view('当前点 显示列 尖峰贡献',[k,floor(k/4),a===1?'保留极值':a===3?'25%':b%4?'未选中':pct(a===2&&!d?1/c:1)],'上行是第一帧。下行显示八列压缩结果。',k,'尖峰在第 '+floor(b/4)+' 列的第 '+(1+b%4)+' 个样点。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

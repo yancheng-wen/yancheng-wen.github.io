@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>LVDS 延迟训练 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 67　/　ADC 与采集</small><h1>LVDS 延迟训练</h1><p>第一个没有误码的位置就是最佳采样点吗？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>回到第 0 档逐步扫描，颜色表示已经测试的结果。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="LVDS 延迟训练交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>第一个没有误码的位置就是最佳采样点吗？</h2>
+<h3><span>01</span>从问题出发</h3><p>先让 ADC 发送已知交替码。FPGA 逐档改变输入延迟，每一档都把实际收到的字与期待值逐项比较。固定码能把接口问题与模拟输入变化分开。</p>
+<h3><span>02</span>读图与计算</h3><p>青色表示本次比较正确，红色表示失败，灰色还没测。找最长连续通过区间，再取中间偏低的一档。若同宽，保留较早的区间。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>选择中间坏点时，不能跨过错误位置对首尾取平均。全部失败时先查差分极性、时钟和字对齐。档位与通过区间是教学设置，零错误不等于零误码率。</p>
+<details><summary>想一想　窗口变窄可能意味着什么？</summary><p>边沿抖动、通道间偏差和板级损耗都可能压缩窗口，需要进一步测量。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>ADS4249 测试模式</h2>
+<p>对照接收工程中的 IDELAYE2 和 IDDR。先单独看每对线，找到各自可用的窗口，再一起复测完整测试字，最后退出测试模式。</p><a href="../assets/lvds-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/lvds-lab/zh-bus.svg" alt="ADS4249 测试模式 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/lvds-lab.html">查看对应工程 →</a><a href="eye.html">关联实验 · 眼图分析 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["可用窗口起点", 0.0, 18.0, 1.0, "档"], ["宽度", 3.0, 13.0, 2.0, "档"], ["故障", ["无", "中间坏点", "极性错误"]]], [["正常", 6.0, 13.0, 0.0, 31.0], ["窗口分裂", 6.0, 13.0, 1.0, 31.0], ["全部失败", 8.0, 9.0, 2.0, 31.0]], 31, ([a,b,c,d],k)=>{
+let pass=i=>i>=a&&i<a+b&&c!==2&&!(c===1&&i===a+floor(b/2)),n=0,w=0,l=0
+for(let i=0;i<32;i++){if(i<=k){n=pass(i)?n+1:0;if(n>w){w=n;l=i-n+1}}block(20+47*(i%16),65+floor(i/16)*75,40,52,i,i<=k,pass(i)?A:R)}
+let mid=l+floor((w-1)/2)
+txt(20,34,'延迟档位　·　当前 '+k);txt(20,252,w?'最长连续通过区间 '+l+' → '+(l+w-1):'还没有可用的采样点',B)
+view('已扫描 窗口宽 参考档',[k+1,w,w?mid:'无'],k<31?'扫描中，当前选择只是暂定。':'扫描结束，切换故障后比较。',k,w?'中心取整 = floor(('+l+' + '+(l+w-1)+') / 2) = '+mid+'。':'没有通过窗口，不能选中心。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

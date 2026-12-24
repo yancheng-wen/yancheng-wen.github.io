@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>ADC 数据抽取与平均 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 66　/　ADC 与采集</small><h1>ADC 数据抽取与平均</h1><p>每隔四点取一个和每四点求均值有什么差别？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>看浅色区间内每组的最后一点和整组平均值。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="ADC 数据抽取与平均交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>每隔四点取一个和每四点求均值有什么差别？</h2>
+<h3><span>01</span>从问题出发</h3><p>固定 64 MSPS。每 M 点留一次会降低输出速率，却不会自动消掉高频。块平均先把相邻 M 点相加，再除以 M，每个输入只使用一次。</p>
+<h3><span>02</span>读图与计算</h3><p>上排是输入，下面两排分别取每组末值和均值。扰动用固定的多频分量构造，便于重复比较。亮色竖条显示当前组，点只在收齐一组后输出。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>调到八倍抽取，输出奈奎斯特频率只有 4 MHz。11 MHz 仍可能折回 3 MHz。块均值是简单低通，阻带衰减有限，不能替代严格设计的抗混叠滤波器。</p>
+<details><summary>想一想　块均值和逐点滑动平均的输出数量一样吗？</summary><p>逐点滑动每来一点就更新。这里每 M 点才输出一次。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>ADS4249 接收逻辑</h2>
+<p>示波器使用 2 的整数次幂作为分组长度，可用移位代替除法。多位累加前先扩展符号，并检查负数右移的舍入方式。</p><a href="../assets/adc-decimation-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/adc-decimation-lab/zh-bus.svg" alt="ADS4249 接收逻辑 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/adc-decimation-lab.html">查看对应工程 →</a><a href="alias.html">关联实验 · 抗混叠滤波器 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["抽取比", ["2 倍", "4 倍", "8 倍"]], ["扰动幅度", 0.0, 1.0, 0.1, ""], ["输入频率", 1.0, 15.0, 1.0, "MHz"]], [["比较均值", 1.0, 0.5, 2.0, 24.0], ["折叠", 2.0, 0.3, 11.0, 32.0], ["无扰动", 1.0, 0.0, 3.0, 16.0]], 63, ([a,b,c,d],k)=>{
+let m=2<<a,x=i=>sin(tau*c*i/64)+b*(cos(i*2.6)+.4*sin(i*2.23)),avg=i=>seq(m,j=>x(i-j)).reduce((p,q)=>p+q)/m,t=floor(k/m)*m+m-1
+rect(110+(t-m+1)*10,10,m*10,270,'#ffffff1a')
+;['原始','末点','平均'].forEach((s,j)=>{let y=56+95*j;txt(10,y,s);line(110,y,750,y);for(let i=j?m-1:0;i<64;i+=j?m:1)dot(115+i*10,y-17*(j===2?avg(i):x(i)),[A,B,C][j],i===t?6:3)})
+view('输出速率 当前组末值 当前组均值',[64/m+' MSPS',fmt(x(t)),fmt(avg(t))],'当前选中第 '+(t-m+1)+'～'+t+' 点，读数展示整组完成时的结果。',k,'64 ÷ '+m+' = '+64/m+' MSPS，每 64 点输出 '+64/m+' 点。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

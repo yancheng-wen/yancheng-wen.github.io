@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>多通道可编程同步触发 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 72　/　ADC 与采集</small><h1>多通道可编程同步触发</h1><p>一个公共起点如何产生四路不同延迟、不同宽度的脉冲？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>看公共起点和四路上升沿。切换越界预设，找出哪一路丢失。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="多通道可编程同步触发交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>一个公共起点如何产生四路不同延迟、不同宽度的脉冲？</h2>
+<h3><span>01</span>从问题出发</h3><p>假设所有计数器使用同一个 100 MHz 时钟，公共周期开始时清零。让通道号乘间隔得到延迟，脉宽则决定何时撤销高电平。</p>
+<h3><span>02</span>读图与计算</h3><p>条件为计数值达到延迟且严格小于延迟加宽度。起点包含、终点排除，刚好产生指定拍数。1 拍等于 10 ns，本例到周期末强制重新计数。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>缩短周期。若延迟已超过周期，脉冲完全不出现；若只有尾部越界，脉冲会截短。实际还要检查参数更新是否在同一周期边界生效。</p>
+<details><summary>想一想　延迟 3 拍、宽 2 拍，对应哪些计数值？</summary><p>3 和 4，计数到 5 时已经拉低。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>多通道同步触发板</h2>
+<p>把上位机设置的时间换成整数计数值，再观察每路起止边沿。此页采用规则间距，工程页提供更具体的通道控制和实测介绍。</p><a href="../assets/sync-trigger/timing.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/sync-trigger/timing.svg" alt="多通道同步触发板 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/sync-trigger.html">查看对应工程 →</a><a href="timing.html">关联实验 · FPGA 时序分析 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["通道间隔", 0.0, 5.0, 1.0, "拍"], ["初始宽度", 1.0, 6.0, 1.0, "拍"], ["重复周期", 12.0, 32.0, 1.0, "拍"], ["脉宽模式", ["等宽", "逐路加一拍"]]], [["同步", 0.0, 3.0, 16.0, 0.0, 1.0], ["错开", 3.0, 2.0, 20.0, 1.0, 10.0], ["越界", 5.0, 5.0, 12.0, 1.0, 11.0]], 63, ([a,b,c,d],k)=>{
+let count=k%c,n=0
+wave('周期',42,seq(64,i=>+(i%c===0)))
+for(let j=0;j<4;j++){let s=j*a,w=b+j*d;if(s+w>c)n++;wave('CH'+j,98+53*j,seq(64,i=>+(i%c>=s&&i%c<s+w)),[A,B,C,R][j])}
+line(105+(k+.5)*660/64,12,105+(k+.5)*660/64,280,'white');txt(105,305,'0 → 630 ns　每格 10 ns')
+view('当前时刻 周期内计数 越界路数',[10*k+' ns',count,n],n?'有脉冲被截短或无法出现。':'全部通道都在周期内结束。',k,'CH3 计划从 '+a*30+' ns 持续 '+10*(b+3*d)+' ns，周期为 '+10*c+' ns。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

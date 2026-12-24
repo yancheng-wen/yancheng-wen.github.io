@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>数据链路带宽预算 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 61　/　AXI 与数据传输</small><h1>数据链路带宽预算</h1><p>四路采集同时开启，缓存能撑多久？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>比较入口和出口，再看缓存随时间填充。调节容量，看长期平衡有没有变化。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="数据链路带宽预算交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>四路采集同时开启，缓存能撑多久？</h2>
+<h3><span>01</span>从问题出发</h3><p>每点按 16 位保存。采样率乘通道数再乘 2 字节就是入口流量。出口先扣除编码和包开销，本页直接假设三个可用值 110、1100 和 1600 MB/s。</p>
+<h3><span>02</span>读图与计算</h3><p>如果入口比出口快，两者差额每秒累积到缓存。容量用 MiB，速率用十进制 MB/s，计算时要先统一单位。默认空缓存、边写边读且无突发间隙。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>降低采样率直到两端平衡，再切回千兆网络。没有正积压只表示平均带宽够，真实系统仍须吸收主机调度和传输停顿。</p>
+<details><summary>想一想　采样数据只有 12 位，为什么按 16 位算？</summary><p>存储格式可能用两字节对齐。只有确实紧密打包才能按 12 位估算。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>四通道 250 MSPS 示波器</h2>
+<p>四路合计 2000 MB/s。若先采完再读，记录阶段出口为零。若能并行回传，才可以扣掉实际流出的带宽。两种工作模式的最长时长差别很大。</p><a href="../assets/oscilloscope-architecture.svg?v=6" target="_blank" rel="noopener"><img loading="lazy" src="../assets/oscilloscope-architecture.svg?v=6" alt="四通道 250 MSPS 示波器 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/oscilloscope.html">查看对应工程 →</a><a href="pcie.html">关联实验 · PCIe 数据传输 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["每路采样率", 50.0, 500.0, 50.0, "MSPS"], ["通道数", 1.0, 4.0, 1.0, "路"], ["输出链路", ["1GbE", "10GbE", "PCIe Gen2 ×4"]], ["缓存", 128.0, 2048.0, 128.0, "MiB"]], [["高速示波器", 250.0, 4.0, 2.0, 2048.0, 50.0], ["千兆回传", 200.0, 4.0, 0.0, 512.0, 25.0], ["持续传输", 100.0, 2.0, 1.0, 512.0, 70.0]], 100, ([a,b,c,d],k)=>{
+let x=a*b*2,y=[110,1100,1600][c],r=max(x-y,0),m=d*1.048576,t=(r?1.2*m/r:2)*k/100
+stages(['ADC','DDR 缓存','链路','主机'],t*r>=m?1:3,t*r>=m)
+meter(130,'入口',x/4000,A,x+' MB/s');meter(190,'出口上限',y/4000,C,y+' MB/s');meter(250,'缓存占用',r*t/m,r*t>=m?R:B,pct(min(1,r*t/m)))
+view('时间 每秒积压 填满时间',[fmt(t,3)+' s',r+' MB',r?fmt(m/r,3)+' s':'无持续积压'],r*t>=m?'缓存已满，继续采样需丢弃或覆盖数据。':'默认从空缓存开始。',k,fmt(m)+' MB 可用，净积压 '+r+' MB/s。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>ADC 内部工作原理 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 63　/　ADC 与采集</small><h1>ADC 内部工作原理</h1><p>同一个电压，四种 ADC 怎样决定输出码？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>输入先保持 68%，依次切换架构。前三种看四位码，最后一种数脉冲。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="ADC 内部工作原理交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>同一个电压，四种 ADC 怎样决定输出码？</h2>
+<h3><span>01</span>从问题出发</h3><p>Flash 把电压同时与 15 个门限比较。SAR 复用比较器，从最高位开始试探，每一步保留不超过输入的试探值。四位单极性量化共有 16 格，最低码为 0。</p>
+<h3><span>02</span>读图与计算</h3><p>流水线示意每级取一位，把输入放大两倍后减去判决位，将余量交给下一级。跟踪同一个样点只需四步，实际各级可同时处理不同样本。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>ΣΔ 用归一化累加器演示误差反馈，每当累计达到 1 就输出 1 并减 1。观察更多位后用平均密度估计输入。每步代表算法操作，不代表四种芯片有相同的转换时钟。</p>
+<details><summary>想一想　Flash 从 4 位升到 8 位需要多少个理想门限？</summary><p>从 15 个增加到 255 个，因此高速并行比较要付出面积和功耗代价。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>ADS127L18 多通道采集</h2>
+<p>对照高精度 ADC 接口，区分内部调制位流与外部已经数字滤波的输出字。切到 SAR 看同一电压需要哪些比较，避免把串行读出位数当成内部比较次数。</p><a href="../assets/ads127l18-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/ads127l18-lab/zh-bus.svg" alt="ADS127L18 多通道采集 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/ads127l18-lab.html">查看对应工程 →</a><a href="sampling.html">关联实验 · ADC 采样 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["架构", ["Flash 并行", "SAR 逐次逼近", "流水线", "ΣΔ 一阶"]], ["输入占满量程", 0.0, 99.0, 1.0, "%"]], [["并行", 0.0, 68.0, 0.0], ["二分", 1.0, 68.0, 2.0], ["残差", 2.0, 68.0, 2.0], ["密度", 3.0, 68.0, 15.0]], 31, ([a,b,c,d],k)=>{
+let x=b/100,z=floor(x*16),r=x,q=0,v=seq(32,i=>{let y=r*(a===3?1:2)+(a===3?x:0),bit=+(y>=1);r=y-bit;q+=bit;return [bit,r,q]}),t=a===0?0:min(k,a===3?31:3)
+meter(45,'输入',x,A,b+'%')
+if(!a){for(let i=1;i<16;i++)block(10+51*(i-1),120,45,70,i,i<=z);txt(30,245,'亮起的门限数量就是输出码')}
+else if(a===3){wave('位流',142,v.map(y=>y[0]));rect(105+t*660/32,95,20,72,'#ffffff33');meter(225,'累计密度',v[t][2]/(t+1),B,pct(v[t][2]/(t+1)))}
+else for(let j=0;j<4;j++){let trial=(z>>(4-j))*2+1;block(25+j*191,101,172,60,a===1?'试 '+pct(trial/2**(j+1)):'余 '+fmt(v[j][1],3),t===j);txt(105+j*191,218,t>=j?v[j][0]:'?',B)}
+view('理想四位码 当前步骤 当前结果',[bits(z,4),t+1,!a?z:a===3?pct(v[t][2]/(t+1)):bits(z,4).slice(0,t+1)],['并行比较一次完成。','从最高位逐步逼近。','每级给出一位并传递残差。','位流中 1 的比例跟踪输入。'][a],k,a===3?v[t][2]+' 个 1 ÷ '+(t+1)+' 位。':'向下取整 16 × '+x+' = '+z+'。四次判决后保持结果。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

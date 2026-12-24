@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>PCIe 链路训练 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 83　/　高速通信与网络</small><h1>PCIe 链路训练</h1><p>插上板卡以后，链路如何从检测走到 L0？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先找到第一次 L0，再看升速完成后的第二次 L0。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="PCIe 链路训练交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>插上板卡以后，链路如何从检测走到 L0？</h2>
+<h3><span>01</span>从问题出发</h3><p>LTSSM 是 PCIe 物理层链路训练与状态管理状态机。Detect 检查接收端是否存在，Polling 交换训练序列，Configuration 协商链路宽度等参数。</p>
+<h3><span>02</span>读图与计算</h3><p>以 Gen2 ×4 端点为例，先以 Gen1 进入工作态 L0。若双方支持更高速率，经过 Recovery 尝试升速。此处用两个观察步代表这个阶段，省略子状态与超时。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>选择降宽，看链路仍能进入 L0，但可用带宽下降。失败回退是示例路径，实际控制器也可能重试或重新训练。链路可用后仍需枚举和驱动初始化。</p>
+<details><summary>想一想　看到 L0 就说明应用能直接读到数据吗？</summary><p>还要让主机完成资源分配、驱动加载和相应缓冲区配置。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>XDMA 板卡识别</h2>
+<p>先在调试信号里确认链路状态、协商宽度和速率，再排查 BAR 地址与 DMA 请求。若始终停在 Detect，优先查插槽、供电和收发器连接。</p><a href="../assets/xdma-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/xdma-lab/zh-bus.svg" alt="XDMA 板卡识别 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/xdma-lab.html">查看对应工程 →</a><a href="pcie.html">关联实验 · PCIe 数据传输 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["目标速率", ["Gen1", "Gen2"]], ["可用通道", ["无", "×1", "×2", "×4"]], ["升速", ["通过", "失败回退"]]], [["正常升速", 1.0, 3.0, 0.0, 7.0], ["降宽", 1.0, 1.0, 0.0, 5.0], ["回退", 1.0, 3.0, 1.0, 7.0], ["无接收端", 0.0, 0.0, 0.0, 2.0]], 9, ([a,b,c,d],k)=>{
+let v=seq(10,i=>!b?0:i<3?i:a&&i>=5&&i<7?4:3),g=a&&!c&&k>=7?2:1,w=[0,1,2,4][b]
+chain(['Detect','Polling','Config','L0','Recovery'],v,k,['检测对端终端电阻','收发训练序列','协商通道宽度','正常链路状态','尝试更高速率'])
+view('速率 宽度 单向编码后上限',v[k]===3?['Gen'+g,'×'+w,250*w*g+' MB/s']:['训练中','—','—'],'显示一次简化训练，不含软件枚举耗时。',k,'Gen1 每条约 250 MB/s，Gen2 约 500 MB/s。可用 '+w+' 条。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

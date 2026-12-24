@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>ARP 地址解析 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 76　/　高速通信与网络</small><h1>ARP 地址解析</h1><p>知道板卡 IP 后，电脑怎样找到对应的网口？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>固定电脑地址 192.168.1.10/24，切换目标网络，看广播在问谁。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="ARP 地址解析交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>知道板卡 IP 后，电脑怎样找到对应的网口？</h2>
+<h3><span>01</span>从问题出发</h3><p>IP 地址用于选择目的地，MAC 地址用于当前以太网段交付。主机先查路由，再查询下一跳的地址缓存。ARP 请求用广播发送，正常应答通常单播返回。</p>
+<h3><span>02</span>读图与计算</h3><p>本地板卡为 192.168.1.20，远端目标为 192.168.2.20。发往远端时以太网目的 MAC 属于本地网关 192.168.1.1，IP 目的地址仍然是远端主机。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>先清空缓存并模拟无应答，再切成已命中。命中时可以直接发帧，但缓存也可能过期。这里仅模拟一个广播域，不模拟后续路由和重试定时器。</p>
+<details><summary>想一想　板卡与电脑不在同一子网，为什么收不到电脑的 ARP 广播？</summary><p>普通路由器不会把这个二层广播转发到其他网段。电脑通常只解析网关地址。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>采集卡网口第一步联调</h2>
+<p>先在抓包工具里找请求中的目标 IP，再检查 FPGA 返回的发送端 IP 与 MAC。能解析出地址后，才适合继续看 Ping 请求有没有到板卡。</p><a href="../assets/arp-icmp-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/arp-icmp-lab/zh-bus.svg" alt="采集卡网口第一步联调 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/arp-icmp-lab.html">查看对应工程 →</a><a href="ether.html">关联实验 · 以太网与 UDP 封装 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["缓存", ["未命中", "已命中"]], ["目标", ["本地板卡", "远端网络"]], ["下一跳", ["正常应答", "无应答"]]], [["首次连接", 0.0, 0.0, 0.0, 2.0], ["缓存命中", 1.0, 0.0, 0.0, 1.0], ["经网关", 0.0, 1.0, 0.0, 1.0], ["无响应", 0.0, 0.0, 1.0, 4.0]], 5, ([a,b,c,d],k)=>{
+let ip=b?'192.168.2.20':'192.168.1.20',hop=b?'192.168.1.1':ip,n=a?[0,3,4,4,4,4]:c?[0,1,1,1,1,1]:[0,1,2,3,4,4]
+chain(['路由','广播','应答','缓存','发帧'],n,k,['IP 目标 '+ip,'广播询问 '+hop+' 对应的 MAC','下一跳发回自己的地址','下一跳地址已知','封装 IP 数据报，目的 MAC 属于'+(b?'网关':'板卡')])
+view('下一跳 当前缓存 可以发帧',[hop,a||n[k]>=3?'命中':'未命中',n[k]>=3?'是':'否'],c&&!a?'等待下一跳应答。':'MAC 地址只负责当前链路。',k,'目标 '+ip+' → 下一跳 '+hop+'。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

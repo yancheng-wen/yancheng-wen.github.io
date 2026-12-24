@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>时间交织 ADC · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 69　/　ADC 与采集</small><h1>时间交织 ADC</h1><p>两个较慢的转换器怎样合出一条更密的时间轴？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>看同一条模拟波形，观察相邻样点由哪一路轮流提供。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="时间交织 ADC交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>两个较慢的转换器怎样合出一条更密的时间轴？</h2>
+<h3><span>01</span>从问题出发</h3><p>多个转换器接同一模拟信号，各自周期相同，但起始时刻均匀错开。两路时错开半周期，四路时错开四分之一周期。按采样时刻排序，得到更高的等效采样率。</p>
+<h3><span>02</span>读图与计算</h3><p>曲线表示连续信号，彩色点是各通道采样时刻。下方每列只亮一格，表示该时刻是哪一路负责。假设所有转换器具有足够模拟带宽。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>增大输入频率，观察单独一路与合并点列。若频率高于合成采样率的一半，合并后仍会混叠。后续误差实验会打破增益和延迟完全一致的假设。</p>
+<details><summary>想一想　四路各接一根不同的输入线也能合成四倍采样吗？</summary><p>不能。那是同时观察四个信号，缺少同一个信号的中间样点。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>同步触发与采样相位</h2>
+<p>你的同步触发工程可以用来理解相对延迟。要做交织还需相位受控的采样时钟和共同模拟输入，触发延迟本身不能代替采样时钟。</p><a href="../assets/sync-trigger/timing.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/sync-trigger/timing.svg" alt="同步触发与采样相位 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/sync-trigger.html">查看对应工程 →</a><a href="sync.html">关联实验 · 多通道同步采集 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["子 ADC 数", 2.0, 4.0, 1.0, "路"], ["单路速率", 25.0, 100.0, 25.0, "MSPS"], ["输入频率", 5.0, 45.0, 5.0, "MHz"]], [["双路", 2.0, 50.0, 15.0, 9.0], ["四路", 4.0, 50.0, 15.0, 15.0], ["高频输入", 2.0, 50.0, 40.0, 11.0]], 23, ([a,b,c,d],k)=>{
+let f=a*b,h=i=>sin(tau*c*i/f),colors=[A,B,C,R]
+curve(501,i=>[102+650*i/500,85-65*h(i*23/500)])
+for(let i=0;i<24;i++){let x=102+650*i/23;dot(x,85-65*h(i),colors[i%a],i===k?8:4);dot(x,188+i%a*31,colors[i%a])}
+for(let i=0;i<a;i++)txt(15,193+i*31,'ADC '+i,colors[i])
+line(102+650*k/23,12,102+650*k/23,295,'white')
+view('合成速率 相邻间隔 当前通道',[f+' MSPS',ns(1000/f),'ADC '+k%a],c>=f/2?'输入已经达到或超过合成奈奎斯特频率。':'各路按时间顺序轮流采样。',k,a+' × '+b+' = '+f+' MSPS，第 '+k+' 点在 '+ns(k*1000/f)+'。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

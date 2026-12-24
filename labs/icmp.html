@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>ICMP 与 Ping · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 77　/　高速通信与网络</small><h1>ICMP 与 Ping</h1><p>Ping 的往返时间包含哪些环节？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>左右是主机和板卡，纵轴朝下表示时间流逝。观察红色超时线。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="ICMP 与 Ping交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>Ping 的往返时间包含哪些环节？</h2>
+<h3><span>01</span>从问题出发</h3><p>Echo Request 的类型是 8，Echo Reply 的类型是 0，这里使用 IPv4。板卡识别请求后交换地址，保留标识符、序号和数据，再更新校验和。</p>
+<h3><span>02</span>读图与计算</h3><p>往返时间从发出到匹配应答返回为止。假设两方向时延相同，先走一次链路，加板端处理，再走一次回程。实际系统还可能包含排队和调度延迟。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>把超时门限设得比往返时间短。应答可能迟到，超时本身不能确定是哪个方向出错。模型假设已经完成 ARP 解析。</p>
+<details><summary>想一想　可以把 RTT 除以二当作精确单程延迟吗？</summary><p>只有路径对称且扣除了处理时间，才是合理估计。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>从 Ping 转到 UDP</h2>
+<p>对照 FPGA 接口笔记，先核对收发帧中的标识和序号。Ping 通说明这次控制报文能够往返，持续搬运采样数据还要单独验证吞吐率和包序。</p><a href="../assets/arp-icmp-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/arp-icmp-lab/zh-bus.svg" alt="从 Ping 转到 UDP · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/arp-icmp-lab.html">查看对应工程 →</a><a href="arp.html">关联实验 · ARP 地址解析 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["单程时延", 1.0, 20.0, 1.0, "ms"], ["板端处理", 1.0, 15.0, 1.0, "ms"], ["超时门限", 5.0, 60.0, 5.0, "ms"], ["故障", ["无", "请求丢失", "应答丢失"]]], [["正常返回", 4.0, 2.0, 20.0, 0.0, 10.0], ["超时", 12.0, 4.0, 15.0, 0.0, 15.0], ["回程丢失", 4.0, 2.0, 20.0, 2.0, 15.0]], 20, ([a,b,c,d],k)=>{
+let r=2*a+b,m=max(r,c),t=m*k/20,y=x=>42+240*x/m
+txt(85,25,'电脑');txt(574,25,'FPGA');for(let x of [110,600])line(x,38,x,288)
+arrow(110,42,d===1?355:600,y(d===1?a/2:a),d===1?R:A)
+if(d!==1){line(600,y(a),600,y(a+b),B,6);arrow(600,y(a+b),d===2?355:110,y(d===2?a+b+a/2:r),d===2?R:C)}
+line(35,y(c),735,y(c),R);txt(620,y(c)-6,'超时 '+c,R);line(38,y(t),750,y(t),'white')
+view('时间 理论往返 等待状态',[fmt(t,1)+' ms',r+' ms',!d&&t>=r?r<=c?'收到':'迟到':t>=c?'超时':'等待'],'青色请求，黄色处理，蓝色应答。断开的红色箭头代表丢失。',k,a+' + '+b+' + '+a+' = '+r+' ms。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

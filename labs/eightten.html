@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>8b/10b 编码 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 80　/　高速通信与网络</small><h1>8b/10b 编码</h1><p>连续发送 K28.5 时，为什么会出现两种十位码？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>每格是一个控制字符。数一数十位码里 1 和 0 各有几个。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="8b/10b 编码交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>连续发送 K28.5 时，为什么会出现两种十位码？</h2>
+<h3><span>01</span>从问题出发</h3><p>8b/10b 用十位线路码承载八位数据或控制符。这里专门观察用于对齐的控制字符 K28.5，两种码分别有六个 1 或四个 1。显示顺序按常用码表从左向右。</p>
+<h3><span>02</span>读图与计算</h3><p>运行差异记录前面累计的 1 与 0 数量差。若进入时为 −1，就发差异 +2 的码使它变为 +1，下一字符再用另一种极性。一般数据字符还可能使用差异为零的码。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>固定一种极性，观察累计差异脱离合法状态。这是一个字符的编码示例，不覆盖所有数据码表；字符对齐还要检查逗号序列和后续合法码组。</p>
+<details><summary>想一想　连续两个相同的控制字符，线比特一定一样吗？</summary><p>不一定，编码器还会考虑进入时的运行差异。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>SGMII 串行链路</h2>
+<p>在千兆 SGMII 中，8 位数据对应 10 个线比特。1 Gbit/s 的数据速率对应 1.25 Gbit/s 线速率。观察 K28.5 还能帮助理解 JESD204B 的初始同步。</p><a href="../assets/sgmii-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/sgmii-lab/zh-bus.svg" alt="SGMII 串行链路 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/sgmii-lab.html">查看对应工程 →</a><a href="serdes.html">关联实验 · SerDes 串并转换 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["初始运行差异", ["负", "正"]], ["编码", ["跟踪差异", "固定同一极性"]]], [["正常交替", 0.0, 0.0, 3.0], ["错误极性", 0.0, 1.0, 3.0], ["从正开始", 1.0, 0.0, 0.0]], 7, ([a,b,c,d],k)=>{
+let r=a?1:-1,v=seq(8,i=>{let z=b?(a?-2:2):r<0?2:-2;return [z,r+=z]}),x=v[k][0]>0?'0011111010':'1100000101'
+bus('K28.5',56,x.split(''));bus('码差',134,v.map(t=>t[0]),B);bus('累计',202,v.map(t=>t[1]),C);rect(105+82.5*k,97,82,125,'#ffffff22');txt(104,272,'上行放大当前字符　下两行每格一个字符')
+view('当前码 运行差异 有效占比',[x,v[k][1],'80%'],abs(v[k][1])>1?'运行差异越界。':'累计差异保持在 ±1。',k,'本字符 1 的个数减 0 的个数 = '+v[k][0]+'。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

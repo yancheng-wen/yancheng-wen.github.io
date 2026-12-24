@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>DAC 输出与重建 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 74　/　ADC 与采集</small><h1>DAC 输出与重建</h1><p>为什么输入正弦数字码，输出端却能看到一级一级的台阶？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>比较理想参考、零阶保持和一阶低通后的输出。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="DAC 输出与重建交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>为什么输入正弦数字码，输出端却能看到一级一级的台阶？</h2>
+<h3><span>01</span>从问题出发</h3><p>DAC 把离散数字码换成模拟量。理想零阶保持在下一个更新时刻到来前保持原值，因此更新率低时能看到台阶。位数决定电压步长，更新率决定台阶宽度。</p>
+<h3><span>02</span>读图与计算</h3><p>用 0～1 归一化电压表示满量程。码值先四舍五入，再除以最大码得到保持电平。低通每小段时间向输入靠近，截止越低越平滑，但也越滞后。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>分别提高位数和每周期样点，区分纵向与横向分辨率。这里用一阶低通示意，不含实际 DAC 输出电流、负载和时钟毛刺。</p>
+<details><summary>想一想　增加位数能消除更新镜像吗？</summary><p>不能。提高更新率和选择合适的重建滤波器才能改善镜像抑制。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>AD9767 输出测试</h2>
+<p>笔记里先用有明显转折点的三角波检查位序、更新方向和时钟。切换三角测试，观察转折点附近哪一级最先改变。</p><a href="../assets/ad9767-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/ad9767-lab/zh-bus.svg" alt="AD9767 输出测试 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/ad9767-lab.html">查看对应工程 →</a><a href="dds.html">关联实验 · DDS 正弦波生成 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["每周期样点", 4.0, 32.0, 2.0, "点"], ["分辨率", 3.0, 14.0, 1.0, "位"], ["低通截止", 1.0, 10.0, 1.0, "倍基频"], ["波形", ["正弦", "三角"]]], [["稀疏采样", 6.0, 4.0, 2.0, 0.0, 25.0], ["增加采样", 24.0, 12.0, 3.0, 0.0, 25.0], ["三角测试", 16.0, 14.0, 4.0, 1.0, 30.0]], 100, ([a,b,c,d],k)=>{
+let m=2**b-1,f=u=>d?1-abs(2*(2*u%1)-1):.5+.5*sin(2*tau*u),z=u=>round(m*f(floor(u*2*a)/(2*a))),L=exp(-tau*c/a),v=[0]
+for(let i=0;i<=a*2;i++)v.push(v[i]*L+z(i/(2*a))/m*(1-L))
+graphs(k/100,[['参考',f,A],['保持',u=>z(u)/m,B],['低通',u=>{let i=floor(u*a*2);return v[i]*L**(u*a*2-i)+z(u)/m*(1-L**(u*a*2-i))},C]],'两个周期　·　低通从零初始电压开始')
+view('当前码 最大码 保持电平',[z(k/100),m,pct(z(k/100)/m)],'截止频率按基频的倍数设置。',k,'一步约为满量程的 '+fmt(100/m,4)+'%，每级保持 '+fmt(1/a,4)+' 个周期。')
+
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

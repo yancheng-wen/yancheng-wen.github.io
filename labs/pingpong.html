@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>乒乓缓存 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 60　/　AXI 与数据传输</small><h1>乒乓缓存</h1><p>两块 RAM 轮换，什么时候仍会丢数据？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>每列是一拍。先找出 A 写满时 B 的状态，再看下一轮能否交换。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="乒乓缓存交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>两块 RAM 轮换，什么时候仍会丢数据？</h2>
+<h3><span>01</span>从问题出发</h3><p>一块存储器写入新数据，另一块读出上一批。写满后把所有权交给读端，读完才可以复用。这样输入和处理就可以并行。</p>
+<h3><span>02</span>读图与计算</h3><p>本例每隔固定拍数来一整批，按 A、B 轮流分配，读端按先到先服务。若目标块仍忙就丢弃这一批，避免写坏还没有读完的旧数据。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>把读取时间调到填满时间的两倍。第一个冲突往往要等到第二次使用 A 才暴露。实际能暂停输入时也可反压，连续 ADC 通常不能随意停。</p>
+<details><summary>想一想　再加一块可以永久消除积压吗？</summary><p>持续读速率低于写速率时，只会推迟耗尽空闲块的时间。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>采集与读回的并行组织</h2>
+<p>把 FIFO 笔记里的单字有效状态换成整块就绪标志。交接时传递块号和有效长度，读端确认后才让写端复用。</p><a href="../assets/async-fifo-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/async-fifo-lab/zh-bus.svg" alt="采集与读回的并行组织 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/async-fifo-lab.html">查看对应工程 →</a><a href="fifo.html">关联实验 · 异步 FIFO →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["填满耗时", 2.0, 6.0, 1.0, "拍"], ["读完耗时", 1.0, 9.0, 1.0, "拍"]], [["正好接上", 4.0, 4.0, 8.0], ["读取过慢", 3.0, 6.0, 7.0], ["提前读完", 5.0, 2.0, 8.0]], 17, ([a,b,c,d],k)=>{
+let free=[0,0],tail=0,v=seq(18,()=>['·','·','·'])
+for(let i=0;i<18;i+=a){let j=i/a%2;if(free[j]>i){v[i][2]='丢';continue}let r=max(i+a,tail);free[j]=tail=r+b;for(let m=i;m<min(tail,18);m++)v[m][j]=m<i+a?'写':m<r?'等':'读'}
+lanes(k,[['RAM A',v.map(x=>x[0]),1],['RAM B',v.map(x=>x[1]),1],['丢批',v.map(x=>x[2]),1]],18)
+meter(224,'读端负载',b/a,b>a?R:A,pct(b/a))
+view('A状态 B状态 累计丢批',[...v[k].slice(0,2),v.slice(0,k+1).filter(r=>r[2]==='丢').length],'等表示已经写满，正在等待读端。',k,'每 '+a+' 拍到一批，每批需要 '+b+' 拍读取。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

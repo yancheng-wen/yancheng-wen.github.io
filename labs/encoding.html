@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>ADC 输入范围与编码 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 64　/　ADC 与采集</small><h1>ADC 输入范围与编码</h1><p>同一个零伏，为什么有的 ADC 输出 0x800？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>移动白线，比较同一个样点的两种码型。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="ADC 输入范围与编码交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>同一个零伏，为什么有的 ADC 输出 0x800？</h2>
+<h3><span>01</span>从问题出发</h3><p>双极性输入允许信号在零点两侧摆动。偏移二进制从负满幅开始递增，零点落在中间。补码把零放在全零位置，负数的最高位为 1。</p>
+<h3><span>02</span>读图与计算</h3><p>将 ±峰值范围均分为 2 的 N 次方格，先四舍五入，再夹在有符号范围。两种格式只差最高位翻转。纵轴下行显示未作符号解释的位模式。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>观察过零瞬间，补码位模式会从大数跳到小数。用有符号数解释后才恢复连续。信号超过输入范围时，两种编码都不能找回削掉的波峰。</p>
+<details><summary>想一想　正峰为什么只能到 2047 而不是 2048？</summary><p>十二位补码从 −2048 到 2047，零也占一个编码。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>LVDS 测试码核对</h2>
+<p>先送可预测的直流中点，再送小幅正弦。若零点差半量程，先查器件输出格式和最高位处理，再检查增益。此页假设理想对称输入。</p><a href="../assets/lvds-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/lvds-lab/zh-bus.svg" alt="LVDS 测试码核对 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/lvds-lab.html">查看对应工程 →</a><a href="fixed.html">关联实验 · 定点数与补码运算 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["位宽", 4.0, 12.0, 1.0, "位"], ["满量程峰值", 1.0, 4.0, 1.0, "V"], ["直流偏置", -1.0, 1.0, 0.1, "V"]], [["过零", 12.0, 1.0, 0.0, 0.0], ["低分辨率", 4.0, 2.0, 0.0, 30.0], ["过载", 8.0, 1.0, 0.7, 4.0]], 32, ([a,b,c,d],k)=>{
+let m=2**(a-1),x=i=>c+b*.9*sin(tau*i/32),q=i=>max(-m,min(m-1,round(x(i)*m/b))),v=q(k),u=i=>(q(i)+2*m)%(2*m)
+graphs(k/32,[['输入',t=>x(t*32),A,'V'],['偏移码',t=>q(t*32)+m,B,'',2*m],['补码位值',t=>u(t*32),C,'',2*m]],'0 → 一周期　下两行按无符号值绘制')
+view('偏移码 补码 有符号值',[bits(v+m,a),bits(v,a),v],abs(x(k))>=b?'输入达到量程边界。':'比较两串二进制的第一位。',k,'步长 '+fmt(b*1000/m,3)+' mV，偏移码 = '+v+' + '+m+'。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

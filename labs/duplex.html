@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>RS485 半双工通信 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 84　/　高速通信与网络</small><h1>RS485 半双工通信</h1><p>最后一个字节写入 FIFO 后，何时可以释放总线？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>看 DE 下降沿与停止位结束的先后关系，再观察从机何时开始回包。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="RS485 半双工通信交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>最后一个字节写入 FIFO 后，何时可以释放总线？</h2>
+<h3><span>01</span>从问题出发</h3><p>半双工共用一对线，同一时刻只允许一个驱动器发送。8N1 由一个起始位、八个低位先发的数据位、一个停止位组成。这里固定 115200 bit/s。</p>
+<h3><span>02</span>读图与计算</h3><p>主机必须等移位寄存器真正发完，再撤销发送使能 DE。图中 Z 表示无人驱动，X 表示争用风险，即使两端刚好发送相同电平也标为 X。从机回发固定字节。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>延后释放，观察回包前段。终端选择仅估算直流并联负载，实际长线反射取决于阻抗、长度和边沿。模型不模拟失效保护偏置及收发器开关延迟。</p>
+<details><summary>想一想　FIFO 空了能直接拉低 DE 吗？</summary><p>移位寄存器可能还在发送最后一个字节，要以发送完成事件为准。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>PXIe 混合通信板</h2>
+<p>对照串口实验，在 ILA 里同时放入发送忙、最后一位和 DE。若最后一位错，检查提前关闭；若回包开头错，检查总线换向时间。</p><a href="../assets/rs485-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/rs485-lab/zh-bus.svg" alt="PXIe 混合通信板 · 工程图" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程原图 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/rs485-lab.html">查看对应工程 →</a><a href="line.html">关联实验 · 阻抗匹配 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script>
+<script>
+lab([["驱动释放", 7.0, 14.0, 1.0, "位"], ["从机开始", 10.0, 15.0, 1.0, "位"], ["数据字节", 0.0, 255.0, 1.0, ""], ["终端", ["两端各 120 Ω", "单端 120 Ω", "未终端"]]], [["正常", 10.0, 12.0, 85.0, 0.0, 9.0], ["过早释放", 8.0, 12.0, 165.0, 0.0, 8.0], ["争用", 14.0, 11.0, 85.0, 1.0, 11.0]], 19, ([a,b,c,d],k)=>{
+let frame=x=>[0,...seq(8,i=>x>>i&1),1],m=frame(c),s=frame(90),v=seq(20,i=>[+(i<a),+(i>=b),i<a?i>=b?'X':m[i]??1:i>=b?s[i-b]:'Z'])
+rows(k,20,'主DE 从DE 总线',v,[2])
+txt(110,219,'主机 0x'+hex(c)+'　·　0 起始，1～8 数据，9 停止',B);txt(110,254,'从机从第 '+b+' 格开始，图中仅显示前 20 格')
+view('释放时刻 争用时长 终端负载',[fmt(a/0.1152)+' μs',max(0,a-b)+' 位',['60 Ω','120 Ω','开路'][d]],a<10?'主机提前释放。':a>b?'双方同时驱动。':'主机发完后让出总线。',k,'完整一字节约 '+fmt(10/.1152)+' μs，当前第 '+k+' 位时间。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>
