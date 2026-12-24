@@ -289,3 +289,19 @@ body {
 @media(max-width:380px){
   :root:has(.site-nav [href="#electronics"]) { scroll-padding-top:170px }
 }
+
+/* Keep the homepage language switch in the header's flex layout. */
+html:lang(zh-CN) .site-nav:has([href="#electronics"]) + .lang-switch {
+  position:static !important;
+  margin-left:auto;
+  margin-right:6px;
+}
+@media(min-width:1211px){
+  html:lang(zh-CN) .header-inner:has(.site-nav [href="#electronics"]) { gap:8px }
+  html:lang(zh-CN) .site-nav:has([href="#electronics"]) { margin-left:auto; gap:clamp(10px,calc(6vw - 62px),18px) }
+  html:lang(zh-CN) .site-nav:has([href="#electronics"]) + .lang-switch { margin:0 }
+}
+@media(max-width:389px){
+  html:lang(zh-CN) .header-inner:has(.site-nav [href="#electronics"]) .brand-mark { display:none }
+  html:lang(zh-CN) .site-nav:has([href="#electronics"]) + .lang-switch { padding-inline:5px !important; margin-right:3px }
+}
