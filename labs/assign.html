@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>阻塞与非阻塞赋值 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 36　/　数字逻辑</small><h1>阻塞与非阻塞赋值</h1><p>同样三行时钟逻辑，为什么有时只剩一级延迟？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>固定在第 2 拍，切换赋值方式，再比较下面三行代码。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="阻塞与非阻塞赋值交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>同样三行时钟逻辑，为什么有时只剩一级延迟？</h2>
+<h3><span>01</span>先认识信号</h3><p>在同一个时钟过程内，阻塞赋值立刻更新左值，下一行能读到新值。非阻塞赋值在执行语句时读取右值，把左值更新安排到稍后的非阻塞更新区。</p>
+<h3><span>02</span>读图与计算</h3><p>设三个寄存器初值均为 0，第一拍输入 1。按 q1、q2、q3 排序，非阻塞得到 1、0、0。换成阻塞，后两行依次复制刚写入的 1。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>反向书写阻塞语句会让示例恢复移位效果，却引入了对语句顺序的依赖。通常在时钟过程里对寄存器使用非阻塞赋值，组合过程里使用阻塞赋值并覆盖所有分支。</p>
+<details><summary>想一想　非阻塞赋值会让仿真时间前进一个时钟周期吗？</summary><p>不会。更新发生在当前时间步内。一级一级的延迟来自下一次边沿才会再次读取右值。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>采集卡的数据移位</h2>
+<p>在采集流水线中，若两个延迟寄存器意外同时取得新输入，数据会比有效信号早到。对照流水线实例的原始记录，检查每一级应该对应哪一拍。</p><p class="calc">第 512 拍输入 7，第 513 拍一级寄存器为 7，第 514 拍二级数据为 112。最后还有一次左移四位。先除以 16 还原码值，再判断它延迟了几拍。</p><a href="circuits/200m-pipe.png" target="_blank" rel="noopener"><img loading="lazy" src="circuits/200m-pipe.png" alt="四通道 200 MSPS 千兆以太网采集卡 · 200M · hw_ila_data_1.ila · waveform.csv · 第 512～514 拍" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/gigabit-200m.html">查看对应工程 →</a><a href="pipe.html">关联实验 · 流水线设计 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["赋值方式", ["非阻塞 &lt;=", "阻塞 ="]], ["语句次序", ["从前到后", "从后到前"]], ["首个输入", 1.0, 8.0, 1.0, ""]], [["三级移位", 0.0, 0.0, 1.0, 2.0], ["立即覆盖", 1.0, 0.0, 1.0, 2.0], ["反向书写", 1.0, 1.0, 1.0, 2.0]], 11, ([a,b,c,d],k)=>{
+let x=seq(12,i=>c+i),q=[0,0,0],order=b?[2,1,0]:[0,1,2],v=x.map(t=>{let prev=q.slice();for(let i of order)q[i]=i?(a?q:prev)[i-1]:t;return q.slice()})
+lanes(k,[['din',x,1],...seq(3,i=>['q'+(i+1),v.map(r=>r[i]),1])])
+order.forEach((i,j)=>txt(110+220*j,255,'q'+(i+1)+(a?' = ':' &lt;= ')+(i?'q'+i:'din')+';',B))
+view('q1 q2 q3',v[k],a&&!b?'三次写入在本拍顺序传播。':'每拍向后传递一级。',k,'边沿前 ['+(k?v[k-1]:[0,0,0])+']，输入 '+x[k]+'，更新后 ['+v[k]+']。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

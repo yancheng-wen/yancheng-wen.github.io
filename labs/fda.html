@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>全差分 ADC 驱动 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 46　/　模拟电路</small><h1>全差分 ADC 驱动</h1><p>怎样把一条正弦波送到 ADC 的两个输入端？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>比较两个输出的中心位置，观察相减之后是否仍是正弦。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="全差分 ADC 驱动交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>怎样把一条正弦波送到 ADC 的两个输入端？</h2>
+<h3><span>01</span>先认识信号</h3><p>全差分驱动器产生两条围绕共同直流电平对称摆动的信号。若希望两端相差 1 V，每端只需要向相反方向移动 0.5 V。</p>
+<h3><span>02</span>读图与计算</h3><p>设输出公共中心为 VCM。正端等于 VCM 加半个目标差值，负端等于 VCM 减半个目标差值。图中两端分别限制在 0.2～2.8 V，末行显示实际正端减负端。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>保持差分增益，把共模上移，正峰或负峰会先碰到单端限值。这里的范围是假设的驱动器摆幅，实际还需要核对 ADC 的共模范围、满量程和建立时间。</p>
+<details><summary>想一想　两根线同时提高 0.3 V，差值一定不变吗？</summary><p>在线性范围内成立。只要一端削顶，对称条件就被破坏。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>ADS4249 示波器前端</h2>
+<p>沿模拟前端 VOP、VON 找到 ADC 的正负输入。不要将这对模拟线与 ADC 输出给 FPGA 的 LVDS 数据线混在一起。可在关联页查看接口原理图。</p><p class="calc">在 U48 左侧沿每组输入追踪正负端。读数据手册时分别查单端输入允许范围、差分满量程和共模目标，不能只核对其中一项。</p><a href="circuits/lab-adcnet.png" target="_blank" rel="noopener"><img loading="lazy" src="circuits/lab-adcnet.png" alt="四通道 250 MSPS 示波器采集卡 · 示波器底板原理图第 8 页 · U48 · ADS4249_DATA.v" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/oscilloscope.html">查看对应工程 →</a><a href="diff.html">关联实验 · 差分信号传输 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["输入峰值", 0.1, 1.0, 0.1, "V"], ["差分增益", 1.0, 4.0, 0.5, "倍"], ["输出共模", 0.5, 2.5, 0.1, "V"]], [["居中", 0.6, 2.0, 1.5, 25.0], ["共模太高", 0.6, 2.0, 2.4, 25.0], ["过驱动", 1.0, 4.0, 1.5, 25.0]], 100, ([a,b,c,d],k)=>{
+let x=u=>a*sin(tau*u),p=(u,s)=>max(.2,min(2.8,c+s*b*x(u)/2)),h=min(c-.2,2.8-c)
+graphs(k/100,[['输入',x,A,'V'],['OUT+',u=>p(u,1),B,'V',3],['OUT−',u=>p(u,-1),C,'V',3],['差分',u=>p(u,1)-p(u,-1),R,'V']],'0 → 1 周期　两路输出使用相同量程')
+view('目标差分峰值 单端所需幅度 单端可用幅度',[a*b,a*b/2,h].map(v=>fmt(v)+' V'),a*b/2>h+1e-9?'摆幅不足，观察末行失真。':'两端都在模型允许的电压范围内。',k,'单端需要 '+fmt(a*b/2)+' V，中心离最近限值 '+fmt(h)+' V。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

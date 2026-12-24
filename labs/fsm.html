@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>有限状态机 FSM · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 35　/　数字逻辑</small><h1>有限状态机 FSM</h1><p>按下启动后，采集卡怎样等待触发、采样并结束？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>观察高亮状态，单步走到触发拍，再数写入了几笔。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="有限状态机 FSM交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>按下启动后，采集卡怎样等待触发、采样并结束？</h2>
+<h3><span>01</span>先认识信号</h3><p>状态就是控制器对过去事件的记忆。空闲时忽略触发，第 1 拍收到启动后进入等待，直到某个采样边沿看到触发才开始采集。</p>
+<h3><span>02</span>读图与计算</h3><p>本例用当前状态决定写使能。进入采集的这拍就算第一个点，写满后下一拍进入完成，完成保持一拍再回空闲。等待时间没有计入有效样点。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>图中从左到右显示正常路径，下方时间条显示每拍状态。切到触发缺失，状态会停在等待。实际项目可另设超时或软件取消路径，这个四状态示例省略了它们。</p>
+<details><summary>想一想　为什么完成信号不能代替最后一次写使能？</summary><p>本例完成比最后一次写晚一拍。用它写最后一点，会取到下一笔数据。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>示波器的触发控制</h2>
+<p>触发实验先判断波形是否过门限。可以把判断结果接到这里的触发输入，再由状态机决定什么时候写存储器。真实预触发还要在等待时循环写入。</p><p class="calc">示波器工程中，上升触发还要连续五次达到门限上界。设上界为 1020，若依次收到 1021、1022、1019，第三个数会中断确认。状态机此时仍应等待。</p><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/oscilloscope.html">查看对应工程 →</a><a href="trigger.html">关联实验 · 示波器触发 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["触发拍", 2.0, 7.0, 1.0, "拍"], ["采集长度", 1.0, 5.0, 1.0, "点"], ["触发信号", ["到达", "缺失"]]], [["正常触发", 3.0, 4.0, 0.0, 5.0], ["一直等待", 3.0, 4.0, 1.0, 8.0], ["单点", 2.0, 1.0, 0.0, 3.0]], 14, ([a,b,c,d],k)=>{
+let state=i=>i===0?0:c||i<a?1:i<a+b?2:i===a+b?3:0,n=['空闲','等待','采集','完成'],s=state(k)
+n.forEach((v,i)=>{block(20+i*200,45,130,52,v,i===s);if(i<3){arrow(150+i*200,71,217+i*200,71);txt(182+i*200,35,['启动','触发','写满'][i],B,'middle')}})
+line(685,97,685,130);line(685,130,85,130);arrow(85,130,85,97);txt(380,150,'下一拍返回')
+bus('状态',204,seq(15,i=>n[state(i)]));wave('写使能',260,seq(15,i=>+(state(i)===2)),B);rect(105+44*k,170,44,110,'#ffffff22')
+view('当前状态 已写样点 写使能',[n[s],c?0:max(0,min(b,k-a+1)),+(s===2)],'第 '+k+' 拍，'+['等待启动。','已启动，未收到触发。','写入一个新样点。','最后一点已保存。'][s],k,c?'没有触发，采样计数保持 0。':'写入区间为第 '+a+' 至 '+(a+b-1)+' 拍，共 '+b+' 点。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

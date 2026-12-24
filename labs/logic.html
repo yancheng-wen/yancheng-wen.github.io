@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>组合逻辑与时序逻辑 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 34　/　数字逻辑</small><h1>组合逻辑与时序逻辑</h1><p>同一个脉冲，为什么一条线能看见，另一条却消失了？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先看黄色输入 A，检查它是否覆盖青色时钟的上升沿。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="组合逻辑与时序逻辑交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>同一个脉冲，为什么一条线能看见，另一条却消失了？</h2>
+<h3><span>01</span>先认识信号</h3><p>组合逻辑只关心当前输入。把 A 看作数据有效，B 看作允许接收，两个条件同时成立时，与门输出 D 才为 1。这里省略门延迟。</p>
+<h3><span>02</span>读图与计算</h3><p>寄存器像只在固定时刻拍照的相机。时钟每四格一周期，在第 0、4、8 格开始时取 D，随后保持。图中每格显示采样之后的状态，初值为零。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>把起点从 3 移到 1，宽度调成 2。虽然组合路径完整地传过脉冲，寄存器从未在采样时刻看到高电平。模型按边沿处新值取样，真实电路须留出建立和保持时间。</p>
+<details><summary>想一想　如果 B 一直为零，能凭 Q 判断 A 是否跳过吗？</summary><p>不能。与门已经屏蔽了 A，两种输入留下相同结果。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>200 MSPS 采集卡的流水线</h2>
+<p>看原始记录中的 data_a 和 data_a_d1。逐拍追同一个样点，就能分辨组合变换和寄存延迟。这里把多位数据缩成 1 位来观察。</p><p class="calc">看第 512 拍的原始输入 7，再看第 513 拍对应的一级寄存值。图中每一列都是多位数，本实验只抽出“是否有效”这个判断来解释取样。</p><a href="circuits/200m-pipe.png" target="_blank" rel="noopener"><img loading="lazy" src="circuits/200m-pipe.png" alt="四通道 200 MSPS 千兆以太网采集卡 · 200M · hw_ila_data_1.ila · waveform.csv · 第 512～514 拍" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/gigabit-200m.html">查看对应工程 →</a><a href="pipe.html">关联实验 · 流水线设计 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["起点", 1.0, 7.0, 1.0, "格"], ["脉宽", 1.0, 4.0, 1.0, "格"], ["输入 B", ["低", "高"]]], [["跨过边沿", 3.0, 3.0, 1.0, 4.0], ["错过边沿", 1.0, 2.0, 1.0, 2.0], ["关闭门控", 3.0, 3.0, 0.0, 4.0]], 11, ([a,b,c],k)=>{
+let s=seq(12,i=>+(i>=a&&i<a+b)),d=s.map(x=>x*c),q=s.map((_,i)=>d[i-i%4])
+lanes(k,[['CLK',seq(12,i=>+(i%4<2))],['A',s],['B',s.map(()=>c)],['D',d],['Q',q]])
+view('组合值 寄存值 最近采样',[d[k],q[k],k-k%4+' 格'],d[k]===q[k]?'当前读数相同，继续单步观察下降沿。':'输入已经改变，寄存器仍保留最近一次采样。',k,'D = A AND B = '+s[k]+' × '+c+'。Q 取第 '+(k-k%4)+' 格的 D。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

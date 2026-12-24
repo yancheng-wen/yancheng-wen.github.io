@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>亚稳态与跨时钟域 CDC · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 37　/　数字逻辑</small><h1>亚稳态与跨时钟域 CDC</h1><p>异步输入正好落在采样边沿附近会发生什么？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>对比前两个预设，观察第二级输出变化的时间。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="亚稳态与跨时钟域 CDC交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>异步输入正好落在采样边沿附近会发生什么？</h2>
+<h3><span>01</span>先认识信号</h3><p>两个时钟没有固定相位关系时，发送端的翻转可能贴近接收边沿。第一级触发器内部电压可能暂时不能稳定表示 0 或 1，这就是亚稳态。</p>
+<h3><span>02</span>读图与计算</h3><p>红色区是人为放大的风险窗口。落入窗口时画出两种可能的数字结果，真实分辨过程具有随机性。选择早或晚只是在比较可能结果，无法用这个开关预测硬件。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>第二级晚一拍读取第一级，给它更多恢复时间。级间布线和建立时间会占用部分周期。两级同步仍有残余失效风险，也不能保证多位总线各位在同拍更新。</p>
+<details><summary>想一想　把每个数据位都接两级就能安全传一个计数器吗？</summary><p>不能。多个位翻转时，目的端可能拼出源端从未有过的数值。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>采集卡异步 FIFO</h2>
+<p>写入端和读取端时钟不同，指针要先编码再跨域。打开 FIFO 实验，观察写入后读端为什么还可能短暂显示为空。数据总线通过存储器传递。</p><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/async-fifo-lab.html">查看对应工程 →</a><a href="fifo.html">关联实验 · 异步 FIFO →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["输入翻转", 6.0, 14.0, 0.1, "ns"], ["风险半窗", 0.1, 1.0, 0.1, "ns"], ["窗口内结果", ["本拍识别", "下拍识别"]]], [["临界早解", 10.0, 0.5, 0.0, 10.0], ["临界晚解", 10.0, 0.5, 1.0, 20.0], ["提前稳定", 7.0, 0.5, 0.0, 10.0]], 40, ([a,b,c,d],k)=>{
+let risk=abs(a-10)<=b+1e-8,t=risk?10+10*c:a<10?10:20
+rect(130+15.75*(10-b),12,31.5*b,270,'#ff757544')
+graphs(k/40,[['异步输入',u=>+(40*u>=a),A],['一级结果',u=>+(40*u>=t),B],['二级结果',u=>+(40*u>=t+10),C]],'0 → 40 ns　每 10 ns 采样一次　红色为风险窗口')
+for(let i=1;i<4;i++)line(130+157.5*i,20,130+157.5*i,280,'#ffffff60')
+view('与边沿相差 一级识别 二级识别',[ns(a-10),ns(t),ns(t+10)],risk?'进入风险窗口。切换结果观察一拍差异。':'翻转在所设窗口之外。',k,'相对10 ns 边沿，偏移量为 '+ns(a-10)+'。二级在一级之后 10 ns 更新。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

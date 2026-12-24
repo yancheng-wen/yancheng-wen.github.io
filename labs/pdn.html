@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>电源完整性 PDN · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 49　/　电源设计</small><h1>电源完整性 PDN</h1><p>负载突然加大，供电电压会跌多少？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先比较电流刚跳变时的台阶，再看之后两微秒的斜坡。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="电源完整性 PDN交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>负载突然加大，供电电压会跌多少？</h2>
+<h3><span>01</span>先认识信号</h3><p>芯片突然多要一股电流，稳压器不能立即跟上。假设缺口持续 2 μs，这段时间由电容独自补上，随后稳压器接管并补回电荷。</p>
+<h3><span>02</span>读图与计算</h3><p>压降包含两部分。电流流过 ESR 立即出现压降；电容持续放电，电压再下降 ΔI×Δt/C。红线给出允许跌落，黄色是以正值表示的跌落量。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>这里把负载阶跃放在 1 μs，3 μs 后用指数回升近似恢复过程。忽略 ESL、控制环路和分布网络，目标阻抗只提供设计预算，不能证明实板在全频段合格。</p>
+<details><summary>想一想　容量无限增大可以解决所有跌落吗？</summary><p>不能。初始电阻压降仍然存在，实际还会有电感引起的尖峰。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>核心板电源树</h2>
+<p>FPGA 内部许多逻辑同时翻转时，即使电源平均电流足够，也要检查短时间内的电压变化。对照去耦页面，判断哪部分由容量改善，哪部分受 ESR 和路径限制。</p><p class="calc">以图中 1.8 V 轨为例，若给瞬态跌落留 2% 预算，即 36 mV。负载增加 2 A 时，目标阻抗是 18 mΩ。这个预算是练习假设。</p><a href="circuits/lab-core.png" target="_blank" rel="noopener"><img loading="lazy" src="circuits/lab-core.png" alt="Kintex-7 核心板 · 第 17 页 · U15、U16、Q1、Q2" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/ac7k325.html">查看对应工程 →</a><a href="decap.html">关联实验 · 电源去耦电容 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["负载增量", 0.5, 5.0, 0.5, "A"], ["允许跌落", 20.0, 100.0, 5.0, "mV"], ["容量", 10.0, 200.0, 10.0, "μF"], ["ESR", 2.0, 40.0, 2.0, "mΩ"]], [["余量充足", 1.0, 50.0, 100.0, 8.0, 50.0], ["瞬态超限", 3.0, 50.0, 50.0, 20.0, 50.0], ["增加储能", 3.0, 50.0, 200.0, 6.0, 50.0]], 100, ([a,b,c,d],k)=>{
+let h=a*d,s=2000*a/c,y=u=>u<1?0:u<=3?h+s*(u-1)/2:s*exp(3-u),m=max(b,h+s)
+graphs(k/100,[['电流增量',u=>u<.2?0:a,A,'A'],['电压跌落',u=>y(u*5),B,'mV',m]],'0 → 5 μs　红线为允许跌落，白线为观察位置')
+line(130,217-54.94*b/m,760,217-54.94*b/m,R,2)
+view('目标阻抗 起始跌落 峰值',[fmt(b/a)+' mΩ',fmt(h)+' mV',fmt(h+s)+' mV'],h+s>b?'跌落超过预算。':'在本次简化阶跃预算内。',k,'目标阻抗 = '+b+' mV ÷ '+a+' A。峰值约 '+fmt(h)+' + '+fmt(s)+' mV。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>双口 RAM 与 BRAM · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 40　/　数字逻辑</small><h1>双口 RAM 与 BRAM</h1><p>两个端口访问同一地址时，读端看到什么？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>第 1 拍访问一次，先看存储单元，再看 B 口输出。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="双口 RAM 与 BRAM交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>两个端口访问同一地址时，读端看到什么？</h2>
+<h3><span>01</span>先认识信号</h3><p>双口 RAM 是两个端口共享一组存储单元。初始地址 i 存放 10+i。A 口固定写 99，B 口可以读，也可以写 42。下图两端口共用一个时钟。</p>
+<h3><span>02</span>读图与计算</h3><p>第 0 拍给出请求，第 1 拍边沿完成访问。示例约定写端为 READ_FIRST，同址读写时 B 读出写入前的值。额外寄存器把输出再延迟一拍，不会推迟实际写入。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>同址双写不同值时标为 X，表示不能依赖最终值。这里不推演异步碰撞。实物上要核对器件、原语、时钟和写模式，最好用仲裁从源头避免冲突。</p>
+<details><summary>想一想　读输出延迟一拍，读有效标志要不要延迟？</summary><p>要。接收逻辑应在对应的数据真正出现在端口时才使用它。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>采集缓存的地址管理</h2>
+<p>在双时钟 FIFO 中，两端各自推进地址，空满标志限制何时允许操作。把 B 地址改成 A 地址，想想为什么要禁止写端追上尚未读出的数据。</p><p class="calc">接口工程的 FIFO 深度是 16，寻址仅需 4 位，但读写指针各多一位来区分回绕。这里把容量缩到 8 格，便于直接比较两根地址箭头。</p><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/async-fifo-lab.html">查看对应工程 →</a><a href="fifo.html">关联实验 · 异步 FIFO →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["A 写地址", 0.0, 7.0, 1.0, ""], ["B 地址", 0.0, 7.0, 1.0, ""], ["B 操作", ["读旧值", "写入 42"]], ["额外输出寄存器", ["关", "开"]]], [["独立读写", 2.0, 5.0, 0.0, 0.0, 2.0], ["同址读写", 2.0, 2.0, 0.0, 0.0, 2.0], ["双写冲突", 2.0, 2.0, 1.0, 0.0, 2.0], ["多等一拍", 2.0, 2.0, 0.0, 1.0, 2.0]], 4, ([a,b,c,d],k)=>{
+let clash=a===b&&c,arr=seq(8,i=>k===0?10+i:i===a?clash?'X':99:c&&i===b?42:10+i),out=c?'写操作':k<1+d?'等待':10+b
+block(30,16,195,40,'A 写 99 → '+a,true);block(540,16,200,40,'B '+(c?'写 42':'读')+' → '+b,true,B)
+arr.forEach((x,i)=>block(40+i*90,133,80,50,''+x,i===a||i===b,clash?R:C))
+arrow(125,56,80+90*a,130);arrow(640,56,80+90*b,130,B)
+bus('地址',226,seq(8,i=>i));bus('时钟拍',288,seq(5,i=>i),B);rect(105+132*k,255,132,45,'#ffffff33')
+view('A地址内容 B口输出 地址关系',[arr[a],out,clash?'写冲突':a===b?'同址':'独立'],clash?'禁止依赖双写结果。':'方块是存储内容，读端口有独立的输出时刻。',k,c?'两口在第 1 拍同时写。':'第 '+(1+d)+' 拍看到地址 '+b+' 原值 '+(10+b)+'。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

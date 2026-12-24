@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>抗混叠滤波器 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 47　/　模拟电路</small><h1>抗混叠滤波器</h1><p>采样之后，为什么很难再去掉折回来的干扰？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>目标为 5 MHz。先看黄色干扰折到哪里，再打开采样前的低通。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="抗混叠滤波器交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>采样之后，为什么很难再去掉折回来的干扰？</h2>
+<h3><span>01</span>先认识信号</h3><p>采样器只记录固定时刻。40 MSPS 采样时，35 MHz 每步走过 7/8 圈，与反向走 1/8 圈落在同一位置。对余弦来说，读数正好与 5 MHz 相同。</p>
+<h3><span>02</span>读图与计算</h3><p>图中两条谱线高度代表峰值，横向位置代表频率。干扰原幅度为目标的 0.8 倍。模拟低通在采样前压低高频，阶数越高，远离截止点时下降越快。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>把采样率提高到 60 MSPS，35 MHz 会落到 25 MHz。此时它仍然发生了混叠，但已与目标分开。模型只比较幅度，不包含相位、器件公差和 ADC 自身失真。</p>
+<details><summary>想一想　把截止频率直接设为采样率的一半够吗？</summary><p>实际滤波器需要过渡带，截止点附近仍有明显能量，应按带外干扰和允许残留量确定衰减。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>采集卡前端选带</h2>
+<p>先按目标信号决定需要保留的带宽，再检查可能折进来的干扰频段。数字抽取前同样要先限带，不能指望已经重叠的两个信号靠后续低通分开。</p><p class="calc">沿 AD9625 前端看 L7、L8 和 C47～C49。先限制带外信号，再由 ADC 采样。图中的真实差分网络与练习使用的理想滤波器有不同的阶数和负载。</p><a href="circuits/lab-optic.png" target="_blank" rel="noopener"><img loading="lazy" src="circuits/lab-optic.png" alt="双通道 2.5 GSPS 万兆光口采集卡 · 第 2 页 · ADA4927、L7、L8、C47、C48、C49" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/optical-acquisition.html">查看对应工程 →</a><a href="sampling.html">关联实验 · ADC 采样 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["采样率", 20.0, 60.0, 5.0, "MSPS"], ["干扰频率", 12.0, 70.0, 1.0, "MHz"], ["截止频率", 2.0, 30.0, 1.0, "MHz"], ["滤波", ["旁路", "一阶低通", "四阶巴特沃斯"]]], [["重叠", 40.0, 35.0, 10.0, 0.0, 25.0], ["模拟预滤波", 40.0, 35.0, 10.0, 2.0, 25.0], ["提高采样率", 60.0, 35.0, 10.0, 2.0, 25.0]], 100, ([a,b,c,d],k)=>{
+let n=[0,1,4][d],g=f=>n?1/sqrt(1+(f/c)**(2*n)):1,r=abs(b-round(b/a)*a),X=f=>110+9*f
+;[120,268].forEach((y,j)=>{txt(8,y-45,j?'采样后':'滤波后');line(110,y,740,y);for(let f=0;f<=70;f+=10)txt(X(f),y+20,f,C,'middle');for(let [f,h,col,off] of [[5,g(5),A,-3],[j?r:b,.8*g(b),B,3]])line(X(f)+off,y,X(f)+off,y-81*h,col,5)})
+line(X(a/2),24,X(a/2),268,R);curve(300,i=>[X(70*i/299),120-81*g(70*i/299)],C)
+dot(X(b+(r-b)*k/100),120+148*k/100-81*.8*g(b),B,6);txt(110,17,'青：目标　黄：干扰　红：奈奎斯特频率　横轴 MHz')
+view('干扰折回 目标保留 干扰保留',[mhz(r),pct(g(5)),pct(g(b))],(r===5?'两线同频，图中左右错开显示。':'目标与干扰可以区分。')+'黄点动画只表示频率映射。',k,'折回频率 = 绝对值（'+b+' − '+round(b/a)+' × '+a+'）MHz。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

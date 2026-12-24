@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>边沿检测与按键消抖 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 39　/　数字逻辑</small><h1>边沿检测与按键消抖</h1><p>只按了一次按钮，为什么计数器加了三次？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>观察最后一行计数，再把稳定门限从 1 改为 3。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="边沿检测与按键消抖交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>只按了一次按钮，为什么计数器加了三次？</h2>
+<h3><span>01</span>先认识信号</h3><p>机械触点闭合时会反复接触和弹开。先把引脚电平同步到逻辑时钟域，再每毫秒检查一次。图中原始行表示同步后采到的高低序列。</p>
+<h3><span>02</span>读图与计算</h3><p>候选值与当前稳定值不同时连续计数，恢复原值就清零。累计到门限才改变输出。上升沿检测比较本拍和前一拍，仅在从 0 变 1 时发出一次事件。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>消抖会增加等待时间。门限过低会重复计数，过高会过滤短按。这里为看清现象，只在按下时模拟抖动，松开时也要通过同样的稳定检查。</p>
+<details><summary>想一想　门限为 3，连续读到 1、1、0、1 能确认按下吗？</summary><p>不能。第三次采样使连续计数归零，最后一次只是新的一轮开始。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>桌面终端的三键交互</h2>
+<p>菜单向下移动两项时，先区分触点抖动和长按连发。前者发生在状态变化附近，后者是在稳定按住后定期产生事件。这里用硬件计数器演示同一个判断过程。</p><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/esp32-desktop-terminal.html">查看对应工程 →</a><a href="logic.html">关联实验 · 组合逻辑与时序逻辑 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["抖动时长", 0.0, 6.0, 2.0, "ms"], ["稳定门限", 1.0, 5.0, 1.0, "ms"], ["按住至", 8.0, 14.0, 1.0, "ms"]], [["多次触发", 4.0, 1.0, 12.0, 6.0], ["稳定确认", 4.0, 3.0, 12.0, 8.0], ["短按丢失", 6.0, 4.0, 9.0, 10.0]], 19, ([a,b,c,d],k)=>{
+let q=0,n=0,total=0,v=seq(20,i=>{let x=+(i>=1&&i<c&&(i>a||i%2)),old=q;n=x===q?0:n+1;let count=n;if(n>=b){q=x;n=0}let e=+(q>old);total+=e;return [x,count,q,e,total]})
+lanes(k,['原始','累计','稳定','上升沿','总次数'].map((l,i)=>[l,v.map(r=>r[i]),i===1||i===4]),20)
+view('采样时间 已触发 最终次数',[k+' ms',v[k][4],total],total===1?'这次按键被识别一次。':total?'出现重复触发。':'稳定时间不足，短按被过滤。',k,'每格 1 ms，连续 '+b+' 次才更新。计数行显示本次判断前累计值。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>电源效率与热设计 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 53　/　电源设计</small><h1>电源效率与热设计</h1><p>同样输出 10 W，效率差几个百分点会有多热？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先比较损耗，再看升温速度。红线为教学警戒线，超过时停止把结果当作实际工作温度。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="电源效率与热设计交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>同样输出 10 W，效率差几个百分点会有多热？</h2>
+<h3><span>01</span>先认识信号</h3><p>效率等于输出功率除以输入功率。电源要给负载 10 W，效率 90% 时输入需约 11.11 W，差出的 1.11 W 主要变成热。</p>
+<h3><span>02</span>读图与计算</h3><p>假设全部损耗集中在一个热源，稳态温升等于损耗乘热阻。用一阶热模型近似从冷机升温，时间常数设为 30 秒，经过一个时间常数达到最终温升的约 63%。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>保持输出不变，先加大热阻，再提高效率。热阻与板上铜面积、风速和安装条件有关。实际转换器损耗分散在多个元件上，模型省略保护与失效，125 ℃ 仅为示例线。</p>
+<details><summary>想一想　环境温度升高 10 ℃，稳态结温增加多少？</summary><p>假设效率、热阻和负载不变，也增加 10 ℃。真实器件参数还会随温度改变。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>核心板的稳压供电</h2>
+<p>从开关降压到线性稳压，每级都要按自己的输入输出计算损耗。对照 LDO 页面，观察压差如何影响发热。此处不代表实板测温记录。</p><p class="calc">另一块示波器底板先用 U3 把 12 V 降至 5.4 V，再由 U4 稳压到 5 V。假设后级输出 1 A，忽略静态电流，单是 U4 就要耗散约 0.4 W。</p><a href="circuits/lab-rails.png" target="_blank" rel="noopener"><img loading="lazy" src="circuits/lab-rails.png" alt="四通道 250 MSPS 示波器采集卡 · 第 1 页 · U3 TPS54620、U4 TPS7A8300" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/oscilloscope.html">查看对应工程 →</a><a href="ldo.html">关联实验 · LDO 线性稳压 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["输出功率", 1.0, 30.0, 1.0, "W"], ["效率", 70.0, 98.0, 1.0, "%"], ["环境温度", 20.0, 65.0, 5.0, "℃"], ["结到环境热阻", 5.0, 60.0, 5.0, "℃/W"]], [["正常散热", 10.0, 90.0, 25.0, 30.0, 60.0], ["积热", 15.0, 80.0, 40.0, 40.0, 60.0], ["提高效率", 15.0, 95.0, 40.0, 40.0, 60.0]], 100, ([a,b,c,d],k)=>{
+let p=a*100/b-a,j=c+p*d,t=u=>c+p*d*(1-exp(-5*u)),m=max(140,j)
+graphs(k/100,[['估算结温',t,A,'℃',m]],'0 → 150 秒　红线 125 ℃　·　单热源一阶近似')
+line(130,150-109.88*125/m,760,150-109.88*125/m,R)
+view('损耗 稳态外推 当前时间',[fmt(p)+' W',fmt(j)+' ℃',k*1.5+' s'],j>=125?'模型超过示例线，需重新考虑散热和保护。':'温度逐渐靠近稳态。',k,'损耗 = '+a+' ÷ '+b/100+' − '+a+' W，温升约 '+fmt(p*d)+' ℃。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

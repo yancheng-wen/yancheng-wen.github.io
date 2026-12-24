@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>PCB 过孔与残桩 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 52　/　PCB 设计</small><h1>PCB 过孔与残桩</h1><p>从内层引出信号后，剩余铜孔为什么会影响传输？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>黄色竖线表示开路残桩。缩短它，寻找右侧第一处传输谷底。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="PCB 过孔与残桩交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>从内层引出信号后，剩余铜孔为什么会影响传输？</h2>
+<h3><span>01</span>先认识信号</h3><p>过孔从顶层通到内层后，如果下方还留着一段没有接负载的导体，这段支路就是开路残桩。信号会沿支路传播并在末端反射回来。</p>
+<h3><span>02</span>读图与计算</h3><p>支路长达到四分之一波长时，开路在分叉口附近表现为低阻抗，主路传输幅度出现谷底。图中主路和支路都按 50 Ω 理想无损线处理。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>背钻去掉大部分未用孔铜，让第一处谷底移到更高频率。真实过孔还存在焊盘电容、反焊盘和回流路径影响。无残桩的水平线仅代表模型消除了这一支路。</p>
+<details><summary>想一想　频率扫到上限没有谷底，能判断没有残桩吗？</summary><p>不能。第一处谐振可能高于观察频段。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>万兆光口采集卡的高速换层</h2>
+<p>检查收发器到光模块之间经过哪些层、过孔剩下多长，再结合边沿频谱评估。这里用假设板厚演示风险，未测量这张板的实际残桩。</p><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/optical-acquisition.html">查看对应工程 →</a><a href="eye.html">关联实验 · 眼图分析 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["残桩长度", 0.0, 8.0, 0.1, "mm"], ["有效介电常数", 3.0, 5.0, 0.1, ""], ["扫描上限", 5.0, 40.0, 5.0, "GHz"]], [["长残桩", 5.0, 4.0, 20.0, 37.0], ["背钻后", 0.5, 4.0, 20.0, 37.0], ["无残桩", 0.0, 4.0, 20.0, 37.0]], 100, ([a,b,c,d],k)=>{
+let f=a?299.8/(4*a*sqrt(b)):0,G=x=>a?2/Math.hypot(2,Math.tan(pi*x/(2*f))):1,t=k*c/100
+rect(24,38,260,235,'#244960');line(24,55,139,55,A,6);line(139,55,139,101,A,6);line(139,101,284,101,A,6);if(a)line(139,101,139,101+a*19,B,6);txt(158,134,a+' mm',B);txt(28,299,'主路 →　支路开路')
+curve(901,i=>[335+420*i/900,249-191*G(c*i/900)]);txt(335,33,'透射幅度　1');txt(335,270,'0');txt(335,302,'0 → '+c+' GHz');dot(335+4.2*k,249-191*G(t),B,6)
+view('首个谷底 当前频率 幅度比',[a?fmt(f)+' GHz':'无',fmt(t)+' GHz',pct(G(t))],a&&f<=c?'第一处谐振在观察范围内。':'当前范围内没有四分之一波长谐振。',k,a?'f = 299.8 ÷ (4 × '+a+' × √'+b+') GHz。':'没有开路支路，模型只保留直通路径。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

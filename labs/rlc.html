@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>电阻、电容与电感 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 43　/　模拟电路</small><h1>电阻、电容与电感</h1><p>电流和电压为什么不总是同时到达峰值？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>白线从左到右走过两个周期。先比较过零顺序，再看电流数值。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="电阻、电容与电感交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>电流和电压为什么不总是同时到达峰值？</h2>
+<h3><span>01</span>先认识信号</h3><p>给一个理想元件加峰值 1 V 的正弦电压。电阻的电流取决于此刻的电压，电容电流取决于电压变化有多快，电感两端的电压则决定电流变化有多快。</p>
+<h3><span>02</span>读图与计算</h3><p>倍率 1 对应 100 Ω、10 nF 或 1 mH。电容电流峰值为 2πfC 倍电压峰值，电感为电压峰值除以 2πfL。上两行各按自身峰值缩放，下行显示从零开始的阶跃响应。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>阶跃实验另串 100 Ω，电容看充电电压，电感看电流，横跨五个时间常数。电容电压与电感电流都不能在有限激励下突变。电阻支路立即达到稳态。</p>
+<details><summary>想一想　电压正好过零时，电容电流也为零吗？</summary><p>正弦过零时斜率最大，理想电容电流幅度反而最大。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>采集卡输入端的交流耦合</h2>
+<p>输入耦合电容和后级电阻决定低频响应。先看相同电压下电容电流怎样随频率增加，再去耦合实验看低频波形为什么倾斜。</p><p class="calc">在万兆光口采集卡上找两只 27 nH 串联电感及跨线电容 C47。理想电感的阻抗随频率升高，电容则相反。实板的元件量级与本页练习不同。</p><a href="circuits/lab-optic.png" target="_blank" rel="noopener"><img loading="lazy" src="circuits/lab-optic.png" alt="双通道 2.5 GSPS 万兆光口采集卡 · 第 2 页 · ADA4927、L7、L8、C47、C48、C49" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/optical-acquisition.html">查看对应工程 →</a><a href="couple.html">关联实验 · AC 与 DC 耦合 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["元件", ["电阻", "电容", "电感"]], ["频率", 1.0, 20.0, 1.0, "kHz"], ["参数倍率", 1.0, 10.0, 1.0, "倍"]], [["电容超前", 1.0, 5.0, 2.0, 25.0], ["电感滞后", 2.0, 5.0, 2.0, 25.0], ["电阻同相", 0.0, 5.0, 2.0, 25.0]], 100, ([a,b,c,d],k)=>{
+let w=tau*b*1000,z=[100*c,1/(w*c*1e-8),w*c*.001][a],p=[0,90,-90][a],t=k/100,h=[0,c,10*c][a]
+graphs(t,[['电压',u=>sin(2*tau*u),A,'V'],['电流',u=>1000/z*sin(2*tau*u+p*pi/180),B,'mA'],[a===1?'充电电压':'阶跃电流',u=>a?(1-exp(-5*u))*(a===1?1:10):1000/(100+z),C,a===1?'V':'mA']],'上两行 0 → 2 周期　下行独立时间轴 0 → 5τ（电阻直接稳态）')
+view('阻抗幅值 电流相位 时间常数',[fmt(z)+' Ω',p+'°',h?h+' μs':'无储能'],['阻值 '+100*c+' Ω','电容 '+10*c+' nF','电感 '+c+' mH'][a]+'。正角表示电流超前。',k,'峰值电流 = 1000 ÷ '+fmt(z)+' ≈ '+fmt(1000/z)+' mA。阶跃另串 100 Ω。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

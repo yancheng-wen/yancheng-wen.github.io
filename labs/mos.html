@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>MOSFET 开关电路 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 44　/　模拟电路</small><h1>MOSFET 开关电路</h1><p>提高开关频率，为什么管子更容易发热？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>将白线移到 25 或 75，观察开关过渡时的瞬时功率。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="MOSFET 开关电路交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>提高开关频率，为什么管子更容易发热？</h2>
+<h3><span>01</span>先认识信号</h3><p>把 N 沟道 MOS 管当成受栅源电压控制的低侧开关。关断时电压高、电流小，充分导通时压降低、电流大。切换过程中电压和电流可能同时很大。</p>
+<h3><span>02</span>读图与计算</h3><p>设母线 12 V，占空比 50%。用矩形负载电流、线性漏源电压边沿近似硬开关。导通损耗约为 I²R 乘占空比，开关损耗约为半个母线电压乘电流、两边沿总时间和频率。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>提高频率只会让每秒过渡次数增多。这里忽略栅极充放电、反向恢复、死区与温升，图中栅控是逻辑命令，无法据此选择实际驱动电压。</p>
+<details><summary>想一想　只选导通电阻最低的器件就一定最好吗？</summary><p>还要比较栅电荷、驱动能力、开关时间、温度及耐压余量。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>示波器底板的降压电源</h2>
+<p>在 Buck 实验中观察电感电流。电流不能突然消失，开关关断后需要续流路径。这里把其中一次换流简化成固定负载，便于比较两类损耗。</p><p class="calc">图中 U3 是集成功率开关的 TPS54620。沿开关节点找到 L2，观察电流从开关级去往输出的路径。示例的开关电阻与边沿时间为练习假设。</p><a href="circuits/lab-rails.png" target="_blank" rel="noopener"><img loading="lazy" src="circuits/lab-rails.png" alt="四通道 250 MSPS 示波器采集卡 · 第 1 页 · U3、L2、R23、R27、R31" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/oscilloscope.html">查看对应工程 →</a><a href="buck.html">关联实验 · DC-DC 降压转换器 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["导通电流", 1.0, 10.0, 1.0, "A"], ["导通电阻", 5.0, 80.0, 5.0, "mΩ"], ["频率", 50.0, 500.0, 50.0, "kHz"], ["单边时间", 10.0, 150.0, 10.0, "ns"]], [["快速边沿", 4.0, 20.0, 100.0, 20.0, 25.0], ["慢速边沿", 4.0, 20.0, 100.0, 120.0, 25.0], ["高频", 4.0, 20.0, 500.0, 120.0, 75.0]], 100, ([a,b,c,d],k)=>{
+let t=k/100,e=d*c/1e6,g=u=>+(u>=.25&&u<.75),i=u=>a*+(u>=.25&&u<=.75+e),v=u=>12-(12-a*b/1000)*max(0,min(1,(u-.25)/e,(.75+e-u)/e)),on=a*a*b/2000,sw=12*a*e
+graphs(t,[['栅控',g,A],['漏源电压',v,B,'V'],['电流',i,C,'A'],['瞬时功率',u=>v(u)*i(u),R,'W',12*a]],'一个周期 '+fmt(1000/c)+' μs　·　25% 开通，75% 关断')
+view('导通损耗 开关损耗 合计估算',[on,sw,on+sw].map(x=>fmt(x,3)+' W'),'橙色电压下降时电流已经建立。观察红色功率尖峰。',k,'导通约 '+a+'² × '+b+' mΩ × 0.5，开关约 12 × '+a+' × '+d+' ns × '+c+' kHz。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

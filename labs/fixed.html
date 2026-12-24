@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>定点数与补码运算 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 41　/　数字逻辑</small><h1>定点数与补码运算</h1><p>两个正数相加，结果怎么会变成负数？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先看两路输入的整数码，再单步走过加法、缩位和还原。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="定点数与补码运算交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>两个正数相加，结果怎么会变成负数？</h2>
+<h3><span>01</span>先认识信号</h3><p>本例固定 6 位有符号补码，最左位的权重为 −32，后面依次是 16、8、4、2、1。小数点由双方约定位置，硬件存的是整数码。</p>
+<h3><span>02</span>读图与计算</h3><p>把输入乘以 2 的小数位次方，向下取整，超出输入范围先限幅。两路相加用 7 位临时结果。回绕只留低 6 位，饱和把越界结果夹在 −32 到 31 之间。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>用两个小数位时，6 和 4 对应 24 和 16。和为 40，低六位 101000 解作 −24，再除 4 就是 −6。增加小数位能缩小量化步长，同时减少整数可用范围。</p>
+<details><summary>想一想　负数向下取整和向零截断相同吗？</summary><p>不同。−1.75 保留一位二进制小数时，向下为 −2，向零为 −1.5。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>相位解算中的有符号数据</h2>
+<p>CORDIC 需要正确识别坐标所在象限。负数扩位要复制符号位；若高位错误补零，原来位于左侧的向量可能跑到右侧。这里的六位是缩小的练习格式。</p><p class="calc">例如相位解算的横纵分量是 3 和 −4。−4 的六位补码是 111100，扩成八位应是 11111100。误补两个零就成了 +60，向量从第四象限跑到了第一象限。</p><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/phase-measurement.html">查看对应工程 →</a><a href="cordic.html">关联实验 · CORDIC 相位解算 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["输入 A", -8.0, 7.0, 0.25, ""], ["输入 B", -8.0, 7.0, 0.25, ""], ["小数位", 0.0, 3.0, 1.0, "位"], ["溢出", ["回绕", "饱和"]]], [["正溢出", 6.0, 4.0, 2.0, 0.0, 3.0], ["限幅", 6.0, 4.0, 2.0, 1.0, 3.0], ["负数截位", -1.75, 0.0, 1.0, 0.0, 1.0]], 3, ([a,b,c,d],k)=>{
+let m=2**c,clip=x=>max(-32,min(31,x)),x=clip(floor(a*m)),y=clip(floor(b*m)),z=x+y,r=d?clip(z):(z+96)%64-32
+;[x,y,z,r].forEach((v,i)=>{txt(15,50+i*65,['输入 A','输入 B','宽位和','六位输出'][i]);bits(v,i===2?7:6).split('').reverse().forEach((s,j)=>block(535-70*j,22+i*65,58,42,s,k===i,i===3?B:A));txt(630,50+i*65,'码 '+v)})
+txt(110,302,'输入先量化，再做加法。亮色为当前步骤。')
+view('量化步长 宽位和 输出值',[1/m,z/m,r/m],z===clip(z)?'加法未溢出。':'和超出六位范围，试着切换处理方式。',k,x+' + '+y+' = '+z+'，缩位后 '+r+' ÷ '+m+' = '+r/m+'。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

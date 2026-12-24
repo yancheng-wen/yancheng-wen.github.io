@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>电源去耦电容 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 48　/　电源设计</small><h1>电源去耦电容</h1><p>为什么电容在高频下反而越来越像电感？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>横轴每向右一格频率乘十。寻找阻抗最低点，再增加串联电感。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="电源去耦电容交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>为什么电容在高频下反而越来越像电感？</h2>
+<h3><span>01</span>先认识信号</h3><p>理想电容频率越高阻抗越低。实际电容还串着等效电阻 ESR 和等效电感 ESL，焊盘、过孔和回流路径也会引入电感。</p>
+<h3><span>02</span>读图与计算</h3><p>电容电抗为 1/(2πfC)，电感电抗为 2πfL。方向相反，两者相等时相互抵消，串联模型只剩 ESR。曲线最低点称作自谐振点。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>从短回路切到长回路，最低点左移。增大容量也会降低谐振频率。此图假设各参数恒定，未考虑直流偏压导致的容量下降或多个电容之间的反谐振。</p>
+<details><summary>想一想　ESR 越小，谐振频率一定越高吗？</summary><p>在这个串联模型中，ESR 主要改变谷底高度，谐振位置由 L 和 C 决定。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>核心板的 FPGA 去耦</h2>
+<p>检查供电引脚到电容再回地的整个环路。器件摆得近但地过孔很远，仍会增加电感。继续到 PDN 页，把电流变化换算成电压扰动。</p><p class="calc">从 U16 输出找并联到地的电容。原理图能查到标称容量，却不能给出安装回路的实际电感。切换“短回路”和“长回路”，只改变 ESL。</p><a href="circuits/lab-core.png" target="_blank" rel="noopener"><img loading="lazy" src="circuits/lab-core.png" alt="Kintex-7 核心板 · 第 17 页 · U15、U16、Q1、Q2" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/ac7k325.html">查看对应工程 →</a><a href="power.html">关联实验 · FPGA 上电时序 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["容量", 10.0, 1000.0, 10.0, "nF"], ["ESR", 5.0, 100.0, 5.0, "mΩ"], ["ESL", 0.2, 5.0, 0.2, "nH"]], [["短回路", 100.0, 20.0, 0.6, 60.0], ["长回路", 100.0, 20.0, 4.0, 60.0], ["更大容量", 1000.0, 20.0, 0.6, 60.0]], 100, ([a,b,c,d],k)=>{
+let L=c*1e-9,H=a*1e-9,f=1e4*10**(k/20),fr=1/(tau*sqrt(L*H)),z=x=>Math.hypot(b/1000,tau*x*L-1/(tau*x*H)),y=v=>147-39*log10(v)
+for(let i=-3;i<=3;i++){line(98,y(10**i),748,y(10**i));txt(85,y(10**i)+5,10**i+'Ω',C,'end')}
+for(let i=0;i<6;i++)txt(98+130*i,300,['10k','100k','1M','10M','100M','1G Hz'][i],C,'middle')
+curve(701,i=>[98+650*i/700,y(z(1e4*10**(i/140)))])
+line(98+6.5*k,20,98+6.5*k,275,B);dot(98+6.5*k,y(z(f)),B)
+view('扫描频率 阻抗 自谐振',[mhz(f/1e6),fmt(z(f),3)+' Ω',mhz(fr/1e6)],f<fr?'当前容抗占主导。':'已越过谷底，感抗占主导。',k,'谐振频率 = 1 / (2π√LC)，谷底为 '+b+' mΩ。横纵轴均为对数刻度。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

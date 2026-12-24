@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>脉冲跨时钟域传输 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 38　/　数字逻辑</small><h1>脉冲跨时钟域传输</h1><p>一个短脉冲怎样穿过慢时钟域？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先看第 4 格能否采到请求，再看第 8 格是否出现事件。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="脉冲跨时钟域传输交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>一个短脉冲怎样穿过慢时钟域？</h2>
+<h3><span>01</span>先认识信号</h3><p>接收端每四格采一次。一个仅持续一格的请求若恰在两次采样之间出现又消失，后面的同步器无法恢复它。展宽把高电平保留更久，但过近的事件会合并。</p>
+<h3><span>02</span>读图与计算</h3><p>翻转同步每来一次事件就反转一位，目的端比较同步值和上一次的值。请求应答则保持请求直到收到返回确认，发送端在忙时不能随意再发。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>本例只发一次。接收端两级同步，源端每格一拍，确认通过源端两级返回。最后一行表示接收侧首次检测到变化，保持一个接收周期。演示忽略亚稳态与边界裕量。</p>
+<details><summary>想一想　展宽恰好到一个接收周期就一定可靠了吗？</summary><p>理想图里可能成功。实板还要留建立和保持余量，频率也可能变化。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>多通道触发控制</h2>
+<p>慢速控制与快速采集之间传启动事件时，检查启动信号会保持多久、能否连续发送。若还要传延迟参数，需要让参数在接收确认前保持稳定。</p><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/sync-trigger.html">查看对应工程 →</a><a href="cdc.html">关联实验 · 亚稳态与跨时钟域 CDC →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["起点", 1.0, 7.0, 1.0, "格"], ["宽度", 1.0, 4.0, 1.0, "格"], ["方案", ["直接同步", "展宽至四格", "翻转同步", "请求应答"]]], [["漏采", 1.0, 1.0, 0.0, 5.0], ["展宽", 1.0, 1.0, 1.0, 8.0], ["翻转", 1.0, 1.0, 2.0, 8.0], ["握手", 1.0, 1.0, 3.0, 12.0]], 15, ([a,b,c,d],k)=>{
+let t=4*Math.ceil(a/4),ok=c||t<a+b,n=16,g=f=>seq(n,i=>+f(i)),r=g(i=>i>=a&&i<(c===3?t+2+4:c===2?n:a+(c?4:b))),q=g(i=>i>=4&&r[i-i%4-4]),ack=g(i=>c===3&&i>=2&&q[i-2])
+lanes(k,[['源脉冲',g(i=>i>=a&&i<a+b)],['请求位',r],['同步结果',q],['返回确认',ack],['接收事件',g(i=>ok&&i>=t+4&&i<t+8)]],n)
+view('首次采样 接收事件 当前请求',[t+' 格',ok?t+4+' 格':'丢失',r[k]],'目的端在第 0、4、8、12 格采样。'+(c===3?'确认返回后释放请求。':'本模式没有返回确认。'),k,'第 '+t+' 格请求位为 '+r[t]+'，再经过四格进入第二级。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

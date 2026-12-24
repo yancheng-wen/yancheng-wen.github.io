@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>差分对等长设计 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 51　/　PCB 设计</small><h1>差分对等长设计</h1><p>长度相差几毫米，会吃掉多少时间裕量？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先固定长度差，提高数据速率，比较延迟的皮秒数和它占一位的比例。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="差分对等长设计交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>长度相差几毫米，会吃掉多少时间裕量？</h2>
+<h3><span>01</span>先认识信号</h3><p>一对线上的互补信号应尽量同时到达。传播速度近似为真空光速除以有效介电常数的平方根。这里用 0.2998 mm/ps 表示真空光速。</p>
+<h3><span>02</span>读图与计算</h3><p>上两条是互补的交替码，第三条是两者之差。每个码元持续 1 UI，交替码的完整周期为 2 UI，所以延迟 1 UI 对应基波相移 180°。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>换一组条件</h3><p>出现平台时，两线短暂处于相同状态。若延迟接近整位，接收端甚至可能比较来自不同位的信号。示意只含传播延迟，未加入实际损耗、连接器与过孔。</p>
+<details><summary>想一想　两条线在软件中等长，传播时间一定一致吗？</summary><p>不同板层、过孔和局部介质会改变传播速度，等长只是第一步。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>高速 ADC 的差分时钟</h2>
+<p>检查 PCB 时既要比较一对线内的正负端，也要比较时钟与数据组。先在这里算出对内偏斜，再到差分实验观察共模干扰和偏斜如何同时影响接收。</p><p class="calc">先在图中找 ADC1_CLKOUT_P 和 N。实板检查需要两条线的布线长度与所经过的层，原理图只能帮我们定位网络。</p><a href="circuits/lab-adcnet.png" target="_blank" rel="noopener"><img loading="lazy" src="circuits/lab-adcnet.png" alt="四通道 250 MSPS 示波器采集卡 · 示波器底板原理图第 8 页 · U48 · ADS4249_DATA.v" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><button id="applyCase">载入对照参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/oscilloscope.html">查看对应工程 →</a><a href="diff.html">关联实验 · 差分信号传输 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script>
+<script>
+lab([["长度差", 0.0, 30.0, 1.0, "mm"], ["有效介电常数", 2.0, 4.5, 0.1, ""], ["数据速率", 1.0, 12.0, 0.5, "Gb/s"]], [["短偏差", 2.0, 3.6, 5.0, 50.0], ["长偏差", 18.0, 3.6, 5.0, 50.0], ["高速", 10.0, 3.6, 10.0, 50.0]], 100, ([a,b,c,d],k)=>{
+let delay=a*sqrt(b)/.2998,ui=1000/c,r=delay/ui,f=x=>Math.tanh(9*sin(pi*x)),p=u=>f(4*u),n=u=>-f(4*u-r)
+graphs(k/100,[['P',p,A],['N',n,B],['P − N',u=>p(u)-n(u),C,'',2]],'0 → 4 UI　归一化电平　·　N 线额外延迟')
+view('偏斜 占一位比例 基波相移',[fmt(delay)+' ps',pct(r),fmt(r*180)+'°'],'当前位置 '+fmt(k*.04)+' UI。差值接近零时，判决余量变小。',k,'每位 '+fmt(ui)+' ps，长度差 '+a+' mm ÷ 传播速度 '+fmt(.2998/sqrt(b),4)+' mm/ps。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>
