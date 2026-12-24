@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>互相关与延迟测量 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 88　/　数字信号处理与相位测量</small><h1>互相关与延迟测量</h1><p>信号埋在噪声里，怎样估计它比参考晚了几拍？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>白线从 −12 扫到 +12。上两行越像，下方相关值通常越高。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="互相关与延迟测量交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>信号埋在噪声里，怎样估计它比参考晚了几拍？</h2>
+<h3><span>01</span>从问题出发</h3><p>互相关衡量两个序列在不同错位下的相似程度。约定正延迟表示测量信号到得更晚。固定参考 x[i]，将测量序列 y[i+ℓ] 与它逐点相乘求和，寻找最大值。</p>
+<h3><span>02</span>读图与计算</h3><p>为避免错位越大、可比较的点越少，本例额外生成两侧数据，每次始终比较 48 个样点。下方除以参考能量方便读数，结果可以超过 1。延迟时间等于峰值位置除以采样率。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>切换周期正弦，间隔一个周期会再次对齐。同高峰按从左到右取第一个，并标明多解。真实测量可缩小搜索区间，或用具有唯一特征的脉冲序列，不能仅凭一个峰断言绝对延迟。</p>
+<details><summary>想一想　得到 4 点延迟后，把采样率从 50 改为 100 MSPS，时间还一样吗？</summary><p>固定点数时从 80 ns 变为 40 ns。若物理延迟不变，采样率加倍后应观察到约两倍点数。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>同步触发后的通道核验</h2>
+<p>把同一测试波形送到两路，分别记录参考与待测数据。计算延迟后还要扣除线缆、模拟前端和处理链的固定差异。这里的噪声和延迟由页面生成。</p><a href="../assets/sync-trigger/timing.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/sync-trigger/timing.svg" alt="对照触发输出的相对延迟" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">对照触发输出的相对延迟 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/sync-trigger.html">查看对应工程 →</a><a href="sync.html">关联实验 · 多通道同步采集 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="dsp.js"></script>
+<script>
+lab([["真实延迟", -8.0, 8.0, 1.0, "点"], ["噪声标准差", 0.0, 1.0, 0.05, ""], ["参考波形", ["短脉冲串", "周期正弦"]], ["采样率", 10.0, 100.0, 10.0, "MSPS"]], [["晚四点", 4.0, 0.1, 0.0, 50.0, 16.0], ["提前三点", -3.0, 0.2, 0.0, 50.0, 9.0], ["周期歧义", 6.0, 0.0, 1.0, 50.0, 18.0]], 24, ([a,b,c,d],k)=>{
+let lag=k-12,g=gaussian(80,521),f=i=>c?sin(tau*i/8):exp(-((i-17)**2)/13)-.78*exp(-((i-24)**2)/8)+.5*exp(-((i-30)**2)/7),x=seq(48,f),y=l=>seq(48,i=>f(i+l-a)+b*g[i+l+12])
+let z=seq(25,j=>sumOf(y(j-12).map((v,i)=>v*x[i]))/(48*energy(x))),peak=max(...z),best=z.findIndex(v=>v>=peak-1e-8)-12,ties=z.filter(v=>v>=peak-1e-8).length
+strip('参考',x,52,32,A,24);strip('平移测量',y(lag),140,32,B,24);strip('相关值',z,237,43,C,k,norm(z),true)
+txt(118,308,'−12 点');txt(433,308,'0',C,'middle');txt(745,308,'+12 点',C,'end')
+view('当前错位 首个峰值 延迟估计',[lag+' 点',best+' 点',ns(1000*best/d)],ties>1?'找到 '+ties+' 个同高峰，存在周期歧义。':'峰值是本次测量的估计，设置的真实值为 '+a+' 点。',k,'峰位置 '+best+' ÷ '+d+' MSPS = '+ns(best*1000/d)+'。白线在上两行标出同一对比点。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

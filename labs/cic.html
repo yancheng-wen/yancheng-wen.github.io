@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>CIC 积分梳状滤波器 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 93　/　数字信号处理与相位测量</small><h1>CIC 积分梳状滤波器</h1><p>只用加减法，怎样一边滤波一边降低采样率？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>白线扫过 128 个输入点。对比积分器末级、抽取后的稀疏点和梳状器输出。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="CIC 积分梳状滤波器交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>只用加减法，怎样一边滤波一边降低采样率？</h2>
+<h3><span>01</span>从问题出发</h3><p>输入为 64 MSPS 的余弦。高速积分器把当前输入加到历史总和上，抽取器每 R 点保留一个累加值。低速梳状器用本次结果减去上一次结果。一级、差分延迟为 1 时，这相当于相邻两次取样之间的窗口求和。</p>
+<h3><span>02</span>读图与计算</h3><p>这里串联 N 级积分器和 N 级梳状器，差分延迟固定为一个输出周期。直流增益为 R 的 N 次方，输出已除回这个倍数。三行独立显示，抽取行与梳状输出只有每组最后一拍才更新。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>选直流观察启动过渡，再选首个零点。输入正好在输出采样率处时，稳态输出趋近零。通带下垂来自积分梳状滤波器本身。计算采用浮点数，实物还要处理位宽增长、截位及回绕。</p>
+<details><summary>想一想　为什么不能只在积分器后接一个抽取器？</summary><p>积分器保留全部历史。需要低速差分抵消窗口之前的累加量，才能得到有限窗口响应。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>从分组平均到多级抽取</h2>
+<p>采集卡里分组求平均的思路可以用一级 CIC 对照。把级数改成 1 和 3 比较同一频率的幅度变化。多级结构在这里作为扩展，不代表原工程实例化了该 IP。</p><a href="../assets/adc-decimation-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/adc-decimation-lab/zh-bus.svg" alt="对照工程的分组平均与降速" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">对照工程的分组平均与降速 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/adc-decimation-lab.html">查看对应工程 →</a><a href="decimate.html">关联实验 · ADC 数据抽取与平均 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="dsp.js"></script>
+<script>
+lab([["抽取比", ["2 倍", "4 倍", "8 倍", "16 倍"]], ["级数", 1.0, 4.0, 1.0, "级"], ["输入频率", 0.0, 24.0, 1.0, "MHz"]], [["四倍抽取", 1.0, 2.0, 2.0, 63.0], ["通带下垂", 2.0, 3.0, 3.0, 63.0], ["首个零点", 2.0, 3.0, 8.0, 63.0], ["直流", 2.0, 3.0, 0.0, 63.0]], 127, ([a,b,c,d],k)=>{
+let r=2<<a,g=r**b,acc=Array(b).fill(0),mem=Array(b).fill(0),raw=[],picked=[],out=[]
+let x=seq(128,i=>cos(tau*c*i/64))
+x.forEach((v,i)=>{for(let j=0;j<b;j++)v=acc[j]+=v;raw.push(v);if((i+1)%r===0){picked.push(v);for(let j=0;j<b;j++){let u=v;v-=mem[j];mem[j]=u}out.push(v/g)}})
+let m=max(norm(raw),1e-6),j=floor((k+1)/r)-1,f=c?abs(sin(pi*c*r/64)/(r*sin(pi*c/64)))**b:1
+strip('输入',x,44,30,A,k);strip('末级积分',raw,119,30,B,k,m)
+;[picked,out].forEach((v,i)=>{let y=194+73*i;txt(8,y,i?'归一输出':'抽取值',i?A:C);line(118,y,750,y);v.forEach((u,l)=>{let X=118+632*((l+1)*r-1)/127;dot(X,y-30*u/(i?1:m),l===j?'white':i?A:C,l===j?5:3)})})
+line(118+632*k/127,10,118+632*k/127,298,'#ffffff60')
+view('输出速率 直流增益 稳态幅度',[64/r+' MSPS',g,pct(f)],j<0?'还未凑满第一组。':'最近一个归一输出为 '+decimal(out[j],4)+'。首段包含启动过渡。',k,'R = '+r+'，N = '+b+'。满精度直流增益 '+g+' 倍，对应 '+Math.log2(g)+' 位增长。首个零点 '+64/r+' MHz。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

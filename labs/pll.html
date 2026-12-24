@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>锁相环 PLL · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 96　/　数字信号处理与相位测量</small><h1>锁相环 PLL</h1><p>有频差的本地时钟怎样一步步跟上参考？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>单步看鉴相误差怎样变成新的频率修正量，再观察误差能否保持在阈值内。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="锁相环 PLL交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>有频差的本地时钟怎样一步步跟上参考？</h2>
+<h3><span>01</span>从问题出发</h3><p>把参考时钟固定为 1 MHz，每个参考周期比较一次参考相位和本地振荡器相位。相位差是两只时钟当前错开多少，频率差决定这个错开量下一拍会增加还是减少。</p>
+<h3><span>02</span>读图与计算</h3><p>数字 PI 环路用比例项立即回应当前相差，用积分项记住历史偏差。这里以圈为单位，先把相差折回半圈内，再累加积分项。修正后的频差每运行 1 μs 就会改变下一次相差。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>关闭积分项，观察频率接近一致后相位误差为何仍存在。尝试减小比例并增大积分，看响应如何振荡。连续八次满足相差小于 2° 且频差小于 1 kHz 才标为锁定。这是教学判据，未模拟芯片鉴相器、电荷泵、分频链和相噪。</p>
+<details><summary>想一想　只有比例控制，为什么仍需要一点相差？</summary><p>若本地自由运行频率有偏差，要维持非零修正量就需要非零误差。积分项能在误差归零后继续提供修正。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>LMK04828 时钟树调试</h2>
+<p>原工程先配置时钟芯片，再检查输出、复位和同步。锁定指示需要和输出频率及实际波形一起核对。本页增益是离散模型参数，不能直接填入芯片寄存器。</p><a href="../assets/lmk04828-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/lmk04828-lab/zh-bus.svg" alt="对照时钟器件配置流程" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">对照时钟器件配置流程 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/lmk04828-lab.html">查看对应工程 →</a><a href="clock.html">关联实验 · FPGA 时钟管理 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="dsp.js"></script>
+<script>
+lab([["起始频差", -100.0, 100.0, 5.0, "kHz"], ["比例系数", 0.05, 0.95, 0.05, ""], ["积分系数", 0.0, 0.3, 0.01, ""], ["起始相差", -150.0, 150.0, 15.0, "°"]], [["正常锁定", 50.0, 0.35, 0.04, 90.0, 24.0], ["只有比例", 50.0, 0.35, 0.0, 90.0, 48.0], ["振荡", 50.0, 0.1, 0.25, 90.0, 40.0], ["慢速", 20.0, 0.1, 0.01, 0.0, 24.0]], 96, ([a,b,c,d],k)=>{
+let err=d/360,integ=0,count=0,v=seq(97,i=>{let angle=wrapDeg(err*360),e=angle/360;integ+=c*e;let ctrl=b*e+integ,delta=a+1000*ctrl;count=abs(angle)<2&&abs(delta)<1?count+1:0;err=e-delta/1000;return [angle,ctrl*1000,delta,count]})
+stages(['鉴相','PI 滤波','振荡器','反馈'],3,v[k][3]<8)
+strip('相差 °',v.map(x=>x[0]),117,33,A,k);strip('修正 kHz',v.map(x=>x[1]),193,33,B,k);strip('频差 kHz',v.map(x=>x[2]),268,33,C,k)
+view('观察时刻 本地频率 判定',[k+' μs',decimal(1000+v[k][2],2)+' kHz',v[k][3]>=8?'锁定':'观察中'],'连续满足阈值 '+v[k][3]+' 次。各行独立缩放。每步执行一次完整反馈。',k,'相差 '+deg(v[k][0])+'，起始频差 '+a+' kHz 加修正 '+decimal(v[k][1])+' kHz，剩余 '+decimal(v[k][2])+' kHz。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

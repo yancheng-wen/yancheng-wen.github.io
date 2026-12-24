@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>插值与重采样 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 94　/　数字信号处理与相位测量</small><h1>插值与重采样</h1><p>在两个采样点之间补零，为什么还需要滤波？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>上排青点为原始样本，细线是已知的模拟参考。下排新增点随方法变化。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="插值与重采样交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>在两个采样点之间补零，为什么还需要滤波？</h2>
+<h3><span>01</span>从问题出发</h3><p>输入为 32 MSPS 的余弦。升采样 L 倍时，原来的每两个点之间增加 L−1 个位置。插零只完成了时间轴排布，还会在频域引入镜像。原来没采到的信息不会凭空恢复。</p>
+<h3><span>02</span>读图与计算</h3><p>线性插值用相邻两点按距离加权。窗化 sinc 用附近多点加权，对插零序列实施低通重建。本例在原始坐标上取左右各约八个点，使用余弦窗和直流归一化。参考信号可向左右延拓，忽略记录边缘效应。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>把频率升到 14 MHz，观察线性插值对峰值的影响。下方误差由所有显示点与已知参考作比较。若要变成非整数倍速率，可先插值再经过抗混叠滤波和整数抽取。</p>
+<details><summary>想一想　把 32 MSPS 插到 128 MSPS，原来 20 MHz 的信号能恢复吗？</summary><p>一般不能。原始采样时它就可能已和 12 MHz 混叠。插值无法单独区分两者。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>示波器显示与原始记录</h2>
+<p>用一条曲线连接采样点能改善阅读体验，却不会提高 ADC 本身的模拟带宽。测量尖峰或边沿时应保留原始点，确认插值模型是否适合被测信号。</p><a href="../assets/oscilloscope-architecture.svg?v=6" target="_blank" rel="noopener"><img loading="lazy" src="../assets/oscilloscope-architecture.svg?v=6" alt="对照采样与记录数据路径" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">对照采样与记录数据路径 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/oscilloscope.html">查看对应工程 →</a><a href="sampling.html">关联实验 · ADC 采样 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="dsp.js"></script>
+<script>
+lab([["输入频率", 1.0, 14.0, 1.0, "MHz"], ["插值倍数", ["2 倍", "4 倍", "8 倍"]], ["方法", ["仅插零", "线性插值", "窗化 sinc"]]], [["先插零", 6.0, 1.0, 0.0, 33.0], ["连直线", 6.0, 1.0, 1.0, 33.0], ["低通重建", 6.0, 1.0, 2.0, 33.0], ["接近上限", 14.0, 2.0, 2.0, 33.0]], 64, ([a,b,c,d],k)=>{
+let r=2<<b,f=t=>cos(tau*a*t/32),g=t=>{let i=floor(t),p=t-i;if(!p)return f(i);if(!c)return 0;if(c===1)return (1-p)*f(i)+p*f(i+1);let s=0,h=0;for(let j=i-7;j<=i+8;j++){let z=t-j,w=sinc(z)*(.5+.5*cos(pi*z/8));s+=w*f(j);h+=w}return s/h}
+let n=r*8,t=round(k*n/64),z=seq(n+1,i=>g(i/r)),err=z.map((v,i)=>v-f(i/r))
+;[82,222].forEach((y,j)=>{txt(12,y,j?'重建':'原始');line(110,y,750,y);curve(501,i=>[110+i*1.28,y-57*f(8*i/500)],'#798fac',1);let v=j?z:seq(9,f);v.forEach((u,i)=>dot(110+i*640/(v.length-1),y-57*u,j&&i%r?B:A,4))})
+line(110+640*t/n,12,110+640*t/n,284,'white');txt(110,307,'0 → 250 ns　青：原始点　黄：新增点　灰：真实参考')
+view('输出速率 当前输出 均方根误差',[32*r+' MSPS',decimal(z[t],4),decimal(sqrt(energy(err)),4)],'白线对准离当前进度最近的输出点。',k,'时刻 '+ns(t*1000/(32*r))+'，实际参考 '+decimal(f(t/r),4)+'，重建偏差 '+decimal(err[t],4)+'。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

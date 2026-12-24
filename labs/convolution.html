@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>离散卷积 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 87　/　数字信号处理与相位测量</small><h1>离散卷积</h1><p>滤波器怎样从几个相邻样点算出一个新值？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先用单位冲激与非对称核逐步播放，比较输入、反转后的核、逐项乘积和已写出的结果。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="离散卷积交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>滤波器怎样从几个相邻样点算出一个新值？</h2>
+<h3><span>01</span>从问题出发</h3><p>一个线性时不变系统对单位冲激的响应记作 h。任意离散输入都可以拆成许多有不同幅度和位置的冲激。把各自的响应平移、缩放并相加，就是卷积。</p>
+<h3><span>02</span>读图与计算</h3><p>本例固定八个输入、四个系数，较短的核尾部补零。第 n 点把 h[n−i] 与 x[i] 对齐。随着 i 增加，系数下标反向减小。灰点表示核未覆盖，输入范围之外按零处理。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>切换到差分核，连续相同的样点会相消，只有变化处留下输出。注意阶跃片段尾部也有下降沿。完整卷积保留零填充后的尾部，所以结果有 8 + 4 − 1 个位置。</p>
+<details><summary>想一想　冲激放在第 1 点，输出从哪里开始？</summary><p>第 0 点为零，从第 1 点起依次出现原始系数。反转的是计算时的对齐顺序。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>采集链路中的窗口平均</h2>
+<p>三点均值相当于三个 1/3 相乘后相加。硬件可以先加再统一除以 3，避免每项先截位。对照抽取工程，分清每拍都产生的滤波结果和下游实际留下的结果。</p><a href="../assets/adc-decimation-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/adc-decimation-lab/zh-bus.svg" alt="对照采样端的窗口累加过程" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">对照采样端的窗口累加过程 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/adc-decimation-lab.html">查看对应工程 →</a><a href="decimate.html">关联实验 · ADC 数据抽取与平均 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="dsp.js"></script>
+<script>
+lab([["输入序列", ["阶跃片段", "单位冲激", "交替序列"]], ["滤波核", ["三点均值", "一阶差分", "非对称加权"]]], [["滑动均值", 0.0, 0.0, 3.0], ["冲激响应", 1.0, 2.0, 1.0], ["边沿检测", 0.0, 1.0, 6.0]], 10, ([a,b,c,d],k)=>{
+let x=[[0,0,3,3,3,3,0,0],[0,1,0,0,0,0,0,0],[1,-1,1,-1,1,-1,1,-1]][a],h=[[1/3,1/3,1/3,0],[1,-1,0,0],[.5,.25,.125,.125]][b]
+let p=n=>x.map((v,i)=>v*(h[n-i]??0)),y=seq(11,i=>sumOf(p(i))),val=x=>+decimal(x,2)
+txt(18,25,'核 h = [ '+h.map(val).join('，')+' ]　　当前 n = '+k,B)
+bus('x[i]',80,x);bus('h[n−i]',137,x.map((_,i)=>h[k-i]===undefined?'·':val(h[k-i])),C);bus('乘积',194,p(k).map(val),B)
+bus('y[n]',260,y.map((v,i)=>i<=k?val(v):'·'));rect(105+k*60,228,60,46,'#ffffff22');txt(104,307,'显示保留两位小数，计算使用完整精度')
+view('输出位置 非零乘积 当前结果',[k,p(k).filter(Boolean).length,decimal(y[k],3)],'把第三行所有乘积相加，写到最下面的亮格。',k,'y['+k+'] = '+p(k).map(val).join(' + ')+' ≈ '+decimal(y[k],3)+'。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

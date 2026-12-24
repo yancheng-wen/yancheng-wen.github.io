@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>白噪声与信噪比 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 95　/　数字信号处理与相位测量</small><h1>白噪声与信噪比</h1><p>信噪比下降 20 dB，噪声电压增大多少倍？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>上图看 128 点的时域波形，下图看同一段数据的单边频谱。白点沿时域移动。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="白噪声与信噪比交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>信噪比下降 20 dB，噪声电压增大多少倍？</h2>
+<h3><span>01</span>从问题出发</h3><p>白噪声在关注的频段内具有近似平坦的功率谱密度。一帧数据的各频点仍会随机起伏。这里生成固定种子的高斯样本，去掉样本均值并调整总功率，使不同预设可以直接比较。</p>
+<h3><span>02</span>读图与计算</h3><p>信号为整周期 8 MHz 正弦，采样率 128 MSPS。功率比用 10log₁₀，等阻抗下有效值之比用 20log₁₀。固定信号幅度，目标信噪比每降 20 dB，噪声有效值乘十。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>切换随机序列，比较峰附近和其他频点。图中频谱以 1 V 峰值为 0 dB，显示每个频点的幅度。信噪比由已知的干净信号和注入噪声求得，不能直接拿最高峰和某一个底噪点相减。</p>
+<details><summary>想一想　噪声有效值翻倍，信噪比下降多少？</summary><p>约 6.02 dB，因为噪声功率变成原来的四倍。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>从实验波形到板级频谱</h2>
+<p>参照 FFT 笔记里的频率分辨率与加窗。实测时通常没有一份单独的噪声记录，需要标出基波频带，再按测量定义处理谐波、直流和其他频点。</p><a href="../assets/fft-window-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/fft-window-lab/zh-bus.svg" alt="对照频域分析的数据来源" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">对照频域分析的数据来源 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/fft-window-lab.html">查看对应工程 →</a><a href="metrics.html">关联实验 · ADC 性能指标 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="dsp.js"></script>
+<script>
+lab([["目标信噪比", -10.0, 60.0, 5.0, "dB"], ["信号峰值", 0.1, 2.0, 0.1, "V"], ["随机序列", ["样本 A", "样本 B", "样本 C"]]], [["轻微扰动", 30.0, 1.0, 0.0, 32.0], ["明显扰动", 10.0, 1.0, 0.0, 32.0], ["淹没信号", -5.0, 1.0, 0.0, 32.0]], 127, ([a,b,c,d],k)=>{
+let x=seq(128,i=>b*sin(tau*i/16)),g=gaussian(128,1+c*311),m=sumOf(g)/128,h=g.map(u=>u-m),v=b/sqrt(2)*10**(-a/20),e=h.map(u=>u*v/sqrt(energy(h))),z=x.map((u,i)=>u+e[i]),p=spectrum(z),scale=max(norm(z),b)
+curve(128,i=>[118+632*i/127,76-57*x[i]/scale],B,1);strip('含噪 V',z,76,57,A,k,scale)
+for(let t of [0,-40,-80]){line(113,177-t*1.2,754,177-t*1.2);txt(10,182-t*1.2,t+' dB')}
+p.forEach((u,j)=>{let X=118+632*j/64;line(X,285,X,177-1.2*max(-90,20*log10(max(1e-9,u))),j===8?B:C,4)})
+txt(115,310,'0 → 64 MHz　黄色为 8 MHz 基波位置　每格 1 MHz')
+view('信号RMS 噪声RMS 实际信噪比',[decimal(sqrt(energy(x)),4)+' V',decimal(v,5)+' V',decimal(10*log10(energy(x)/energy(e)),1)+' dB'],'第 '+k+' 点的噪声为 '+decimal(e[k],5)+' V，波形纵轴自动缩放。',k,'噪声有效值 = '+decimal(b/sqrt(2),4)+' ÷ 10^('+a+'/20) V。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

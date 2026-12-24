@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>傅里叶级数合成 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 86　/　数字信号处理与相位测量</small><h1>傅里叶级数合成</h1><p>只用正弦波，能拼出方波的直角吗？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>按播放逐项加入奇次谐波。白线是目标，青线是叠加结果，黄色条是刚加入的分量。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="傅里叶级数合成交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>只用正弦波，能拼出方波的直角吗？</h2>
+<h3><span>01</span>从问题出发</h3><p>周期信号可以拆成频率为基频整数倍的正弦、余弦和直流分量。这里选择以原点为奇对称中心的方波和三角波，峰值归一化到 1。它们还有半波对称性，所以只需要奇数次正弦项。</p>
+<h3><span>02</span>读图与计算</h3><p>设谐波序号为 n。方波系数为 4/(πn)，三角波的大小为 8/(π²n²)，符号逐项交替。下方柱形朝下表示系数为负，相当于这一项反相。基频改变时图仍显示两个周期，因此形状不变，横轴时长会变化。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>固定相同项数，比较两种波形。三角波的高次分量衰减较快。方波跳变处能看到吉布斯现象，增加项数使振荡区域收窄，边沿附近的过冲并不会随之完全消失。到达设定项数后保持结果。</p>
+<details><summary>想一想　第 8 个非零分量是 8 倍基频吗？</summary><p>这里从 1、3、5 依次取奇数，因此第 8 项是 15 倍基频。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>从合成回到 FFT</h2>
+<p>先选 1 kHz 方波，叠加三项，预测 1、3、5 kHz 三个峰。再看 FFT 工程中的窗口截取过程。真实采集时，若基频没有对齐频点，一个谐波的能量也可能落在多个频点上。</p><a href="../assets/fft-window-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/fft-window-lab/zh-bus.svg" alt="观察各谐波在频谱中的位置" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">观察各谐波在频谱中的位置 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/fft-window-lab.html">查看对应工程 →</a><a href="fft.html">关联实验 · FFT 与窗函数 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="dsp.js"></script>
+<script>
+lab([["目标波形", ["方波", "三角波"]], ["最多项数", 1.0, 24.0, 1.0, "项"], ["基频", 1.0, 10.0, 1.0, "kHz"]], [["从基波开始", 0.0, 16.0, 1.0, 0.0], ["方波边沿", 0.0, 24.0, 1.0, 23.0], ["三角波", 1.0, 16.0, 2.0, 8.0]], 23, ([a,b,c,d],k)=>{
+let m=min(k+1,b),coef=j=>a?8*(-1)**j/(pi*(2*j+1))**2:4/(pi*(2*j+1)),f=x=>a?2*Math.asin(sin(x))/pi:Math.sign(sin(x))
+let yy=seq(961,i=>{let v=0;for(let j=0;j<m;j++)v+=coef(j)*sin(2*tau*i/960*(2*j+1));return v})
+txt(22,24,'两个周期 '+decimal(2/c,3)+' ms　·　白：目标　青：合成')
+line(26,112,765,112);curve(961,i=>[26+i*.77,112-59*f(2*tau*i/960)],'#ffffff90');curve(961,i=>[26+i*.77,112-59*yy[i]])
+line(30,255,756,255);txt(25,205,'带符号的系数　·　从左至右为奇次谐波',C)
+for(let j=0;j<m;j++){let x=44+j*30;line(x,255,x,255-35*coef(j),j===m-1?B:A,11);if(j%2===0||j===m-1)txt(x,295,2*j+1,C,'middle')}
+view('已加入 最高频率 合成峰值',[m+' 项',(2*m-1)*c+' kHz',decimal(norm(yy),3)],a?'比较相邻两项的方向以及柱高。':'注意跳变边缘两侧的过冲。',k,'第 '+m+' 项对应 n = '+(2*m-1)+'，系数 '+decimal(coef(m-1),5)+'，最高频率为 '+(2*m-1)+' × '+c+' kHz。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

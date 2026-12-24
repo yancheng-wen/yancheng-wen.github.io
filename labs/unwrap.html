@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>相位解缠绕 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 90　/　数字信号处理与相位测量</small><h1>相位解缠绕</h1><p>从 150° 跳到 −180°，信号真的倒转了 330° 吗？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>白线定位一帧。上排是测得的主值，中排是相邻帧修正后的变化，下排累加得到连续角度。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="相位解缠绕交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>从 150° 跳到 −180°，信号真的倒转了 330° 吗？</h2>
+<h3><span>01</span>从问题出发</h3><p>角度每转一圈就会重复。求角函数只返回一个区间内的代表值。于是 180° 和 −180° 指向同一方向。直接相减会把跨界误判成一次大幅倒转。</p>
+<h3><span>02</span>读图与计算</h3><p>令当前主值减上一主值得到原始差。若差小于 −180° 则加 360°，若大于等于 180° 则减 360°。把修正差累加到上一展开值。第 0 帧约定为参考零点。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>试试每帧增加 210°，从离散观察看它与每帧减少 150° 完全相同。相邻真实相移必须严格小于半圈才有唯一的最近解，恰好半圈也有歧义。噪声会进一步压缩裕量。</p>
+<details><summary>想一想　若第一个样点已经多转了五圈，能靠展开找回吗？</summary><p>不能。展开恢复的是相对变化。绝对圈数需要额外参考或先验信息。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>从 CORDIC 主值恢复连续相位</h2>
+<p>相位解算工程区分单圈相位和连续相位。调试时同时抓取当前原码、上一拍原码、圈计数与有效信号，判断跨界发生在哪个有效样点。这里用角度显示，实际 RTL 还要核对定点比例。</p><a href="../assets/phase-measurement-architecture.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/phase-measurement-architecture.svg" alt="查看工程中的相位展开和输出" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看工程中的相位展开和输出 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/phase-measurement.html">查看对应工程 →</a><a href="iq.html">关联实验 · IQ 正交解调 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="dsp.js"></script>
+<script>
+lab([["每帧相移", -240.0, 240.0, 5.0, "°"], ["载波幅度", 0.1, 2.0, 0.1, "V"], ["运动", ["单向", "往返"]]], [["跨越边界", 30.0, 1.0, 0.0, 6.0], ["反向运动", 35.0, 1.0, 1.0, 32.0], ["漏圈", 210.0, 1.0, 0.0, 9.0]], 48, ([a,b,c,d],k)=>{
+linkPhase(a,b,c,k)
+let s=phaseSeries(a,b,c),v=s[k],r=v.w-s[max(0,k-1)].w
+strip('主值 °',s.map(x=>x.w),54,37,B,k,180,true);strip('修正差 °',s.map(x=>x.diff),148,34,C,k,180,true)
+let m=max(180,norm(s.map(x=>x.angle)))
+curve(49,i=>[118+632*i/48,242-40*s[i].angle/m],R,4);strip('展开 °',s.map(x=>x.phase),242,40,A,k,m)
+txt(118,308,'0 → 48 帧　红：设定角度　青：展开结果　正确时两线重合')
+view('原始差 修正后 累计相位',[deg(r),deg(v.diff),deg(v.phase)],abs(a)>=180?'超过或达到半圈，单靠相邻两点不能确认真实方向。':'第 '+k+' 帧，累计跨界修正 '+round((v.phase-v.w)/360)+' 圈。',k,'上次展开 '+deg(s[max(0,k-1)].phase)+' + 本次修正 '+deg(v.diff)+' = '+deg(v.phase)+'。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

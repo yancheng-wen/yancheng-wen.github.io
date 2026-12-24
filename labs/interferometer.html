@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>相位差与激光干涉位移 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 91　/　数字信号处理与相位测量</small><h1>相位差与激光干涉位移</h1><p>镜面只移动半个波长，为什么光学相位就转了一圈？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>播放时观察右侧镜面、下方探测强度和位移读数。在第 12 帧试着切换波长。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="相位差与激光干涉位移交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>镜面只移动半个波长，为什么光学相位就转了一圈？</h2>
+<h3><span>01</span>从问题出发</h3><p>采用理想迈克耳孙双程模型。光在分束器处分成两路，一路去固定镜，另一路去移动镜，两路返回后叠加。镜面远离分束器 Δx，光往返各多走 Δx，传播距离共增加 2Δx。</p>
+<h3><span>02</span>读图与计算</h3><p>取介质内波长 λ，相位变化 Δφ=4πΔx/λ，角度制下 Δx=λ×Δφ/720°。两束等强时单个探测器的归一化光强为 (1+cosφ)/2，无法独自区分正负方向。这里沿用前两步的正交读数获得有方向的相位。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>用 632.8 nm 和 30° 步长，第 12 帧已走 316.4 nm，光强却回到起点。切换往返看方向反转。切到错向，比较设定位移与估计值。镜面移动按本次行程缩放，未包含环境折射率漂移与安装误差。</p>
+<details><summary>想一想　若已知的光程变化为 1 μm，能直接说镜面移动了 1 μm 吗？</summary><p>不能。在本页双程、折射率取 1 且沿光轴移动的条件下，镜面只移动 0.5 μm。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>激光干涉仪上位机怎样读相位曲线</h2>
+<p>项目上位机可对照同一炮的参考和测量信号。这里从相位差演示移动镜测距，实验光路、波长和标定均为教学设定，不将原项目记录直接解释为机械位移。</p><a href="../assets/software/laser-xdma/flow.svg?v=2" target="_blank" rel="noopener"><img loading="lazy" src="../assets/software/laser-xdma/flow.svg?v=2" alt="查看上位机的参考信号与测量信号处理流程" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看上位机的参考信号与测量信号处理流程 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/laser-xdma.html">查看对应工程 →</a><a href="unwrap.html">关联实验 · 相位解缠绕 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="dsp.js"></script>
+<script>
+lab([["每帧相移", -240.0, 240.0, 5.0, "°"], ["载波幅度", 0.1, 2.0, 0.1, "V"], ["运动", ["单向", "往返"]], ["介质内波长", ["632.8 nm", "1064 nm", "1550 nm"]]], [["一圈", 30.0, 1.0, 0.0, 0.0, 12.0], ["往返", 30.0, 1.0, 1.0, 1.0, 36.0], ["错向", 210.0, 1.0, 0.0, 0.0, 6.0]], 48, ([a,b,c,d],k)=>{
+linkPhase(a,b,c,k)
+let s=phaseSeries(a,b,c),v=s[k],w=[632.8,1064,1550][d],X=525+180*v.angle/max(1,norm(s.map(x=>x.angle))),dx=w*v.phase/720
+block(14,79,105,45,'光源',true,R);arrow(119,100,244,100,R)
+line(216,30,282,30,'white',5);arrow(244,96,244,32,A);arrow(254,32,254,146,A)
+line(222,127,276,73,C,5);arrow(260,96,X,96,B);line(X,65,X,129,'white',6);arrow(X,105,260,105,B)
+block(200,146,108,34,'探测器',true,C);txt(180,20,'固定镜');txt(X,48,'移动镜',B,'middle')
+txt(372,161,'设定位移 '+decimal(v.angle*w/720,1)+' nm',B)
+strip('光强',s.map(x=>(1+cos(x.w*pi/180))/2),271,62,A,k,1)
+txt(110,305,'帧 0 → 48　·　光强已归一化，镜面位置为示意')
+view('相位差 估计位移 偏差',[deg(v.phase),decimal(dx,1)+' nm',decimal(dx-v.angle*w/720,1)+' nm'],abs(a)>=180?'相位展开存在方向歧义。':'正值表示镜面远离分束器。幅度只影响 IQ 向量长度。',k,decimal(w,1)+' nm × '+deg(v.phase)+' ÷ 720° = '+decimal(dx,2)+' nm。')
+
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>IQ 正交解调 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 89　/　数字信号处理与相位测量</small><h1>IQ 正交解调</h1><p>怎样把一段载波变成一个有长度和方向的向量？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>一帧取一个完整载波周期的 16 点。先看左侧两次乘法，再看右侧 I、Q 向量如何旋转。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="IQ 正交解调交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>怎样把一段载波变成一个有长度和方向的向量？</h2>
+<h3><span>01</span>从问题出发</h3><p>把输入写成 A cos(ωt+φ)。分别乘 2cos(ωt) 和 −2sin(ωt)，这两路参考相差四分之一周期。乘积里各有一个不随载波振荡的分量和一个两倍频分量。负号决定这里的正相位方向。</p>
+<h3><span>02</span>读图与计算</h3><p>假设一帧内相位固定，参考频率完全匹配。取整周期均值后，倍频项正负抵消，得到 I=A cosφ、Q=A sinφ。向量长度是 √(I²+Q²)，角度由 atan2(Q,I) 给出。只算 Q/I 会丢掉象限。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>把幅度减半，向量变短，方向不变。第 6 帧附近角度跨过 ±180°，向量依然连续旋转。进入第二步看如何恢复转过的圈数。真实失谐或非整周期平均会留下残余高频。</p>
+<details><summary>想一想　I 为负、Q 为正时向量在哪个象限？</summary><p>第二象限。以 I=−0.5、Q≈0.866 为例，正确角度约为 120°，直接求比值的反正切会得到 −60°。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>四通道相位卡的向量入口</h2>
+<p>相位卡先按 A、B 幅度与 C、D 符号构造坐标，再交给 CORDIC。这里用正交混频构造坐标，两条路径可以在求角度这一步对照。页面合成载波不代表原板采用相同混频电路。</p><a href="../assets/phase-measurement-architecture.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/phase-measurement-architecture.svg" alt="对照工程中的向量和相位通路" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">对照工程中的向量和相位通路 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/phase-measurement.html">查看对应工程 →</a><a href="cordic.html">关联实验 · CORDIC 相位解算 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="dsp.js"></script>
+<script>
+lab([["每帧相移", -240.0, 240.0, 5.0, "°"], ["载波幅度", 0.1, 2.0, 0.1, "V"], ["运动", ["单向", "往返"]]], [["第一象限", 30.0, 1.0, 0.0, 2.0], ["负相位", -30.0, 1.0, 0.0, 2.0], ["往返", 30.0, 1.5, 1.0, 29.0]], 48, ([a,b,c,d],k)=>{
+linkPhase(a,b,c,k)
+let v=phaseSeries(a,b,c)[k],x=610+61*v.I,y=155-61*v.Q
+;[v.raw,v.mixI,v.mixQ].forEach((z,j)=>{let h=56+j*94,col=[C,A,B][j];txt(10,h,['输入','× 2cos','× −2sin'][j],col);line(86,h,425,h);curve(16,i=>[86+22*i,h-z[i]*39/(j?2*b:b)],col);z.forEach((m,i)=>dot(86+22*i,h-m*39/(j?2*b:b),col,2))})
+line(469,155,751,155);line(610,17,610,292);curve(121,i=>[610+61*b*cos(tau*i/120),155-61*b*sin(tau*i/120)],'#41677b',1)
+line(x,155,x,y,B);line(610,155,x,155,A,3);arrow(610,155,x,y,C);dot(x,y,'white')
+txt(752,174,'I',A);txt(622,24,'Q',B);txt(12,307,'左：帧内 16 点，各行独立量程　　右：第 '+k+' 帧的向量，半径上限 2 V')
+view('同相I 正交Q 主值相位',[decimal(v.I,3)+' V',decimal(v.Q,3)+' V',deg(v.w)],'帧内乘积取平均后得到向量。当前长度 '+decimal(Math.hypot(v.I,v.Q),2)+' V。',k,'I = '+decimal(sumOf(v.mixI),3)+' ÷ 16，Q = '+decimal(sumOf(v.mixQ),3)+' ÷ 16。角度按 [−180°, 180°) 表示。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>

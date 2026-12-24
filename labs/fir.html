@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>FIR 低通滤波器设计 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 92　/　数字信号处理与相位测量</small><h1>FIR 低通滤波器设计</h1><p>多加几级乘法器，能把通带和阻带分得更开吗？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先切换短核、长核，再比较矩形截断。白线随播放扫频，黄线固定在观察频率。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="FIR 低通滤波器设计交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<section class="guide" id="guide"><div>
+<small>入门讲解</small><h2>多加几级乘法器，能把通带和阻带分得更开吗？</h2>
+<h3><span>01</span>从问题出发</h3><p>固定采样率 100 MSPS。理想低通的冲激响应是一条无限长的 sinc 曲线，实际只能保留有限个系数。N 阶 FIR 有 N+1 个抽头，每个抽头对应一个样点和一个权重。</p>
+<h3><span>02</span>读图与计算</h3><p>令 r 为设计截止频率与采样率之比。以中央抽头为原点，在每个位置 m 计算 2r·sinc(2rm)，乘窗后再除以全部系数之和，使直流增益为 1。下图把各抽头的复数响应相加再取幅度，0 dB 表示原幅度通过。</p>
+<p class="calc" id="ex" aria-live="off"></p>
+<h3><span>03</span>动手验证</h3><p>看相同阶数的矩形与 Hann 窗。平滑收尾通常降低远处旁瓣，但会拓宽过渡区。增加阶数可以缩窄过渡带，也会增加对称线性相位滤波器的延迟。设计截止不一定对应 −3 dB。</p>
+<details><summary>想一想　48 阶对称低通，群延迟为什么不是 49 拍？</summary><p>49 个系数的中心在索引 24，线性相位通带群延迟为 24 个输入采样周期，另加实现流水线延迟。</p></details></div></section>
+<section class="guide" id="project"><div><small>工程实例　/　原理对照 · 教学参数</small><h2>降采样前先留出过渡带</h2>
+<p>对照接口笔记的窗口平均。若要从 100 MSPS 降到 50 MSPS，应检查 25 MHz 附近及更高频率的衰减。这里设计的加窗 FIR 是延伸练习，未替换工程原有的平均逻辑。</p><a href="../assets/adc-decimation-lab/zh-bus.svg" target="_blank" rel="noopener"><img loading="lazy" src="../assets/adc-decimation-lab/zh-bus.svg" alt="查看降速前的滤波位置" style="width:100%;display:block;border-radius:12px;margin:16px 0;background:white">查看降速前的滤波位置 ↗</a><p></p><button id="applyCase">恢复首组参数 ↑</button>
+<div class="links"><a href="#start">↑ 回到实验</a><a href="../projects/adc-decimation-lab.html">查看对应工程 →</a><a href="convolution.html">关联实验 · 离散卷积 →</a></div></div></section>
+</main><script src="lab.js"></script><script src="models.js"></script><script src="bench.js"></script><script src="dsp.js"></script>
+<script>
+lab([["阶数", 8.0, 64.0, 4.0, "阶"], ["设计截止", 5.0, 40.0, 1.0, "MHz"], ["窗函数", ["矩形", "Hann", "Hamming"]], ["观察频率", 0.0, 50.0, 1.0, "MHz"]], [["短核", 12.0, 15.0, 1.0, 25.0, 12.0], ["长核", 48.0, 15.0, 1.0, 25.0, 12.0], ["矩形截断", 48.0, 15.0, 0.0, 25.0, 12.0]], 50, ([a,b,c,d],k)=>{
+let raw=seq(a+1,i=>2*b/100*sinc(2*b/100*(i-a/2))*[1,.5-.5*cos(tau*i/a),.54-.46*cos(tau*i/a)][c]),z=sumOf(raw),h=raw.map(x=>x/z)
+let gain=f=>20*log10(max(1e-5,abs(sumOf(h.map((x,i)=>x*cos(tau*f*(i-a/2)/100))))))
+txt(16,23,'抽头系数　·　中心对称',A)
+line(28,88,757,88);h.forEach((x,i)=>{let X=28+729*i/a,y=88-55*x/norm(h);line(X,88,X,y,A,2);dot(X,y,A,2)})
+for(let v of [0,-40,-80]){line(98,144-v*1.25,749,144-v*1.25);txt(12,149-v*1.25,v+' dB')}
+curve(401,i=>[98+650*i/400,144-1.25*gain(i/8)],C)
+for(let [f,col] of [[b,A],[d,B],[k,'white']]){let x=98+13*f;line(x,126,x,274,col);dot(x,144-1.25*gain(f),col)}
+txt(98,305,'0 → 50 MHz　青：设计截止　黄：观察　白：扫频　下限 −100 dB')
+view('抽头数 群延迟 观察点增益',[a+1,a/2+' 拍',decimal(gain(d),1)+' dB'],'扫至 '+k+' MHz，幅度响应 '+decimal(gain(k),1)+' dB。',k,'中心抽头 '+decimal(h[a/2],4)+'。延迟 '+a/2+' ÷ 100 MHz = '+a*5+' ns。'+d+' MHz 幅度保留 '+pct(10**(gain(d)/20))+'。')
+})
+$('applyCase').onclick=()=>{document.querySelector('.preset').click();document.querySelector('.bench').scrollIntoView()}
+</script></body></html>
