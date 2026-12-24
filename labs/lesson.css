@@ -1,0 +1,14 @@
+.guide{margin:22px 0;background:white;border:1px solid #cddfe6;border-radius:17px;padding:clamp(16px,3vw,36px);text-align:left;overflow-wrap:anywhere;color:#173447}
+.guide>div{max-width:810px;margin:auto}
+.guide h2{font-size:clamp(21px,3vw,27px);line-height:1.45;margin:6px 0 14px}
+.guide h3{margin:27px 0 8px;font-size:19px;line-height:1.5;color:#173447;scroll-margin-top:20px}
+.guide h3 span{font:600 14px Consolas,monospace;color:#08736c;margin-right:12px}
+.guide p{font-size:16px;line-height:1.95;color:#324f60;margin:9px 0}
+.guide .calc{background:#eef6fa;border-left:3px solid #568caa;padding:10px 15px;color:#163f53;font-variant-numeric:tabular-nums}
+.guide details{margin:24px 0 14px;background:#edf9f5;border-radius:10px;padding:14px 17px;border:0}
+.guide summary{cursor:pointer;color:#085f58;font-weight:600;line-height:1.7}
+.guide a,.start a{color:#076a64;text-decoration:underline;text-underline-offset:4px}
+.start{margin:12px 0 16px;padding:11px 15px;border-radius:10px;color:#23465a;background:#e1f2ef;font-size:15px;line-height:1.8}
+.start a{white-space:nowrap;margin-right:12px;font-weight:bold}
+.guide .links{font-size:14px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+@media(max-width:600px){.guide p{font-size:15px}.guide h3{font-size:17px}}

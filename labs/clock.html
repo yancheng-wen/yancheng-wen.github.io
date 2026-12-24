@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>FPGA 时钟管理 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 16　/　FPGA 时序与数字逻辑</small><h1>FPGA 时钟管理</h1><p>把 100 MHz 参考时钟变成采集和处理逻辑所需的节拍</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选同频，再选移相。看黄色上升沿移动了多少，两次上升沿之间的距离有没有改变。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="FPGA 时钟管理交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　约束与 RTL</small><h2>从 T26 找到延时单元的参考时钟</h2><p><b>Kintex-7 核心板 × 四通道示波器</b></p><p>原理图上从 Y1 的输出沿网络追到 FPGA 的 T26。约束中端口叫 sys_100m，时钟对象却命名为 sys_10m。判断频率时看 create_clock 的周期 10.000 ns，不能只看名字。</p><a href="circuits/osc.png" target="_blank" rel="noopener"><img src="circuits/osc.png" alt="Kintex-7 核心板 × 四通道示波器 · 核心板原理图第 3 页 · Y1；003_xdc/top.xdc 第 14～16 行；ADS4249_DATA.v" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">1000 ÷ 10 = 100 MHz。Clock_Ctrl.v 还分别管理 10、50、100、200 MHz 域。ADS4249_DATA.v 中 IDELAYE2 的 REFCLK_FREQUENCY 参数设为 200.0 MHz。</p><p><b>回到实验</b>　用倍频示例对照 100 MHz 与 200 MHz 的上升沿。这里演示频率关系，未复刻 Clock Wizard 内部倍分频参数。延时校准参考频率也不能直接当作 ADC 采样率。</p><button type="button" id="applyCase" data-values="[10,5,0,25]">载入对照参数 ↑</button><p><small>查阅依据　核心板原理图第 3 页 · Y1；003_xdc/top.xdc 第 14～16 行；ADS4249_DATA.v</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>板上只有一颗振荡器，怎样得到几种时钟？</h2><h3><span>01</span>先把频率换成时间</h3><p>时钟是一串周期性脉冲。寄存器一般在上升沿保存数据。100 MHz 表示一秒重复一亿次，相邻上升沿相隔 10 ns。高电平持续 5 ns 只是半个周期。读图时先找两个同方向的边沿。</p><p>Kintex-7 核心板的 100 MHz 单端系统时钟从 T26 引入。FPGA 内部可以用时钟管理模块得到不同节拍，供不同逻辑使用。</p><h3><span>02</span>反馈为什么能倍频</h3><p>锁相环比较参考时钟与反馈时钟，调整内部振荡器，直到反馈分频后的节拍与参考一致。反馈路径每十次振荡才送回一个周期，内部就需要跑到参考的十倍。输出端还有独立的分频器。</p><p class="calc">输入分频固定为 1。内部频率 = 参考频率 × 反馈倍数。输出频率 = 内部频率 ÷ 输出分频数。</p><div id="ex"></div><h3><span>03</span>把时间和角度对应起来</h3><p>选择移相，90° 是四分之一周期，所以 100 MHz 时黄线比绿线晚 2.5 ns。把输出分频改为 5，保持 90°，同一个角度现在只对应 1.25 ns。示例把正角度定义为延后。</p><p>调整相位可以移动接收数据的采样点。若数据有效窗口窄，还要结合时钟抖动和板上偏斜判断能否稳定采样。</p><h3><span>04</span>工程中怎样使用</h3><p>用 Clocking Wizard 填入真实输入频率和期望输出，检查工具给出的振荡器范围、实际输出误差和相位步进。页面只做理想频率计算，未筛选器件速度等级。</p><p>锁定信号 LOCKED 表示时钟管理单元已经建立稳定关系。各时钟域仍需各自安全地退出复位。只需要偶尔更新一次计数器时，可以先考虑时钟使能。</p><details><summary>想一想　倍频与输出分频同时翻倍，为什么还要检查配置？</summary><p>输出频率虽可不变，内部振荡频率却翻倍了，可能超过允许范围。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="timing.html">延伸实验 · FPGA 时序分析 →</a><a target="_blank" rel="noopener" href="https://docs.amd.com/api/khub/documents/1kFbRqzm2fhwGy~cLQG2yA/content">技术资料 ↗</a></div></div></div></main><script src="lab.js"></script><script>
+const {sin,cos,abs,round,floor,log10,min,max,sqrt}=Math
+function trace(label,y,f,col,scale=36){
+txt(7,y+5,label,col);line(110,y,756,y);curve(801,i=>[110+i*.8,y-scale*f(i/800)],col)
+}
+function cursor(t,l=''){line(110+640*t,25,110+640*t,281,'white');txt(110,308,l,C)}
+function show(stats,msg,calc){
+report(stats,msg)
+$('ex').innerHTML='<p class="calc"><b>代入当前参数</b><br>'+calc+'</p>'
+}
+
+lab([["反馈倍频", 6, 12, 1, ""], ["输出分频", 4, 16, 1, ""], ["输出相移", 0, 180, 15, "°"]],
+[["同频", 10, 10, 0, 25], ["倍频", 10, 5, 0, 25], ["移相", 10, 10, 90, 25]],100,([a,b,c],k)=>{
+let f=100*a/b,T=1000/f,d=T*c/360,t=k*.4
+let clock=(p,o)=>x=>((40*x-o+p)%p)<p/2?1:0
+trace('参考 CLK',103,clock(10,0),A)
+trace('输出 CLK',220,clock(T,d),B)
+txt(110,20,'0 ns');txt(696,20,'40 ns');cursor(k/100,'每条线从低到高的跳变是上升沿')
+show([['内部振荡',100*a+' MHz'],['输出',fmt(f)+' MHz'],['周期',fmt(T)+' ns'],['延迟',fmt(d)+' ns']],fmt(t)+' ns 处输入为 '+clock(10,0)(k/100)+'，输出为 '+clock(T,d)(k/100)+'。波形假设时钟已经锁定。','100 × '+a+' ÷ '+b+' = '+fmt(f)+' MHz。输出周期 '+fmt(T)+' ns × '+c+' / 360 = '+fmt(d)+' ns。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

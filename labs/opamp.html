@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>运算放大器 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 30　/　模拟电路</small><h1>运算放大器</h1><p>连接反馈电阻，观察同相放大与输出削顶</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>把光标停在第 25 格，比较输入和反馈端。切换削顶，再看这两个电压还能不能相等。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="运算放大器交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　底板原理图</small><h2>找出一只没有放大电压的运放</h2><p><b>四通道同步采集与实时相位解算卡</b></p><p>沿第一路输入从左往右看。U70 的输出绕回反相端，同相端接输入分压网络。这是电压跟随器。它向前级呈现较高的输入阻抗，同时为后级提供驱动。U71 才接出 IN1+ 和 IN1− 两条信号。</p><a href="circuits/lab-phase.png" target="_blank" rel="noopener"><img src="circuits/lab-phase.png" alt="四通道同步采集与实时相位解算卡 · 第 11 页 · U70 OPA842、U71 THS4131" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">用同相增益公式想象反馈支路趋近短路，闭环增益趋近 1。跟随器近似复制的是同相端电压。前方还有输入网络，不能把连接器电压直接当成运放输入。</p><p><b>回到实验</b>　页面把反馈电阻调到最小、接地电阻调到最大，得到 1.1 倍，接近但未达到跟随器的 1 倍。不要用单端同相公式直接计算后级全差分电路。</p><button type="button" id="applyCase" data-values="[1,1,10,25]">载入对照参数 ↑</button><p><small>查阅依据　第 11 页 · U70 OPA842、U71 THS4131</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>为什么增益主要由外部两只电阻决定？</h2><h3><span>01</span>先认识两个输入端</h3><p>运放有同相端和反相端。同相端电压比反相端高一点，输出就会向更高的方向变化。开环增益通常很大，因此让输出通过一条反馈通路影响输入，可以让电路稳定在需要的位置。</p><p>本例把信号送入同相端。反馈电阻 Rf 从输出连向反相端，接地电阻 Rg 从反相端接地。这两只电阻组成一个分压器。</p><h3><span>02</span>负反馈怎样形成平衡</h3><p>输出升高会使反相端也升高，从而减小两个输入端的差值。在稳定的线性工作区，若忽略输入电流和失调，可以近似认为反相端电压等于输入电压。</p><p class="calc">反馈端电压 = 输出 × Rg / (Rf + Rg)。反过来，输出 = 输入 × (1 + Rf / Rg)。</p><div id="ex"></div><h3><span>03</span>跟着一个波峰算一遍</h3><p>Rf 为 4 kΩ，Rg 为 2 kΩ 时，反馈端得到输出的三分之一。输入为 1 V，输出需要达到 3 V。输入改为 2 V，理想输出应为 6 V。模型只允许正负 4 V，因此反馈端最多约为 1.33 V。</p><p>此时输入差值没有消失，波形顶部被削平。削顶会引入原来没有的谐波，后级 ADC 即使没有满量程，也可能采到已经失真的信号。</p><h3><span>04</span>把结果用于采集前端</h3><p>先估算最大输入幅度和直流偏置，再检查运放的输入共模范围、输出摆幅、负载、增益带宽和压摆率。页面用固定限幅演示，没有模拟频率响应。</p><p>如果使用单电源，负半周还需要合适的偏置。不要直接将这里的对称摆幅套在单电源器件上。</p><details><summary>想一想　两只电阻都增大十倍，理想增益改变吗？</summary><p>比例不变，理想增益不变。但真实电路的热噪声、偏置电流产生的误差和寄生电容影响都会发生变化。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="sampling.html">延伸实验 · ADC 采样 →</a><a target="_blank" rel="noopener" href="https://www.analog.com/en/resources/glossary/non-inverting-op-amp.html">技术资料 ↗</a></div></div></div></main><script src="lab.js"></script><script>
+const {sin,cos,abs,round,floor,log10,min,max,sqrt}=Math
+function trace(label,y,f,col,scale=36){
+txt(7,y+5,label,col);line(110,y,756,y);curve(801,i=>[110+i*.8,y-scale*f(i/800)],col)
+}
+function cursor(t,l=''){line(110+640*t,25,110+640*t,281,'white');txt(110,308,l,C)}
+function show(stats,msg,calc){
+report(stats,msg)
+$('ex').innerHTML='<p class="calc"><b>代入当前参数</b><br>'+calc+'</p>'
+}
+
+lab([["输入峰值", 0.1, 2, 0.1, "V"], ["反馈电阻", 1, 30, 1, "kΩ"], ["接地电阻", 1, 10, 1, "kΩ"]],
+[["线性放大", 1, 4, 2, 25], ["削顶", 2, 4, 2, 25], ["减小增益", 2, 2, 2, 25]],100,([a,b,c],k)=>{
+let g=1+b/c,u=t=>a*sin(2*pi*t),o=t=>min(4,max(-4,g*u(t))),t=k/100
+for(let i of [-4,4])line(110,148-i*28,750,148-i*28,R)
+trace('输入',148,u,A,28);trace('',148,o,B,28);txt(10,39,'+4 V',R);txt(10,264,'−4 V',R);cursor(t,'一个周期　·　绿色输入，黄色输出，红线为模型摆幅上限')
+show([['增益',fmt(g)+' 倍'],['输出',fmt(o(t))+' V'],['反馈端',fmt(o(t)/g)+' V']],a*g>4?'输出超出允许摆幅，波峰变平。':'所需峰值未超出摆幅限制。','1 + '+b+' / '+c+' = '+fmt(g)+'。理想峰值 '+fmt(a*g)+' V，模型实际峰值 '+fmt(min(4,a*g))+' V。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>数字通信时序 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 14　/　外设接口</small><h1>数字通信时序</h1><p>让三种总线发送同一个字节。单步比较位序、同步方式，以及每一拍由谁驱动信号。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>依次选择 SPI、I²C、UART 三个预设。先找到 D7 或 D0，随后沿采样点从左往右读，不要先数波形有几个边沿。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="数字通信时序交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　归档 XSim 仿真</small><h2>一帧被故意破坏后，接收端还会把它当作数据吗？</h2><p><b>UART 串口收发与奇偶校验接口工程</b></p><p>测试平台让发送信号与 corrupt 做异或，在指定的位周期翻转接收线。起始位编号为 0，数据占 1～8，第 9 位是校验，接下来是停止位。逐次破坏校验位或停止位，观察接收有效脉冲。</p><p class="calc">归档中四个正常帧通过，三个损坏帧未产生有效脉冲，再发 0x34 时恢复，最终收到五帧。0x34 的八位按低位先发为 00101100，三个 1，奇校验位应为 0。</p><p><b>回到实验</b>　载入十进制 52，检查八个数据位。本页演示 8N1，板上串口例程为 8O2，多一个奇校验位和一个停止位。上述结果来自收发模块仿真，不包含 USB 转串口桥。</p><button type="button" id="applyCase" data-values="[2,52,0,1]">载入对照参数 ↑</button><p><small>查阅依据　29-uart · sim/tb.v · corrupt、valid</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>同一个字节，为什么三张时序图长得不一样？</h2>
+<h3><span>01</span>把十进制 150 写到线上</h3>
+<p>一个字节有八位，习惯把权重最大的 D7 写在最左边，最小的 D0 写在右边。十进制 150 等于 128 + 16 + 4 + 2，对应二进制 10010110，也可写成十六进制 0x96。纸上书写顺序与线上发送顺序可以不同。</p>
+<p class="calc">高位先发时读到 1、0、0、1、0、1、1、0。<br>低位先发时读到 0、1、1、0、1、0、0、1。接收器按约定把每一位放回原来的位置，两个结果都是 150。</p>
+<p>一条线连续两位保持相同电平时没有跳变，所以不能只看翻转次数。图上方标明每一格的身份，白点是当前位的取样位置，空闲格不计入数据。</p>
+<h3><span>02</span>SPI 靠哪一条边沿采样</h3>
+<p>CS_N 是低有效片选。拉低后从器件开始参与这次传输。SCLK 是主机给出的时钟，MOSI 是主机发往从器件的数据。当前用模式 0，时钟空闲为低，第一个有效上升沿之前就要放好第一位。</p>
+<p>沿着八个上升沿读取 MOSI。相邻下降沿附近可以为下一位准备数据。若读错一位，先检查片选、时钟空闲极性、采样相位和位序。具体器件还可能要求地址、读写位和多个数据字节。</p>
+<h3><span>03</span>I²C 为什么多出第九拍</h3>
+<p>SCL 提供时钟，SDA 是双向数据线。图中省略起始和地址，直接从一个数据字节看起。前八拍由发送端提供数据。第九拍发送端释放 SDA，让接收端回答是否应答。</p>
+<p>选择 ACK 时，接收端把 SDA 拉低。选择 NACK 时，SDA 在这一拍保持高。图中最后一格在 SCL 为高时让 SDA 从低到高，表示 STOP。普通数据应在 SCL 高电平期间稳定，起止条件正是利用例外的跳变来标记边界。</p>
+<h3><span>04</span>UART 没有时钟线，如何知道每位多长</h3>
+<p>双方预先约定波特率。接收器从空闲高电平到起始低电平的下降沿开始计时，随后在每一位的中心附近采样。8N1 表示八个数据位、无校验、一个停止位，加上起始位共十个位时间。</p>
+<p class="calc">若采用 115200 波特、每个码元一位，一个位时间约 8.68 µs，发送一个 8N1 字节约 86.8 µs。连续无间隙传输时理论上每秒最多 11520 字节。</p>
+<h3><span>05</span>抓到波形后如何排查</h3>
+<p>先看物理电平和空闲状态，再量最小位宽，随后按协议选取采样位置。如果总线是经过 RS-232 收发器的串口，还要先确认探头在收发器哪一侧，线缆侧的电压极性和 FPGA 侧不同。</p>
+<details><summary>想一想　为什么不建议只发送 0x00 或 0xFF 检查位序？</summary><p>八位全相同，倒序以后仍然相同。选择 0x96 这样的非对称图案，更容易区分高低位顺序和偏移一位的错误。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="pull.html">延伸实验 · 上拉、下拉与开漏输出 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>SPI 示例用模式 0，高位先发。I²C 的 SDA 在 SCL 为高时保持数据稳定，起止条件例外。UART 8N1 表示 8 位数据、无校验和 1 个停止位。</p><p>图中横轴为位槽，播放速度经过放慢。逻辑值按芯片引脚侧表示。</p></article><article class="box"><h2>再做一次对照</h2><p>选择 0x96（十进制 150），对照 SPI 和 UART 的首位。切换 I²C，观察 ACK 和 NACK 的差别。最后一格画出了 STOP。</p><p>遇到总线拉不高，再到<a href='pull.html'>开漏实验</a>检查 RC 上升时间。</p><a href='https://www.nxp.com/docs/en/user-guide/UM10204.pdf'>I²C 规范 ↗</a></p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://www.analog.com/en/resources/analog-dialogue/articles/2018/08/13/15/31/introduction-to-spi-interface.html" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["协议",["SPI 模式 0","I²C 数据字节","UART 8N1"]],["字节值",0,255,1,""],["I²C 应答",["ACK","NACK"]]],
+[["SPI",0,150,0,4],["I²C",1,150,0,8],["UART",2,150,0,1]],9,([ mode,v,ack],k)=>{
+let bits=seq(8,i=>(v>>(mode===2?i:7-i))&1),names=seq(8,i=>'D'+(mode===2?i:7-i))
+let data=mode===2?[0,...bits,1]:mode===1?[...bits,ack,1]:[1,...bits,1]
+let labels=mode===2?['起始',...names,'停止']:mode===1?[...names,ack?'NACK':'ACK','空闲']:['空闲',...names,'空闲']
+txt(10,22,['片选低有效　·　上升沿采样','第 9 拍切换驱动方　·　随后 STOP','异步帧　·　1 个起始位和 1 个停止位'][mode],A)
+rect(105+66*k,36,66,248,'#ffffff16')
+bus('位序',78,labels,C)
+if(mode===0)wave('CS_N',137,[1,...Array(8).fill(0),1],C)
+if(mode!==2)wave(mode?'SCL':'SCLK',187,seq(40,i=>{let j=i>>2;if(!mode&&(j===0||j===9))return 0;if(mode&&j===9)return +(i%4>0);return +(i%4===1||i%4===2)}))
+if(mode===1)wave('SDA',250,[...data.slice(0,9).flatMap(b=>[b,b,b,b]),0,0,1,1],B)
+else wave(mode?'TX':'MOSI',250,data,B)
+for(let i=0;i<10;i++){if(labels[i]!=='空闲')dot(105+i*66+(mode===2?33:16.5),260-32*data[i],i===k?'white':A,i===k?6:3)}
+txt(105,307,'绿色点为采样位置，白点为当前位。',C)
+report([['字节','0x'+v.toString(16).padStart(2,'0').toUpperCase()],['传输顺序',bits.join('')],['当前位',labels[k]],['判读',labels[k]==='空闲'?'—':data[k]]],['SPI 模式 0 的时钟空闲为低。这里只画 MOSI，片选之外的电平是假设值。','这里只画已寻址后的数据和应答。发送端在第九拍释放 SDA，接收端拉低表示 ACK。','UART 从低位开始，接收端通过起始位同步，在每一位中心附近采样。'][mode])
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

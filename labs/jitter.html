@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>ADC 时钟抖动 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 19　/　ADC 与数据采集</small><h1>ADC 时钟抖动</h1><p>比较相同时间误差在波峰与过零处造成的电压误差</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先看第 0 格，再到第 25 格。比较同样的时间偏差在两个位置产生的毫伏误差。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="ADC 时钟抖动交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　时钟树与理论估算</small><h2>估算抖动影响，该填哪个频率？</h2><p><b>双通道 2.5 GS/s 万兆光口采集卡</b></p><p>这块板上，每个 ADC 每秒采 25 亿个点，转换结果经 6 条 6.25 Gb/s 串行通道送入 FPGA。收发器还有 156.25 MHz 参考时钟。要估算采样时刻偏移造成的电压误差，先看送进 ADC 的模拟波形变化有多快。</p><a href="circuits/lmk.png" target="_blank" rel="noopener"><img src="circuits/lmk.png" alt="双通道 2.5 GS/s 万兆光口采集卡 · 万兆光口采集卡原理图第 3 页 · LMK04828 · AD9625 接收链路" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">假设输入为 100 MHz 正弦，总有效值抖动为 1 ps。只考虑抖动时，−20 log₁₀(2π × 10⁸ × 10⁻¹²) ≈ 64 dB。输入频率加倍，过零处斜率加倍，信噪比上限约降 6 dB。</p><p><b>回到实验</b>　保持抖动不变，把输入从 100 MHz 调至 200 MHz。再恢复 100 MHz，把抖动改为 2 ps。比较两次结果。1 ps 是练习条件，芯片型号本身不能给出整条时钟链的抖动。</p><button type="button" id="applyCase" data-values="[100,1,1,0]">载入对照参数 ↑</button><p><small>查阅依据　万兆光口采集卡原理图第 3 页 · LMK04828 · AD9625 接收链路</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>采样时钟晚了一点，为什么会变成电压噪声？</h2><h3><span>01</span>采样点不只需要电压精度</h3><p>ADC 本应在某一时刻记录输入，实际开关动作会略早或略晚。如果输入一直不变，晚一点测量几乎无影响。如果电压正快速爬升，哪怕只有几皮秒也可能跨过多个量化台阶。一皮秒是万亿分之一秒。</p><h3><span>02</span>从曲线斜率估算误差</h3><p>绿色为输入正弦。它在过零时最陡，在峰顶最平缓。下方黄线计算晚采一次得到的电压减去原电压。输入下降时误差变为负数。</p><p class="calc">小偏差下，误差约为瞬时斜率乘时间偏差。正弦的最大斜率为 2π × 输入频率 × 峰值。</p><div id="ex"></div><h3><span>03</span>从单次偏移到随机抖动</h3><p>固定延迟使整个正弦平移，随机抖动却使各点偏移量不同。RMS 是把偏差平方取平均后开方，用一个数描述典型大小。对于小而随机的、不相关的时间误差，正弦信号受抖动限制的信噪比约为 −20 log₁₀(2πfσ)，频率用 Hz，σ 用秒。</p><p>固定 10 ps，输入从 10 MHz 变成 100 MHz，理论上限约从 64 dB 降到 44 dB。式中的频率是模拟输入频率。</p><h3><span>04</span>怎样排查采集卡</h3><p>切换低频与高频，比较毫伏读数，不要用归一化黄线的高度判断。测试时保持采样率、输入幅度和分析带宽一致。还要考虑信号源、时钟分配和 ADC 自身的孔径抖动。互不相关的随机时间误差可按平方和开方合成。</p><details><summary>想一想　为什么把峰值减半，抖动上限没变？</summary><p>信号与对应误差一起减半，比值不变。实际还有热噪声和量化噪声，降低输入幅度可能使实测结果变差。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="metrics.html">延伸实验 · ADC 性能指标 →</a><a target="_blank" rel="noopener" href="https://www.analog.com/media/en/training-seminars/tutorials/MT-007.pdf">技术资料 ↗</a></div></div></div></main><script src="lab.js"></script><script>
+const {sin,cos,abs,round,floor,log10,min,max,sqrt}=Math
+function trace(label,y,f,col,scale=36){
+txt(7,y+5,label,col);line(110,y,756,y);curve(801,i=>[110+i*.8,y-scale*f(i/800)],col)
+}
+function cursor(t,l=''){line(110+640*t,25,110+640*t,281,'white');txt(110,308,l,C)}
+function show(stats,msg,calc){
+report(stats,msg)
+$('ex').innerHTML='<p class="calc"><b>代入当前参数</b><br>'+calc+'</p>'
+}
+
+lab([["输入频率", 1, 200, 1, "MHz"], ["总抖动", 1, 50, 1, "ps"], ["正弦峰值", 0.1, 1, 0.1, "V"]],
+[["低频", 10, 10, 1, 0], ["高频", 100, 10, 1, 0], ["波峰", 100, 10, 1, 25]],100,([a,b,c],k)=>{
+let p=2*pi*a*b/1e6,v=t=>c*sin(2*pi*t),e=t=>v(t+p/2/pi)-v(t),t=k/100
+trace('输入',87,v,A,60);trace('电压误差',223,x=>e(x)/(p*c),B,47);cursor(t,'一个输入周期　·　误差按最大斜率估算值归一化')
+show([['输入',fmt(v(t),3)+' V'],['误差',fmt(e(t)*1000,3)+' mV'],['抖动上限 SNR',fmt(-20*log10(p))+' dB']], '黄线演示单次晚采 '+b+' ps 的误差。信噪比另按相同数值的随机 RMS 抖动估算。','过零斜率 × 时间偏差 ≈ 2π × '+a+' MHz × '+c+' V × '+b+' ps ≈ '+fmt(p*c*1000,3)+' mV。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

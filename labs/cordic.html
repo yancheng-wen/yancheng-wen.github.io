@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>CORDIC 相位解算 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 23　/　数字信号处理</small><h1>CORDIC 相位解算</h1><p>把向量逐次旋向横轴，从旋转记录读出相位</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选三四五，把进度拉回零。每次点单步，先看 Y 的正负再猜下一次往哪边转。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="CORDIC 相位解算交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　RTL 对照</small><h2>从四路采样拼出一个有方向的向量</h2><p><b>四通道同步采集与实时相位解算卡</b></p><p>这里先取 B 的绝对值作为横向大小，A 的绝对值作为纵向大小，再按 D 和 C 的符号位分别决定方向。代码中符号位为 1 时取对应的正幅值。若只保留绝对值，四个象限的向量可能得到相同结果。</p><p class="calc">举例设横向大小 3、纵向大小 4，C 和 D 的符号位均为 1。向量为 (3,4)，相位约 53.13°。只改变 C 的符号位会得到 (3,−4)，约 −53.13°。</p><p><b>回到实验</b>　载入正角后只将纵坐标改为 −4。实板还比较相邻相位是否跨越 ±π，再累计整圈。页面只演示右半平面的单次计算，不能用来验证完整的连续相位算法。</p><button type="button" id="applyCase" data-values="[3,4,10,10]">载入对照参数 ↑</button><p><small>查阅依据　freq_ctrl.srcs · math.v · cordic_x、cordic_y、PI、TWO_PI</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>如何用移位和加减法求角度？</h2><h3><span>01</span>为什么从向量开始</h3><p>正交解调得到两路分量，常把它们当成平面里的横坐标 X 和纵坐标 Y。向量相对正横轴的角度就是相位。软件可调用 atan2，FPGA 也可以用一系列方向可选的小旋转得到近似值。</p><h3><span>02</span>每一步怎么选方向</h3><p>纵坐标为正，说明向量在横轴上方，向下转。纵坐标为负就向上转。第 i 步的旋转角大小为 arctan(2⁻ⁱ)，从 45° 开始逐渐减小。角度可以事先存入小表。</p><p class="calc">令 s 为 Y 的符号。新 X = X + s × Y / 2ⁱ，新 Y = Y − s × X / 2ⁱ。两个算式都用更新前的坐标。</p><div id="ex"></div><h3><span>03</span>手算前两次</h3><p>从 (3,4) 出发，第一步得到 (7,1)，累计 45°。第二步得到 (7.5,−2.5)，累计约 71.565°。这次越过了横轴，下一步需要减去约 14.036°。</p><p>误差可能先大后小。随着角度步长缩小，向量会逐渐靠近横轴。若 Y 恰好为零，本模型保持当前结果。</p><h3><span>04</span>为何线段越来越长</h3><p>上面的运算省略了旋转矩阵的归一化，所以保留方向的同时改变长度。只求相位时通常不必补偿长度，求幅度时要处理增益并预留位宽。实际定点实现还要考虑右移舍入、象限预处理和输出有效延迟。</p><details><summary>想一想　把两个输入同时扩大一倍，输出角度会翻倍吗？</summary><p>不会。两者比例和方向不变。若硬件中出现大幅改变，要先排查溢出或符号扩展。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="dds.html">延伸实验 · DDS 正弦波生成 →</a><a target="_blank" rel="noopener" href="https://docs.amd.com/r/en-US/pg105-cordic">技术资料 ↗</a></div></div></div></main><script src="lab.js"></script><script>
+const {sin,cos,abs,round,floor,log10,min,max,sqrt}=Math
+function trace(label,y,f,col,scale=36){
+txt(7,y+5,label,col);line(110,y,756,y);curve(801,i=>[110+i*.8,y-scale*f(i/800)],col)
+}
+function cursor(t,l=''){line(110+640*t,25,110+640*t,281,'white');txt(110,308,l,C)}
+function show(stats,msg,calc){
+report(stats,msg)
+$('ex').innerHTML='<p class="calc"><b>代入当前参数</b><br>'+calc+'</p>'
+}
+
+lab([["横坐标", 1, 10, 1, ""], ["纵坐标", -10, 10, 1, ""], ["迭代次数", 1, 12, 1, ""]],
+[["三四五", 3, 4, 8, 8], ["少迭代", 3, 4, 2, 2], ["负角", 4, -3, 10, 10]],12,([a,b,c],k)=>{
+let x=a,y=b,z=0,h=min(c,k),u=145/Math.hypot(a,b)/1.65
+line(32,154,395,154);line(191,5,191,305)
+for(let i=0;i<=h;i++){line(191,154,191+u*x,154-u*y,i===h?A:B,i===h?4:1);if(i===h)break;let s=Math.sign(y),q=2**-i;[x,y]=[x+s*y*q,y-s*x*q];z+=s*Math.atan(q)*180/pi}
+let t=Math.atan2(b,a)*180/pi
+txt(427,58,'黄线为历史位置，绿线为当前向量',A);txt(427,116,'X = '+fmt(x,4)+'     Y = '+fmt(y,4));txt(427,174,'下一步 '+(h===c||!y?'结束':y>0?'顺时针':'逆时针'),B);txt(427,232,'参考角 '+fmt(t,4)+'°')
+show([['已迭代',h],['相位',fmt(z,4)+'°'],['参考减估计',fmt(t-z,4)+'°']],'进度从零开始，达到设定次数后保持。只演示右半平面。','初始向量 ('+a+', '+b+')。累加角 '+fmt(z,4)+'°，还剩 '+fmt(t-z,4)+'°。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

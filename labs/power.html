@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>FPGA 上电时序 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 15　/　电源设计</small><h1>FPGA 上电时序</h1><p>从底板送入 5 V 开始，沿 Kintex-7 核心板的两级使能链检查各电源。图中延迟和斜率均为教学假设。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选择“正常启动”，先找两条黄色的 PG 信号。看完下方核心板使能图，再选择“辅助异常”，寻找两种情况最先出现差别的位置。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="FPGA 上电时序交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　原理图与使能链</small><h2>从实际电源图追到第二级使能脚</h2><p><b>Kintex-7 核心板</b></p><p>先看图下方两只晶体管构成的检测电路。1.0 V 建立后，Q1 导通、Q2 截止，经上拉形成 1V0_PG，再沿同名网络回到 U16 的使能端。U16 从 5 V 输入产生 1.8 V。</p><a href="circuits/lab-core.png" target="_blank" rel="noopener"><img src="circuits/lab-core.png" alt="Kintex-7 核心板 · 第 17 页 · U15、U16、Q1、Q2" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">图中反馈目标按 0.6 × (1 + 10 kΩ / 5 kΩ) 得到 1.8 V。左下角那条控制链决定什么时候启动，反馈电阻决定启动后稳到哪里。</p><p><b>回到实验</b>　载入 1V0_PG 缺失的情况，对照哪几条输出仍为零。页面的等待时间是演示值。实板应同时测量输入、使能和输出，不能单凭输出为零判定 U16 损坏。</p><button type="button" id="applyCase" data-values="[1,1.5,0.2,1,60]">载入对照参数 ↑</button><p><small>查阅依据　第 17 页 · U15、U16、Q1、Q2</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>5 V 已经接上，为什么有些芯片还没有电？</h2>
+<h3><span>01</span>同一块板为什么需要这么多电压</h3>
+<p>FPGA 的逻辑运算、片内存储、辅助电路和外部引脚各有供电要求。以这块 Kintex-7 核心板为例，内核与块 RAM 共用 1.0 V，辅助电路使用 1.8 V。DDR3、收发器终端、外部时钟芯片和部分引脚还需要其他电源。</p>
+<p>底板送来的 5 V 进入多个稳压器，各路稳压器分别输出所需的电压。使能图里的箭头表示“谁允许谁启动”。不要沿着箭头把 1.0 V 误看成产生 1.8 V 的功率输入。</p>
+<h3><span>02</span>分清 EN、PG 和实际输出</h3>
+<p>EN 是使能输入，满足启动条件才允许稳压器工作。PG 是表示前一级电源状态的控制信号。电源获准启动后，还要给输出电容充电，电压逐渐升到目标附近，这段时间称为爬升时间。</p>
+<p>本页用相同高度表示每一路从零升到自己的额定值。U15 和 U19 的曲线高度相同，但一个终点为 1.0 V，另一个为 3.3 V。黄色线表示控制信号，只读高低，不用它计算电源电压。</p>
+<h3><span>03</span>沿核心板原理图追踪两级使能</h3>
+<p>在第 17 页找到 U15 和 1.0 V 输出。Q1、Q2 与周边元件检测电压并形成 1V0_PG，接到 U16 的使能端。U16 负责建立 1.8 V。再到第 18 页找 Q3、Q4，它们形成第二级 1V8_PG。</p>
+<p>第二级同时控制 U21、U17、U19、U22。四路分别服务于 GTX 终端、DDR3、时钟与配置器件，以及 HR Bank 的接口电源。共享一个启动条件，并不要求各路同时升到最终值。</p>
+<h3><span>04</span>用正常启动预设算一次时间</h3>
+<p>假设输入已就绪，从 0 ms 开始给内核上电。模型为两级 PG 都附加了 0.2 ms 等待。把白线依次放在 1.2、2.7、2.9 和 5.2 ms，对照底部读数。</p>
+<p class="calc">1.0 + 0.2 = 1.2 ms，第一级 PG 有效。<br>1.2 + 1.5 = 2.7 ms，辅助电压爬升结束。<br>2.7 + 0.2 = 2.9 ms，后级获准启动。<br>最慢分支另需 2.3 ms，因此 5.2 ms 时四路全部到达稳态。</p>
+<h3><span>05</span>为什么要分级，故障时先查哪里</h3>
+<p>按器件建议的次序建立内核、辅助和接口电源，有助于控制启动电流和上电期间的引脚状态。实际还需分别检查器件规定的斜率、电源间压差、配置条件和收发器供电要求。</p>
+<p>选择辅助异常。此处注入的是第二级 PG 没有建立，模拟曲线里 1.8 V 本身仍正常。若四个后级同时没有输出，先查看共同的使能条件。若只有一路异常，再关注该路的输入、使能、反馈与负载。示例时间不能作为实板验收门限。</p>
+<details><summary>想一想　四路电压已经稳定，能说明 FPGA 的业务逻辑开始运行了吗？</summary><p>还不能。供电只是前提，后面还要检查配置是否成功、参考时钟是否存在、锁定信号和各时钟域复位是否按设计释放。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="levels.html">延伸实验 · 电平标准 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>原理图第 17、18 页中，U15 向内核和块 RAM 供电，Q1/Q2 形成 1V0_PG 使能 U16。Q3/Q4 检测辅助电源，产生 1V8_PG，控制四路后级。箭头表示控制关系，各稳压器从 5 V 取电。</p><a href='enable.svg' target='_blank'><img src='enable.svg' alt='核心板上电使能关系'></a></p></article><article class="box"><h2>再做一次对照</h2><p>选择辅助异常。即使 1.8 V 已经稳定，只要第二级 PG 不建立，后级也不会启动。可在实板上以 5 V 为触发，分次测量电源和 PG。</p><p>模型把 PG 定义为爬升完成后再延迟一段时间，实际阈值与 RC、器件和负载有关。按建议顺序上电有助于减小启动电流并保持 I/O 高阻。</p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://docs.amd.com/api/khub/documents/BhulK6GRrzUpQYw0lzrnMA/content#page=7" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["内核爬升",0.5,3,0.1,"ms"],["辅助爬升",0.5,3,0.1,"ms"],["PG 附加延迟",0,1,0.1,"ms"],["故障注入",["正常","1V0_PG 未建立","1V8_PG 未建立"]]],
+[["正常启动",1,1.5,0.2,0,32],["慢启动",2.5,2.5,0.8,0,42],["辅助异常",1,1,0.3,2,60]],100,([ a,b,d,error],k)=>{
+let pg=error===1?Infinity:+(a+d).toFixed(6),io=error?Infinity:+(pg+b+d).toFixed(6),now=k/10,x=t=>144+t*61
+let rows=[['U15 · 1.0 V',0,a],['1V0_PG',pg,0],['U16 · 1.8 V',pg,b],['1V8_PG',io,0],['U21 · 1.2 V',io,.9],['U17 · 1.5 V',io,1.5],['U19 · 3.3 V',io,2.3],['U22 · VCCIO',io,1.8]]
+rows.forEach(([name,t,r],i)=>{let y=31+i*35,c=r?i<4?A:C:B;txt(10,y,name,c);curve(4,j=>[[144,y],[x(Math.min(10,t)),y],[x(Math.min(10,t+r)),y-(t>10?0:20)],[754,y-(t>10?0:20)]][j],c,2)})
+line(x(now),6,x(now),285,'white')
+for(let i=0;i<=10;i+=2)txt(x(i),305,i+' ms',C,'middle')
+report([['观察时刻',fmt(now,1)+' ms'],['1V0_PG',+(now>=pg)],['1V8_PG',+(now>=io)],['后级到稳态',rows.slice(4).filter(([,t,r])=>now>=+(t+r).toFixed(6)).length+' / 4']],(now<pg?'U16 尚未使能。':now<io?'U16 已使能，四路后级尚未启动。':'四路后级共享启动条件，但达到稳态的时刻不同。')+' 纵轴按各自额定值归一化，黄色是控制信号。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>
+

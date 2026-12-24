@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>ADC 性能指标 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 12　/　数据采集</small><h1>ADC 性能指标</h1><p>固定满幅基波，分别改变噪声和失真。观察为什么 SNR 很高时，有效位数仍可能很低。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先选“低失真”，记下 SNR 和 SINAD。换成“失真主导”，找出变高的黄色谱线。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="ADC 性能指标交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　ILA 记录与频谱练习</small><h2>抓到 65,536 个点，能直接算有效位数吗？</h2><p><b>四通道 200 MSPS 千兆以太网采集卡</b></p><p>在这段记录里，第二组 ADC 的 A 路码值从 −51 到 41，B 路从 −17 到 66。先算峰峰值，A 路跨 92 个码，B 路跨 83 个码。这个读数适合检查信号是否变化、两路摆幅是否相近。</p><p class="calc">同样的峰峰值可能来自正弦，也可能来自噪声尖峰。要评估有效位数，还需知道输入电平，分离基波，统计规定带宽内的噪声和失真。仅凭极值无法把这段记录换算为 ENOB。</p><p><b>回到实验</b>　换用假设的近满幅正弦，设置积分噪声 −80 dBc、二次谐波 −43 dBc、三次谐波 −60 dBc。先降低噪声，再降低二次谐波，比较哪一步改善更大。这组频谱参数与上面的实测码值分开使用。</p><button type="button" id="applyCase" data-values="[-80,-43,-60,16]">载入对照参数 ↑</button><p><small>查阅依据　200M · hw_ila_data_2.ila · 第二组 ADC 双通道统计</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>同一颗 ADC，为什么信噪比很高，有效位数却不高？</h2>
+<h3><span>01</span>先把频谱里的东西分成三类</h3>
+<p>假设将一台非常干净的正弦信号源接到采集卡。最希望看到的是输入频率本身，叫基波。若转换过程存在非线性，还可能在输入频率的两倍、三倍处看到谐波。剩下分散在许多频点上的小成分，在本例中归为噪声。</p>
+<p>图中 k 是频点序号，绿色第 8 点是基波，黄色第 16 和 24 点分别是二、三次谐波。蓝色代表噪声。滑动白线可以逐点查看。这个例子故意把成分分干净，方便先学会如何记账。</p>
+<h3><span>02</span>为什么一根噪声线比滑杆数值低很多</h3>
+<p>dBc 表示相对基波的分贝数。这里比较功率，功率比等于 10 的“分贝值除以 10”次方。因此 −30 dBc 等于基波功率的千分之一。多个频点合在一起要先把分贝变成功率后相加。</p>
+<p class="calc">本页去掉直流，64 个频点里除去基波和两根谐波，剩下 61 个。把 −80 dBc 的总噪声均分给它们，单点约为 −80 − 10 log₁₀(61) = −97.85 dBc。</p>
+<h3><span>03</span>先读 SNR，再读 SINAD</h3>
+<p>信噪比 SNR 比较基波与噪声，排除指定谐波。信噪失真比 SINAD 则把噪声和失真一并放在分母。选失真主导时，虽然积分噪声仍是 −80 dBc，二次谐波已升到 −43 dBc，远大于总噪声。</p>
+<p class="calc">令基波功率为 1。此时噪声为 10⁻⁸，二次谐波约 5.01 × 10⁻⁵，三次谐波为 10⁻⁶。三项相加后求负的 10 倍常用对数，得到约 42.91 dB 的 SINAD，对应约 6.84 个有效位。</p>
+<h3><span>04</span>其他三个读数各回答什么</h3>
+<p>有效位数 ENOB 把实际信噪失真比折算为理想转换器的等效位数。它描述特定测试条件下的动态表现。即使输出总线有 14 根数据位，失真也可能让有效位数明显低于 14。</p>
+<p>总谐波失真 THD 关注指定谐波加在一起有多强。无杂散动态范围 SFDR 关注最强的一根其他谱线离基波多远。前者在本页通常为负，后者显示正的间距。</p>
+<h3><span>05</span>用真实板卡测量前还要确认什么</h3>
+<p>记录采样率、输入频率、幅度和测量带宽。检查信号源自身的失真，确认前端没有削顶。谐波高于半采样率时可能折回，再加上窗函数会展宽谱线，不能简单照搬本例固定的三个频点。</p>
+<details><summary>想一想　只把噪声降低 10 dB，有效位数一定会大幅提高吗？</summary><p>若误差主要由谐波引起，降低噪声对总误差帮助很小。选择失真主导，比较降低噪声与降低二次谐波的结果。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="fft.html">延伸实验 · FFT 与窗函数 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>设基波功率为 1，各项 dBc 先转为线性功率 10^(dBc/10)。SNR 只计噪声，SINAD 同时计入谐波。满幅正弦的 ENOB = (SINAD − 1.76) / 6.02。</p><p>THD 汇总二、三次谐波。SFDR 取基波与最高其他谱线之差。</p></article><article class="box"><h2>再做一次对照</h2><p>选择失真主导，只降低二次谐波，比较 SNR 和 SINAD 的变化。白线可逐频点读取相对功率，横轴 k 为频点编号。</p><p>这是合成的离散功率预算。测 ADC 时需另行定义带宽、输入幅度、谐波折叠及加窗后的积分范围。</p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://www.analog.com/media/en/training-seminars/tutorials/MT-003.pdf" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["积分噪声",-110,-30,1,"dBc"],["二次谐波",-110,-20,1,"dBc"],["三次谐波",-110,-20,1,"dBc"]],
+[["低失真",-80,-95,-90,8],["失真主导",-80,-43,-60,16],["噪声主导",-48,-85,-80,34]],64,([ n,a,b],k)=>{
+let power=x=>10**(x/10),db=x=>10*Math.log10(x),h=power(a)+power(b),sn=-db(h+power(n)),floor=n-db(61),d=i=>i===8?0:i===16?a:i===24?b:floor,x=i=>68+10.5*i,y=v=>48-v*1.72
+txt(10,20,'相对基波功率 / dBc',C);txt(365,20,'基波',A);txt(475,20,'二、三次谐波',B);txt(662,20,'均匀噪声',C)
+for(let i=0;i<=130;i+=25){line(60,y(-i),760,y(-i));txt(12,y(-i)+4,-i)}
+for(let i=1;i<=64;i++)line(x(i),y(-130),x(i),y(d(i)),i===8?A:i===16||i===24?B:C,6)
+line(x(k),34,x(k),277,'white');for(let i=0;i<=64;i+=8)txt(x(i),306,i+' k',C,'middle')
+report([['SNR',-n+' dB'],['SINAD',fmt(sn)+' dB'],['ENOB',fmt((sn-1.76)/6.02)+' bit'],['THD',fmt(db(h))+' dB'],['SFDR',fmt(-Math.max(a,b,floor))+' dBc']],(k?'第 '+k+' 个频点为 '+fmt(d(k))+' dBc。':'直流分量已排除。')+' 噪声功率均摊到 61 个频点，所以单点比积分噪声低 '+fmt(db(61))+' dB。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

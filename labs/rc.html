@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>模拟滤波器 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 31　/　模拟电路</small><h1>模拟滤波器</h1><p>从 RC 低通的输出幅度和相位读懂截止频率</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先切换三个预设，看上方黄线怎样缩小和右移。再看下方黄点落在曲线的哪一段。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="模拟滤波器交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　底板原理图</small><h2>ADC 前为什么同时出现电感和电容？</h2><p><b>双通道 2.5 GSPS 万兆光口采集卡</b></p><p>从单端输入沿信号向右，经过缓冲和单端转差分后，两条线各经过一只 27 nH 电感。C48 和 C49 分别接地，C47 跨接在两条信号之间。这一段是进入 AD9625 之前的抗混叠网络。</p><a href="circuits/lab-optic.png" target="_blank" rel="noopener"><img src="circuits/lab-optic.png" alt="双通道 2.5 GSPS 万兆光口采集卡 · 第 2 页 · ADA4927、L7、L8、C47、C48、C49" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">当差分两端向相反方向变化时，跨线电容两端的电压也在变化。图中还标出了 ADC 输入等效负载。两边元件、驱动阻抗和负载都会改变响应。</p><p><b>回到实验</b>　用一阶 RC 观察截止附近的衰减和相位，再看实板为什么不能只挑一只电阻和一只电容来算。页面的 15.92 kHz 是教学算例，不能当作这张采集卡的带宽。</p><button type="button" id="applyCase" data-values="[1,10,16,25]">载入对照参数 ↑</button><p><small>查阅依据　第 2 页 · ADA4927、L7、L8、C47、C48、C49</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>为什么电容接到地，就能减弱高频？</h2><h3><span>01</span>先看信号从哪里取出</h3><p>输入通过电阻 R 到达输出节点，电容 C 接在这个节点和地之间。输出测的是电容两端的电压。输入变化很慢时，电容有时间充电和放电，输出跟得上。变化太快时，电压还没升到峰值就要开始下降。</p><p>绿色为输入，黄色为稳态输出。上图总是显示一个周期，所以改频率时需要比较高度和水平偏移。</p><h3><span>02</span>用时间常数估计转折点</h3><p>电阻越大，同一压差下电流越小。电容越大，变化同样的电压需要更多电荷。二者乘积 RC 称为时间常数。</p><p class="calc">截止频率 fc = 1/(2πRC)。幅度比为 1/√(1 + (f/fc)²)。当两频率相等，幅度约为 0.707，换算为 −3.01 dB，相位滞后 45°。</p><div id="ex"></div><h3><span>03</span>怎样读下方频率响应</h3><p>横轴每一大格代表频率增加十倍。越靠上代表输出越强。当输入远高于截止频率，一阶低通每增加十倍频率，增益大约再降低 20 dB。</p><p>把电容从 10 nF 调到 20 nF，保持电阻不变。转折频率减半，同一个输入频率会被衰减得更多。</p><h3><span>04</span>放在 ADC 前够不够</h3><p>假设有一个带外干扰比截止频率高十倍。一阶滤波后仍有约十分之一的电压。如果它很强，采样后仍可能折入关注频带。应该根据允许的带内衰减和需要的带外抑制选择阶数。</p><p>此处假设源阻抗为零、负载无限大。驱动 ADC 时还要考虑采样电容和建立时间。</p><details><summary>想一想　如果改从电阻两端取输出会怎样？</summary><p>理想串联 RC 中，电阻两端的压差对高频更敏感，呈高通特性。可与 AC 耦合页对照，但要注意测量参考点。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="couple.html">延伸实验 · AC 与 DC 耦合 →</a><a target="_blank" rel="noopener" href="https://www.analog.com/en/resources/glossary/low-pass-filter.html">技术资料 ↗</a></div></div></div></main><script src="lab.js"></script><script>
+const {sin,cos,abs,round,floor,log10,min,max,sqrt}=Math
+function trace(label,y,f,col,scale=36){
+txt(7,y+5,label,col);line(110,y,756,y);curve(801,i=>[110+i*.8,y-scale*f(i/800)],col)
+}
+function cursor(t,l=''){line(110+640*t,25,110+640*t,281,'white');txt(110,308,l,C)}
+function show(stats,msg,calc){
+report(stats,msg)
+$('ex').innerHTML='<p class="calc"><b>代入当前参数</b><br>'+calc+'</p>'
+}
+
+lab([["电阻", 1, 10, 1, "kΩ"], ["电容", 1, 50, 1, "nF"], ["输入频率", 1, 200, 1, "kHz"]],
+[["低频", 1, 10, 1, 25], ["截止附近", 1, 10, 16, 25], ["高频", 1, 10, 160, 25]],100,([a,b,c],k)=>{
+let fc=1000/(2*pi*a*b),h=f=>1/Math.hypot(1,f/fc),p=Math.atan(c/fc)
+trace('电压',78,t=>sin(2*pi*t),A,49);trace('',78,t=>h(c)*sin(2*pi*t-p),B,49)
+let x=f=>110+640*(Math.log10(f)+1)/4,y=f=>180+(-20*log10(h(f)))*1.45
+curve(321,i=>[110+2*i,y(10**(i/80-1))],C);dot(x(c),y(c),B,5);dot(x(fc),y(fc),A)
+for(let i=0;i<=4;i++)txt(110+i*160,310,10**(i-1)+' kHz',C,'middle')
+line(110+6.4*k,21,110+6.4*k,139,'white');txt(7,188,'增益 dB');txt(110,155,'上图一个周期　·　下图绿点为截止频率，黄点为输入频率')
+show([['截止频率',fmt(fc)+' kHz'],['幅度增益',fmt(20*log10(h(c)))+' dB'],['相位滞后',fmt(p*180/pi)+'°']], '单位峰值输入下，白线处输出为 '+fmt(h(c)*sin(2*pi*k/100-p),3)+' V。','RC = '+a*b+' µs。输入频率是截止频率的 '+fmt(c/fc)+' 倍，输出峰值为 '+fmt(h(c),3)+' V。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

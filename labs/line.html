@@ -1,0 +1,44 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>阻抗匹配 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 04　/　信号完整性</small><h1>阻抗匹配</h1><p>同样的 1 V 阶跃，接收端为什么可能先超过 1 V，再逐渐稳定？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先选“高阻输入”，把进度拖到 0。盯住远端那条黄色线，单步走到 2 ns，再走到 4 ns。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="阻抗匹配交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　原理图与估算</small><h2>时钟线上串了 33 Ω，怎么和 50 Ω 走线匹配？</h2><p><b>Kintex-7 核心板</b></p><p>从 Y1 的 100 MHz 单端输出，沿 R337 追到 FPGA 的 T26。传输线从源端看到的阻抗包括驱动器本身的输出阻抗和外接串阻。</p><a href="circuits/osc.png" target="_blank" rel="noopener"><img src="circuits/osc.png" alt="Kintex-7 核心板 · 核心板原理图第 3 页 · Y1、R337、T26" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">假设驱动器为 17 Ω、走线为 50 Ω，就得到 17 + 33 = 50 Ω。高阻负载仍会反射，返回的波到达匹配源端后不会再次反射。100 MHz 说明周期是 10 ns，边沿有多快还要另外查。</p><p><b>回到实验</b>　载入匹配情形，把源阻抗降到 15 Ω，比较波形到达负载后的台阶。15 Ω 用来近似去掉串阻。图纸给出的是 33 Ω，驱动阻抗、线阻抗、单程延时均为练习假设。</p><button type="button" id="applyCase" data-values="[50,50,1000,2,16]">载入对照参数 ↑</button><p><small>查阅依据　核心板原理图第 3 页 · Y1、R337、T26</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>为什么一根没有接电源的走线，会把电压抬到 1 V 以上？</h2>
+<h3><span>01</span>从一次翻转开始</h3>
+<p>假设 FPGA 把某个控制引脚从低拉到高。靠近驱动器的一端先感受到变化，接收器要晚一点才看到它。电场和磁场沿走线向前传播，把能量送到负载。若传播时间和信号的上升时间差不多，就不能把整根线看成同一瞬间都具有相同电压的节点。</p>
+<p>这里近端指驱动器引脚附近，远端指接收器引脚附近。顶部圆点用慢动作标出传播位置。下面两条阶梯线是分别在这两个位置接上理想探头时会看到的电压，横轴才是电路时间。</p>
+<h3><span>02</span>先把三个阻抗分开</h3>
+<p>源阻抗 Rₛ 包括驱动器的等效输出阻抗与串联电阻。特性阻抗 Z₀ 由走线和参考平面的几何关系、介质等决定，它表示单向传播时电压与电流的比值。负载阻抗 Rʟ 描述远端如何吸收能量。万用表测出的铜线直流电阻与 Z₀ 是不同的量。</p>
+<p>在反射回来之前，驱动器还不知道远端接了什么。因此初始电压只由源阻抗和特性阻抗分压决定。</p>
+<h3><span>03</span>算一遍远端第一次跳变</h3>
+<p>高阻输入预设中，源是 1 V 阶跃，Rₛ 为 5 Ω，Z₀ 为 50 Ω，负载为 1000 Ω。波走到负载后，电压和电流的比例必须满足负载条件，因此会产生反向传播的波。反射系数表示反射波幅度与入射波幅度之比。</p>
+<p class="calc">初始波幅为 1 × 50 / 55 ≈ 0.909 V。负载反射系数为 (1000 − 50) / (1000 + 50) ≈ 0.905。<br>在 2 ns 时，远端读到 0.909 × (1 + 0.905) ≈ 1.732 V。</p>
+<p>4 ns 时反射返回源端，源阻抗小于特性阻抗，会产生反向极性的再反射。这个修正量还要再走 2 ns 才到达远端。反复往返就形成了阶梯状振铃。</p>
+<h3><span>04</span>对照两种匹配办法</h3>
+<p>选择负载匹配，远端反射系数变为零。换成源端匹配，最初发出的波约为 0.5 V，远端仍有反射，但返回源端后不再重新发出。两种接法的最终电压、直流负载和适用拓扑都不同。</p>
+<h3><span>05</span>从波形回到板卡</h3>
+<p>若变慢的是时钟重复频率，边沿本身仍很快，反射问题依然可能存在。排查时应先记下探头位置、边沿时间、走线长度和端接位置，再判断振铃周期是否接近往返延迟。实际引脚保护电路、损耗和探头电容都会改变这里的理想数值。</p>
+<details><summary>想一想　把单程延时从 2 ns 增到 4 ns，第一次过冲会翻倍吗？</summary><p>本模型中首次过冲幅值由阻抗比例决定，不随延时改变。首波从 2 ns 改为 4 ns 到达，相邻两次远端变化的间隔从 4 ns 变为 8 ns。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="pcb.html">延伸实验 · PCB 串扰与回流路径 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>把走线近似为无损传输线。初始入射幅度为 Z₀ / (Rₛ + Z₀) 伏。反射系数 Γ = (R − Z₀) / (R + Z₀)，每往返一次，行波幅度乘 ΓL × ΓS。</p><p>横轴画出八段单程延时，忽略边沿时间、封装和输入电容。</p></article><article class="box"><h2>再做一次对照</h2><p>先看高阻输入，再把源阻抗调到 50 Ω。负载仍有反射，但反射返回源端时被吸收。</p><p>在时钟或单端数据线上，源端阻抗包含驱动器输出阻抗和外接串联电阻。不要直接把特性阻抗当成串阻值。</p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://www.ti.com/lit/ug/spru889/spru889.pdf" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["源阻抗",0,120,5,"Ω"],["特性阻抗",40,100,5,"Ω"],["负载阻抗",0,1000,10,"Ω"],["单程延时",1,8,0.5,"ns"]],
+[["负载匹配",10,50,50,2,10],["高阻输入",5,50,1000,2,16],["源端匹配",50,50,1000,2,16],["短路",20,50,0,2,21]],80,([ s,z,l,d],k)=>{
+let r=(l-z)/(l+z),g=(s-z)/(s+z),a=z/(s+z),time=k/10
+txt(12,24,'源端 '+s+' Ω',A);txt(350,24,'Z₀ = '+z+' Ω');txt(766,24,'负载 '+l+' Ω',B,'end')
+line(60,59,730,59,C,3);let pos=time%2;dot(60+670*(pos>1?2-pos:pos),59,pos>1?B:A,7)
+function volts(t,load){let v=load?0:a;for(let i=0;i<4;i++)if(t>=2*i+(load?1:2))v+=a*(r*g)**i*(load?1+r:r*(1+g));return v}
+for(let j of [0,1]){let y=168+j*116,c=j?B:A;txt(10,y-30,j?'远端':'近端',c);line(60,y,730,y);line(60,y-41,730,y-41,'#577383');txt(740,y-37,'1 V');curve(16,i=>[60+670*Math.ceil(i/2)/8,y-41*volts(i>>1,j)],c);dot(60+670*k/80,y-41*volts(time,j),c)}
+line(60+670*k/80,80,60+670*k/80,289,'white')
+for(let i=0;i<=8;i++)txt(60+670*i/8,310,fmt(i*d,1),'#cde0ee','middle')
+txt(755,310,'ns')
+report([['负载 ΓL',fmt(r,3)],['源端 ΓS',fmt(g,3)],['远端电压',fmt(volts(time,1),3)+' V']],fmt(time*d,1)+' ns 时，近端为 '+fmt(volts(time,0),3)+' V。首个入射阶跃为 '+fmt(a,3)+' V，抵达负载后变为 '+fmt(a*(1+r),3)+' V。圆点仅标记传播位置，反射系数为零时没有反射能量。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

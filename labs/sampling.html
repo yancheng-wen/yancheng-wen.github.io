@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>ADC 采样 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 03　/　数据采集</small><h1>ADC 采样</h1><p>采样决定在哪些时刻观察输入，量化决定每次观察能区分多少个电压等级。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选择“正常采样”，记下第 8 点的码值。再切到“发生混叠”，比较曲线和黄色采样点分别发生了什么变化。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="ADC 采样交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　原始 ILA 回放</small><h2>12 位采样写进 16 位，分辨率变了吗？</h2><p><b>四通道 200 MSPS 千兆以太网采集卡</b></p><p>沿同一个样点看，输入码 7 经过一级寄存，再在低位补四个零，得到 112。用十六进制看更直观，0x007 变成 0x0070。</p><a href="circuits/200m-pipe.png" target="_blank" rel="noopener"><img src="circuits/200m-pipe.png" alt="四通道 200 MSPS 千兆以太网采集卡 · 200M · hw_ila_data_1.ila · A 路第 512～514 拍" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">补零后，相邻两个原始码 7 和 8 分别存为 112 和 128，中间没有新采样值。12 位仍只有 4096 种原始码。这样整理后，8 个 16 位字正好拼成一个 128 位数据块。</p><p><b>回到实验</b>　实验按比例降低频率，先固定 12 位并降低采样率，看横向点距。再保持采样率改成 8 位，看纵向台阶。图中 50 MSPS 是教学设置，ILA 截图用于核对数字格式。</p><button type="button" id="applyCase" data-values="[7,50,12,0,8]">载入对照参数 ↑</button><p><small>查阅依据　200M · hw_ila_data_1.ila · A 路第 512～514 拍</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>同一串数字，为什么可能来自两个不同频率的信号？</h2>
+<h3><span>01</span>先把时间和电压分开</h3>
+<p>麦克风、探头或传感器输出的模拟信号随时间连续变化。ADC，也就是模数转换器，按固定节奏记录电压，再从有限个数字中挑出一个代表它。前一步叫采样，后一步叫量化。示波器最后显示的曲线，是软件根据这一串记录画出的。</p>
+<p>图中横轴按样本编号计数。青色曲线代表原始输入，蓝色曲线代表折回到低频后仍能解释这些样本的波形，黄色点是量化后每个码对应的代表电压。两条连续曲线重合时只能看见上面那条。</p>
+<h3><span>02</span>每秒采 5000 万次意味着什么</h3>
+<p>50 MSPS 指每秒取得 5000 万个样本，相邻两点相隔 20 ns。7 MHz 输入每个周期约有 7.14 个点。若换成 43 MHz，一个周期只有约 1.16 个点，从一个样本走到下一个样本时，已经跨过了大半圈。</p>
+<p class="calc">7 MHz 每次前进 7/50 圈。43 MHz 每次前进 43/50 圈，等价于后退 7/50 圈。本页用余弦，初相同为零时向前和向后取到的值一样。</p>
+<p>因此在两个预设之间切换，第 8 点及其他采样码都相同。只拿到这串数据的人无法确定原信号是哪一个，这种不同频率在采样后无法区分的现象叫混叠。</p>
+<h3><span>03</span>怎样避免把高频误认成低频</h3>
+<p>对从直流开始、最高频率为 B 的理想限带信号，采样率要大于 2B 才能留出可重建的条件。实际模拟滤波器需要过渡带，设计时还要留余量。选临界点，25 MHz 配合 50 MSPS，初相为 90° 时理想点都在零交叉附近。改初相后，点又可接近正负峰值。</p>
+<h3><span>04</span>位宽解决另一类问题</h3>
+<p>选两位量化。2 bit 只能区分四个区间。输入从 −1 V 到 +1 V，总跨度 2 V，每区宽 0.5 V。最小的一个码间隔常称 1 LSB。这里用区间中心表示电压。</p>
+<p class="calc">第 0 点为 +0.95 V，落入 +0.50 到 +1.00 V 区间，码值为十进制 3，代表值为 +0.75 V，误差为 −0.20 V。改成 12 bit 后，每级约 0.488 mV。</p>
+<p>底部误差条用 LSB 归一化，位宽提高后要看毫伏读数才能比较实际误差。增大位宽不能解决混叠，增大采样率也不会直接缩小单个量化台阶。</p>
+<details><summary>想一想　已把 43 MHz 信号以 50 MSPS 记录下来，再用软件插值至 100 MSPS 可以判断原频率吗？</summary><p>仅凭原来的采样码不行。插值没有增加新的测量信息。可以在采集前限制输入频带，或改变实际采样率重测，再比较频率位置。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="fft.html">延伸实验 · FFT 与窗函数 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>设输入范围为 ±1 V，理想 N 位 ADC 每级宽度为 2 V / 2ᴺ。用区间中心代表电压，误差为该值减输入值。</p><p>对单音取 |fᵢₙ − round(fᵢₙ / fₛ) × fₛ| 得到折回频率。实际系统要在采样前用模拟滤波器限制带宽。</p></article><article class="box"><h2>再做一次对照</h2><p>保持 50 MSPS，切换 7 和 43 MHz。初相为零时两者的采样码相同。把位宽改为 2 bit，观察误差。</p><p>示波器板上的 ADS4249 负责量化，FPGA 随后接收数字码。下图用于定位芯片，示例量程独立设定。</p><a href='circuits/ads.png' target='_blank'><img src='circuits/ads.png' alt='ADS4249 原理图'></a></p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://www.analog.com/media/en/training-seminars/tutorials/MT-002.pdf" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["输入频率",1,48,1,"MHz"],["采样率",10,100,5,"MSPS"],["量化位宽",2,14,1,"bit"],["初相",0,180,15,"°"]],
+[["正常采样",7,50,12,0,8],["发生混叠",43,50,12,0,8],["两位量化",7,50,2,0,8],["临界点",25,50,12,90,8]],20,([ f,fs,b,p],k)=>{
+let a=f-Math.round(f/fs)*fs,N=2**b,q=2/N,v=(i,g=f)=>.95*Math.cos(2*pi*i*g/fs+p*pi/180),code=i=>Math.floor((1+v(i))/q),out=i=>(code(i)+.5)*q-1,x=i=>55+35*i,y=u=>134-88*u
+txt(10,21,'输入电压 / V',A);txt(240,21,'折回基带的等效信号',C);txt(580,21,'量化值',B)
+line(55,134,755,134);txt(9,50,'+1');txt(9,222,'−1')
+for(let g of [f,a])curve(2001,i=>[x(i/100),y(v(i/100,g))],g===f?A:C,1.8)
+line(x(k),35,x(k),295,'white');line(55,272,755,272);txt(6,277,'误差')
+for(let i=0;i<=20;i++){line(x(i),134,x(i),y(out(i)),'#90adbb');dot(x(i),y(out(i)),B);line(x(i),272,x(i),272-44*(out(i)-v(i))/q,A,4)}
+txt(55,312,'0');txt(380,312,'10');txt(755,312,'20　样本序号',C,'end')
+report([['折回频率',Math.abs(a)+' MHz'],['第 '+k+' 点码值',code(k)],['量化误差',fmt((out(k)-v(k))*1000,3)+' mV']],(2*f===fs?'恰好每周期两点，初相会决定采样结果。':2*f>fs?'输入超过第一奈奎斯特区，蓝线与原信号在采样时刻相同。':'输入与基带等效波形重合。')+' 误差条按 LSB 归一化，满幅高度对应 ±0.5 LSB。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

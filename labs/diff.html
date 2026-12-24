@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>差分信号传输 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 05　/　差分接收</small><h1>差分信号传输</h1><p>接收器比较两根线的瞬时电压。试着让两条线同时受到干扰，再让它们向相反方向变化。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选择“干净链路”，把观察位置拖到 10 / 120。读完 P 和 N 的关系，再在同一位置比较另外三个预设。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="差分信号传输交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　原理图与 RTL</small><h2>ADC 两侧都有 P、N，哪一对决定 FPGA 何时采样？</h2><p><b>四通道 250 MSPS 示波器采集卡</b></p><p>先找模拟输入 IN_P、IN_N，这两根线的电压差代表输入信号。再找 ADC1_CLKOUT_P、N，这是 ADC 随数据送给 FPGA 的差分时钟。输入信号的幅度与数字接收时钟的摆幅描述不同的量。</p><a href="circuits/lab-adcnet.png" target="_blank" rel="noopener"><img src="circuits/lab-adcnet.png" alt="四通道 250 MSPS 示波器采集卡 · 示波器底板原理图第 8 页 · U48 · ADS4249_DATA.v" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">每通道有 7 对数据线，每对在时钟上升沿、下降沿各给出一位。FPGA 用 IDDR 双沿采样，一个周期拼出 7 × 2 = 14 位。P 和 N 一起表达一个比特。</p><p><b>回到实验</b>　先把 N 线延迟归零，再添加相同的共模干扰，看 P−N。随后恢复偏斜，观察两条线在不同时间翻转时差分判决如何变化。70% UI 是放大现象的演示值。</p><button type="button" id="applyCase" data-values="[0,0,70,25]">载入对照参数 ↑</button><p><small>查阅依据　示波器底板原理图第 8 页 · U48 · ADS4249_DATA.v</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>两根线只传一个比特，为什么值得这样做？</h2>
+<h3><span>01</span>先找接收器真正关心的量</h3>
+<p>ADC 输出一串比特时，可以让两根导线朝相反方向变化。发 1 时 P 比 N 高，发 0 时 P 比 N 低。收端同时观察两根线，就能判断这个比特。图中上半部画两根导线相对地的电压，下半部画接收器相减得到的结果。</p>
+<p>UI 是一个码元占用的时间。这里每个码元携带一位，进度 20 格对应 1 UI，10 格就是第一个码元的中心。发送速率若为每秒 10 亿比特，1 UI 对应 1 ns。动画播放速度只为观察方便。</p>
+<h3><span>02</span>把电压拆成共同部分和差异部分</h3>
+<p>取第一个码元中心，P 为 1.375 V，N 为 1.025 V。两根线都在 1 V 以上，仍然能传出 0 和 1，因为判断依据是它们的高低关系。</p>
+<p class="calc">共模电压 = (1.375 + 1.025) / 2 = 1.200 V。<br>差分电压 = 1.375 − 1.025 = +0.350 V。<br>反向后差分值为 −0.350 V，两个状态相隔 0.700 V。</p>
+<h3><span>03</span>比较两种干扰</h3>
+<p>切到“共同抬升”，将观察位置重新放在 10。两线同时加上 360 mV，平均值上升到 1.56 V，差值仍为 350 mV。真实电路中，两条线接收到的干扰若不完全相等，剩下的那部分会进入差分信号。</p>
+<p>切到“差模翻转”，仍停在 10。这一刻差模干扰是 −550 mV，因此差值变成 350 − 550 = −200 mV。底部发送码仍为 1，但理想接收器已判为 0。滑杆表示两线相减后的干扰峰值，每根线只分到一半且方向相反。</p>
+<h3><span>04</span>为什么布线要关心线间偏斜</h3>
+<p>选择“线间偏斜”，把观察位置移到刚翻转后的区域。P 已开始变化，N 还保留旧值。如果两根线暂时一样高，接收器就缺少明确的极性。偏斜越大，可供可靠判决的时间就可能越短。</p>
+<h3><span>05</span>在实际采集卡上如何定位</h3>
+<p>看 ADS4249 时，先把同一数据对的 P、N 对齐比较，再检查这一对相对随路时钟的位置。前者影响差分波形，后者影响寄存器采样。若用两个示波器通道相减，探头或通道本身的延迟差也会被算进去。</p>
+<details><summary>想一想　为什么有时差分波形看起来正常，链路仍会出错？</summary><p>相减会隐藏共同移动的电压。应同时检查共模范围、最小差分输入、端接和实际采样时刻。只看差值符号无法证明硬件条件全部满足。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="eye.html">延伸实验 · 眼图分析 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>共模电压为 (P + N) / 2，差分电压为 P − N。这里的理想判决门限为零，UI 表示一个比特的时间。差模干扰的设定值是两线相减后的峰值。</p><p>延迟只施加在 N 的数据分量上，干扰在接收端叠加。</p></article><article class="box"><h2>再做一次对照</h2><p>选择差模翻转，将光标移到 0.50 UI。发送 1 时，干扰可能让 P 低于 N。再切到共同抬升，看下方蓝线是否改变。</p><p>在 ADS4249 上，CLKOUT 和每组数据线各有自己的 P/N 对。组内偏斜和数据相对时钟的偏斜需要分别分析。</p><a href='circuits/ads.png' target='_blank'>查看 ADC 信号对 ↗</a></p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://www.ti.com/lit/ug/slld009/slld009.pdf" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["共模干扰",0,400,10,"mV"],["差模干扰",0,600,10,"mV"],["N 线延迟",0,90,5,"% UI"]],
+[["干净链路",0,0,0,25],["共同抬升",360,0,0,25],["差模翻转",100,550,0,25],["线间偏斜",0,0,70,25]],120,([ cm,dm,sk],k)=>{
+let bits=[1,0,1,1,0,1],w=t=>{let i=Math.floor(t),r=Math.min(1,(t-i)*6),u=j=>2*bits[(j+6)%6]-1;return u(i-1)*(1-r)+u(i)*r}
+let P=t=>1200+175*w(t)+cm*Math.sin(pi*t)+dm/2*Math.sin(3*pi*t),N=t=>1200-175*w(t-sk/100)+cm*Math.sin(pi*t)-dm/2*Math.sin(3*pi*t),D=t=>P(t)-N(t),t=k/20
+txt(15,22,'P 线',A);txt(88,22,'N 线',B);txt(190,22,'中心 1.2 V　·　每格 1 UI');txt(15,178,'差分电压 P − N',C)
+for(let i=0;i<=6;i++){line(44+116*i,30,44+116*i,305);if(i<6)txt(102+116*i,313,bits[i],A,'middle')}
+line(44,88,740,88);line(44,241,740,241,'#aac0cc')
+for(let [f,c] of [[P,A],[N,B],[D,C]])curve(601,i=>[44+1.16*i,f===D?241-f(i/100)*.066:88-(f(i/100)-1200)*.07],c)
+line(44+t*116,29,44+t*116,296,'white')
+report([['瞬时共模',fmt((P(t)+N(t))/2000,3)+' V'],['差分值',fmt(D(t),0)+' mV'],['理想判决',Math.abs(D(t))<.001?'临界':D(t)>0?'1':'0']], '白线位于 '+fmt(t)+' UI。底部数字是发送码。'+(cm?'相同的干扰在相减时抵消，实际接收器仍有共模范围限制。':'改变 N 线延迟，观察差分过零附近的平台。'))
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

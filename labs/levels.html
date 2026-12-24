@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="lesson.css"><title>电平实验室 · 数字接口入门</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162f42;background:#f3f7f9;font:15px/1.7 "Segoe UI","Microsoft YaHei",sans-serif}header{background:white;border-bottom:1px solid #dfe7ec}header>div,main{max-width:1310px;margin:auto;padding:0 30px}header>div,.row,nav button,.tabs{display:flex;align-items:center;gap:12px}header>div{height:72px}header strong{font-size:21px;letter-spacing:1px}header span{border-left:1px solid #dae2ea;padding-left:16px}header a{margin-left:auto}a{color:#076c69;text-decoration:none}a:hover{text-decoration:underline}main{display:grid;grid-template-columns:230px minmax(0,1fr);gap:34px;margin:34px auto 70px}aside{align-self:start;position:sticky;top:16px}nav,article,details{background:white;border:1px solid #dce6eb;border-radius:17px;padding:20px}nav{padding:12px}small,header span,summary,aside p{color:#597083;font-size:13px}nav h3{margin:12px 10px 8px;color:#567082;font-size:14px}nav h3:not(:first-child){border-top:1px solid #e3eaef;padding-top:18px}button,select{cursor:pointer;background:none;border:0;color:inherit;font:inherit;border-radius:9px;padding:7px 12px}nav button{font-weight:650;width:100%;text-align:left;padding:13px 11px;margin-bottom:3px}nav button svg{color:#7893a6}nav button:hover{background:#f2f7f9}nav button[aria-pressed=true]{background:#dcf5ef;color:#06685e}nav button[aria-pressed=true] svg{color:#008674}nav button[aria-pressed=true]:after{content:'●';font-size:10px;margin-left:auto}aside p{padding:0 10px}h1,h2,h3,p{margin:0}h1{font:750 39px/1.2 "Segoe UI",sans-serif;letter-spacing:-1px}.pill{font-size:13px;color:#09695e;background:#d9f3ed;border-radius:6px;padding:3px 10px}#intro{margin:10px 0 20px;color:#405c70;font-size:16px}.voltage-scope{background:#0b1c2c;border-radius:19px;padding:18px 22px;color:#e5f0f9;box-shadow:0 8px 20px #12334b14}.row{flex-wrap:wrap}.between{justify-content:space-between}.voltage-scope small{color:#acc2d4}.tabs{background:#051321;padding:4px;gap:0;font-size:13px}.tabs,select{border-radius:10px}button[aria-pressed=true],.voltage-scope button:hover,select{background:#254157;color:white}#play{background:#66ecd1;color:#083f3a;font-weight:700;min-width:86px}canvas{width:100%;height:270px;display:block;touch-action:pan-y;cursor:crosshair}#values{display:flex;gap:18px;flex-wrap:wrap;font:600 15px/1.6 Consolas,monospace;margin-top:9px}#values span{white-space:nowrap}.controls{padding-top:13px;margin-top:13px;border-top:1px solid #294052;font-size:14px}input{accent-color:#50dec4;width:120px;vertical-align:middle}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.stats article{padding:14px 20px}.stats b{display:block;font-size:22px;margin-top:2px}article h2{font-size:19px;margin-bottom:9px}article p{color:#3d5869}#task{border-left:4px solid #1aab92;background:#e5f6f2;padding:14px 18px;border-radius:4px 12px 12px 4px;margin-top:15px;color:#164f4c}.notes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}details{margin-top:14px;scroll-margin:16px}summary{cursor:pointer;font-weight:700;font-size:16px;color:#1c394e}details p{margin:10px 0}table{border-collapse:collapse;white-space:nowrap;width:100%;font-size:14px}td,th{padding:9px;text-align:left;border-bottom:1px solid #e4ebef}td button{padding:0;color:#007868;font-weight:bold}button:focus-visible,a:focus-visible{outline:3px solid #2ebba3}footer{margin:20px 0;color:#5f7484;font-size:13px}
+@media(max-width:940px){main{display:block;margin-top:14px}aside{position:static}nav{display:flex;overflow:auto;gap:5px;padding:6px;margin-bottom:18px}nav h3,nav svg,aside p,header span,nav button[aria-pressed=true]:after{display:none}nav button{width:auto;margin:0;padding:8px 13px}header>div,main{padding:0 13px}header>div{height:60px}header strong{font-size:18px}.voltage-scope{padding:14px}.stats{gap:6px}.stats article{padding:10px}.stats b{font-size:16px}.notes{grid-template-columns:1fr}h1{font-size:32px}canvas{height:245px}#values{font-size:13px;gap:9px}.row{gap:8px}article{padding:16px}.controls label{width:100%}input{width:45%}}
+main{grid-template-columns:260px minmax(0,1fr)}nav{max-height:63vh;overflow:auto}nav details{padding:5px;border:0;margin:0}nav summary{padding:7px;font-size:14px}nav button{padding:8px;font:600 14px/1.5 Consolas,monospace;overflow-wrap:anywhere}#search,#mobile{width:100%;border:1px solid #ccdfe4;background:white;color:#15354a;border-radius:10px;padding:11px;margin-bottom:10px;font:inherit}#mobile{display:none}h1{overflow-wrap:anywhere}#spec{display:block;margin:0 0 14px;color:#146656}#intro{margin-bottom:8px}
+@media(max-width:940px){#mobile{display:block}nav,#search{display:none}h1{font-size:26px}.stats b{overflow-wrap:anywhere}}
+#cases{scroll-margin-top:12px}#cases article{margin:14px 0}#cases h2{font-size:20px;margin:5px 0}#cases article>b{color:#087469}#cases p{margin:9px 0;overflow-wrap:anywhere}.sheet{display:block;border:1px solid #dae5ea;border-radius:12px;text-align:center;margin:16px 0;padding:10px;background:#fff;font-size:13px}.sheet img{display:block;width:100%;max-height:490px;object-fit:contain;margin-bottom:7px}.evidence{background:#edf5fb;padding:13px;border-radius:9px}#catalog button,#cases button,#go{background:#daf3ed;color:#0a6761;padding:5px 10px;font-size:14px;margin:4px 6px 4px 0;font-weight:600}#go{display:inline-block;border-radius:8px}#go[hidden]{display:none}#catalog{margin-top:12px}#spec{margin-bottom:4px}.voltage-scope{margin-top:10px}header a:last-child{margin-left:6px}@media(max-width:540px){header>div{gap:6px}header strong{font-size:16px;letter-spacing:0}header a{font-size:12px}header svg{width:29px}#cases article{padding:12px}}
+@media(max-width:520px){header>div{gap:6px;flex-wrap:wrap;height:auto;padding-block:10px}header svg{display:none}header a{font-size:12px}header strong{font-size:15px}}</style>
+<meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a><a onclick="document.getElementById('boards').open=true" href="#boards">实板案例 ↓</a><a onclick="document.getElementById('compare').open=true" href="#compare">速查表 ↓</a></div>
+</div></div>
+<main><aside><input type="search" id="search" placeholder="搜索电平或 XDC 名称" aria-label="搜索电平"><select id="mobile" aria-label="选择标准"></select><nav id="menu" aria-label="选择电平标准"></nav><p>初次学习？先看 LVCMOS33 的单线电压，再切到 LVDS，观察两根线如何共同表示一个比特。</p></aside>
+<section><div class="row"><h1 id="title"></h1><b id="family" class="pill"></b><small id="name"></small></div><p id="intro"></p>
+<div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>第一次看建议先选 LVCMOS33，关掉干扰，点波形暂停。再选 LVDS，比较两根线的读数。</div><small id="spec"></small><a id="go" href="#cases"></a><div class="voltage-scope">
+<div class="row between"><b>波形观察窗</b><div class="tabs"><button id="raw"></button><button id="diff"></button></div></div>
+<div id="values"></div><canvas id="plot" aria-label="电平时序图，可点击定位或用左右方向键逐点查看" tabindex="0"></canvas>
+<div class="row between controls"><div class="row"><button id="play"></button><button id="step">下一位 ›</button><select id="speed" aria-label="播放速度"><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select><select id="pattern" aria-label="波形序列"><option value="10110010">数据</option><option value="10101010">时钟</option></select></div><label><span id="noiseName"></span> <input type="range" id="noise" min="0" max="300" step="10" value="0"> <output id="amount"></output></label></div>
+<small id="hint"></small></div>
+<div class="stats" id="stats"></div>
+<article><h2 id="topic"></h2><p id="explain"></p><div id="task"></div></article>
+<div class="notes"><article><h2>在哪里用？</h2><p id="use"></p></article><article><h2>接线要点</h2><p id="wire"></p></article></div>
+<section class="guide" id="project"><div><small>工程实例　/　原理图对照</small><h2>同一块板上，为什么用了两种电平转换器？</h2><p><b>双通道 2.5 GS/s 万兆光口采集卡</b></p><p>先沿 AD9625 的 SPI 配置线找到 U16（TXB0108）。看芯片两侧的供电，分别为 1.8 V 和 2.5 V。再看偏置设置用的 MCP4726，它的 I²C 路径经 U27（TXS0102）连接 1.8 V 与 3.3 V 两侧。</p><a href="circuits/shift.png" target="_blank" rel="noopener"><img src="circuits/shift.png" alt="双通道 2.5 GS/s 万兆光口采集卡 · 万兆光口采集卡原理图第 1、2 页 · U16、U27" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">SPI 的时钟和数据输出通常主动驱动高低两种状态。I²C 上的器件只主动拉低，释放后靠上拉恢复高电平，接收方还要能拉低数据线来应答。选转换器时，除了两端电压，还得看谁驱动、谁释放。</p><p><b>回到实验</b>　依次选择 LVCMOS18、LVCMOS25、LVCMOS33，比较高电平与门限。再去开漏实验观察上拉过程。只比较电压大小，无法判断一个器件能否处理 I²C 应答。</p><p><small>查阅依据　万兆光口采集卡原理图第 1、2 页 · U16、U27</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>一根导线上的电压，怎样变成 FPGA 里的 0 和 1？</h2>
+<h3><span>01</span>先分清电压和逻辑</h3>
+<p>用 FPGA 读取按键时，你关心的是“按下了没有”。引脚接收到的却是连续变化的电压。输入缓冲器负责把电压转换为数字状态，后面的寄存器再在指定时刻保存结果。电平标准约定了发送端需要输出什么范围的电压，以及接收端能可靠识别什么范围。</p>
+<p>同一个逻辑 1，在 1.8 V 和 3.3 V 的电路里可以有不同的电压。还有些线路恰好相反，例如 RS-232 数据线用负电压表示 1。先判断你测的是 FPGA 引脚、收发器逻辑侧还是外部线缆，才能读懂波形。</p>
+<h3><span>02</span>看单端波形时，先找两个门限</h3>
+<p>单端接收器比较引脚相对本地地线的电压。VIL(max) 是保证读为低电平的最高输入电压，VIH(min) 是保证读为高电平的最低输入电压。中间的阴影区表示结果没有保证。信号翻转会穿过这一区域，关键在于采样时是否已稳定。</p>
+<p class="calc">以本页 LVCMOS33 为例，低电平上限 0.8 V，高电平下限 2.0 V。若一条线只升到 1.8 V，距离保证为高还差 0.2 V。即使某块板恰好能读出 1，也不能据此判定可靠。</p>
+<h3><span>03</span>从接收门限再看发送能力</h3>
+<p>发送端的 VOH(min) 表示规定负载下能保证的最低高电平，VOL(max) 表示能保证的最高低电平。高电平噪声容限取 VOH(min) 减 VIH(min)，低电平噪声容限取 VIL(max) 减 VOL(max)。两端要用同一工作条件下的数据。这里的理想高低电压不能代替数据手册的最坏值。</p>
+<h3><span>04</span>换成 LVDS，试着同时读两条线</h3>
+<p>选 LVDS，在平坦处暂停。P 为 1.375 V、N 为 1.025 V 时，相减为 +0.350 V。交换两线后得到 −0.350 V。两次平均值都是 1.2 V，这个平均值叫共模电压。接收器依据差值的极性区分数据。</p>
+<p>把共模干扰调大，再切到差分视图。两根线一起上下移动，相减后变化很小。若干扰只进入一根线，结果就会不同。可在延伸实验里单独改变差模噪声。</p>
+<h3><span>05</span>拿到一张原理图，按什么顺序查？</h3>
+<p>先找信号从哪颗芯片的哪个引脚发出，再沿网络名找到接收端，核对双方 I/O 供电、方向、输入范围和端接。最后对照 FPGA 约束中的 IOSTANDARD 和对应 Bank 的 VCCO。修改约束不会改变板上的供电。</p>
+<p>以实板案例中的 ADS4249 为例，先找到差分时钟 CLKOUT，再找并行数据对。每对 P/N 共同承载一个信号。看 DDR3 时还要分开时钟、数据线和选通线，不能把整颗存储器归为同一种电平。</p>
+<details><summary>想一想　若 P 和 N 同时升高 0.2 V，能保证接收器仍正常吗？</summary><p>差值保持不变，但共模升高了 0.2 V。还要检查接收端允许的共模范围、单脚电压和采样时序。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="diff.html">延伸实验 · 差分信号传输 →</a></div></div></div>
+<section id="cases"></section><details id="boards"><summary>实板案例索引 · 按电平找电路</summary><div id="catalog"></div><p>图纸截自项目原理图，点击可在新标签页放大。约束名表示工程中的配置，页面上方的波形是教学模型。未找到对应原理图的配置只提供通用应用说明。</p></details><details id="compare"><summary>电平速查表 · 点击名称切换</summary><div style="overflow:auto"><table><thead><tr><th>标准</th><th>示例低 / 高 (V)</th><th>共模 (V)</th><th>差分幅值或输入门限</th></tr></thead><tbody id="list"></tbody></table></div><p>差分列给出单根线的两个稳态电压，差分幅值为 |P − N|。LVCMOS33、25、18 画出理想电源轨，输入门限采用 AMD Versal HBM PSIO 示例。输出保证值还要结合负载电流查 VOH、VOL。</p></details>
+<details><summary>怎么看图？参数从哪里来？</summary>
+<p>7 系列配置索引依据 <a href="https://docs.amd.com/api/khub/documents/IbGcnPFe6eF19RHma_Y~IA/content#page=98">AMD UG471 表 1-55 ↗</a>。配置变体共用理想模型，未模拟阻抗校准和端接引起的边沿差异。Bank 信息只针对输出，输入条件需另查。其他平台可参考 <a href="https://docs.amd.com/r/en-US/ug861-ultrascale-selectio/DCI-I/O-Standard-Support">UG861 ↗</a>。</p><p>横轴每格为一个比特周期，纵轴单位为伏。顶部数字是发送的原始码型，白色游标显示瞬时电压。点波形可暂停定位，方向键可以微调。动画速度只影响演示，不代表接口速率。切换标准时纵轴会自动缩放。</p>
+<p>双线视图的虚线标出无干扰时的共模中心。差分视图按 P − N 计算，符号只表示理想极性，实际接收还需满足最小差分输入、共模范围和时序要求。两线叠加完全相同的干扰是理想化实验，实际仍有失配。</p>
+<p>单端视图的阴影表示 VIL(max) 与 VIH(min) 之间的未保证区。输入越过门限也要满足允许的电压范围。干扰滑杆设置正弦扰动峰值，可能让电压越出电源轨，不代表器件允许这样工作。</p>
+<p><a href="https://www.ti.com/lit/an/snaa377/snaa377.pdf">TI SNAA377 · LVDS、HCSL 与端接 ↗</a><br><a href="https://www.ti.com/lit/an/slla120/slla120.pdf">TI SLLA120 · LVPECL、CML 接口示例 ↗</a><br><a href="https://docs.amd.com/r/en-US/ds960-versal-hbm/PSIO-Levels">AMD DS960 · PSIO 输入输出电平 ↗</a></p></details>
+<footer>教学示意 · 不含传输线反射、抖动及器件非线性。RS-232 按线缆侧反相逻辑演示。实际设计请核对收发两端的数据手册。</footer>
+</section></main>
+<script>
+const $=s=>document.getElementById(s)
+const data=[
+['LVDS','低压差分信号',1.025,1.375,'两根线围绕 1.2 V 反向变化。接收器比较两线电压，单看其中一根无法判断它相对另一根的高低。','高速 ADC 的并行数据、显示面板和板间短距离数据传输。常见源同步接口还会另送一对时钟。','典型点对点链路在接收端跨 P、N 接 100 Ω。先查芯片是否已内置端接，避免重复并联。','典型驱动电流约 3.5 mA，流过 100 Ω 产生 350 mV 压差。电流反向，差分电压从 +350 mV 变成 −350 mV，因此差分峰峰值是 700 mV。','把共模干扰调到 200 mV，观察双线一起起伏。再切换到差分电压，看看这部分起伏为什么消失了。'],
+['LVPECL','低压正射极耦合逻辑',1.6,2.4,'以 3.3 V 供电的时钟输出为例，两线围绕 2.0 V 摆动。两线都处在正电压时，差分结果仍然可以是负数。','低抖动时钟扇出、频率合成器到 ADC 或 FPGA 的参考时钟。','典型直流端接为每线 50 Ω 到 VCC − 2 V。输出需要直流电流路径，交流耦合时也要按手册处理发端偏置。','本例每线在 1.6 V 和 2.4 V 之间切换。P 高于 N 时压差为 0.8 V，反向时为 −0.8 V。接入 LVDS 输入前还要检查共模范围与摆幅。','切到时钟，再对照 LVDS 的单线高低值。相同的时钟节奏不代表两种电平可以直接相连。'],
+['CML','电流模式逻辑',1.1,1.9,'驱动器把电流导向不同支路，负载上的压降形成互补电压。这里使用 TI 的 1.5 V 共模示例。','高速串行收发器、时钟缓冲器与高速点对点链路。不同器件的电压差异很大。','常见每线 50 Ω 上拉，端接可能集成在芯片内。交流耦合需要合适的接收偏置和足够的码型翻转。','电流较大的支路压降更大，端口电压更低。共模位置受电源、负载和偏置影响，仅凭 CML 名称不能确定高低电压。','与 LVPECL 来回切换。两个示例的差分幅值相同，双线中心却相差 0.5 V。'],
+['HCSL','高速电流转向逻辑',0,.75,'传统 HCSL 把电流交替送入两侧负载。这里用 0 至 0.75 V 的理想互补时钟演示。','常见于 PCIe 参考时钟分配。参考时钟与 PCIe 串行数据通道承担不同任务。','传统实现常用每线 50 Ω 到地。低功耗 LP-HCSL 的源端匹配方式不同，不能机械照搬。','以 15 mA 流经 50 Ω 为例，得到 0.75 V。尽管单线低位接近地，接收器仍然比较 P 和 N。','选择时钟并切到差分视图。注意单线没有负压，做减法之后却出现了负半周。'],
+...[ [3.3,.8,2,'开发板按键、LED 控制、SPI 和串口逻辑侧。注意传统 RS-232 接口使用不同电压。','如果输出只有 1.8 V，它能达到这里的 2.0 V 高电平门限吗？'],[2.5,.7,1.7,'FPGA 与外设之间的控制、配置和板内并行信号。接口电压由所在 I/O 组及外设决定。','暂停在高电平，比较 2.5 V 与 1.7 V 的差值。实际计算裕量要用发送端保证的最低高电平。'],[1.8,.63,1.17,'低电压处理器、传感器与 FPGA 之间的控制信号。不能默认兼容 3.3 V GPIO。','对照 LVCMOS33 的高电平门限。即使两边都标为 CMOS，也可能需要电平转换。'] ].map(([v,l,h,use,task])=>['LVCMOS'+Math.round(v*10),'低压互补金属氧化物半导体',0,v,'单根信号线相对接收端的地来判定 0 和 1。名称末尾的数字表示 '+v+' V 标称 I/O 电压。',use,'确保共地，核对 FPGA Bank 供电和输入耐压。长走线或快边沿可能需要源端串联匹配，电阻值要结合输出阻抗与走线确定。','本例输入不高于 '+l+' V 保证识别为低，不低于 '+h+' V 保证识别为高。阴影区内无法保证结果。'+(v===1.8?'这里的门限取电源电压的 35% 和 65%。':'')+' 接收门限并不等于发送端输出电压。',task,l,h])]
+let i=0,sub=false,running=!matchMedia('(prefers-reduced-motion: reduce)').matches,pos=.5,last=0
+const fmt=x=>Number(x.toFixed(3)),ctx=$('plot').getContext('2d'),mint='#58efd1',gold='#ffc36b'
+const specs=[["BLVDS_25","HR",2.5,null],["DIFF_HSTL_I","Both",1.5,null],["DIFF_HSTL_I_18","Both",1.8,null],["DIFF_HSTL_I_DCI","HP",1.5,null],["DIFF_HSTL_I_DCI_18","HP",1.8,null],["DIFF_HSTL_II","Both",1.5,null],["DIFF_HSTL_II_18","Both",1.8,null],["DIFF_HSTL_II_DCI","HP",1.5,null],["DIFF_HSTL_II_DCI_18","HP",1.8,null],["DIFF_HSTL_II_T_DCI","HP",1.5,null],["DIFF_HSTL_II_T_DCI_18","HP",1.8,null],["DIFF_HSUL_12","Both",1.2,null],["DIFF_HSUL_12_DCI","HP",1.2,null],["DIFF_MOBILE_DDR","HR",1.8,null],["DIFF_SSTL12","HP",1.2,null],["DIFF_SSTL12_DCI","HP",1.2,null],["DIFF_SSTL12_T_DCI","HP",1.2,null],["DIFF_SSTL135","Both",1.35,null],["DIFF_SSTL135_R","HR",1.35,null],["DIFF_SSTL135_DCI","HP",1.35,null],["DIFF_SSTL135_T_DCI","HP",1.35,null],["DIFF_SSTL15","Both",1.5,null],["DIFF_SSTL15_R","HR",1.5,null],["DIFF_SSTL15_DCI","HP",1.5,null],["DIFF_SSTL15_T_DCI","HP",1.5,null],["DIFF_SSTL18_I","Both",1.8,null],["DIFF_SSTL18_I_DCI","HP",1.8,null],["DIFF_SSTL18_II","Both",1.8,null],["DIFF_SSTL18_II_DCI","HP",1.8,null],["DIFF_SSTL18_II_T_DCI","HP",1.8,null],["HSLVDCI_15","HP",1.5,0.75],["HSLVDCI_18","HP",1.8,0.9],["HSTL_I","Both",1.5,0.75],["HSTL_I_12","HP",1.2,0.6],["HSTL_I_18","Both",1.8,0.9],["HSTL_I_DCI","HP",1.5,0.75],["HSTL_I_DCI_18","HP",1.8,0.9],["HSTL_II","Both",1.5,0.75],["HSTL_II_18","Both",1.8,0.9],["HSTL_II_DCI","HP",1.5,0.75],["HSTL_II_DCI_18","HP",1.8,0.9],["HSTL_II_T_DCI","HP",1.5,0.75],["HSTL_II_T_DCI_18","HP",1.8,0.9],["HSUL_12","Both",1.2,0.6],["HSUL_12_DCI","HP",1.2,0.6],["LVCMOS12","Both",1.2,null],["LVCMOS15","Both",1.5,null],["LVCMOS18","Both",1.8,null],["LVCMOS25","HR",2.5,null],["LVCMOS33","HR",3.3,null],["LVDCI_15","HP",1.5,null],["LVDCI_18","HP",1.8,null],["LVDCI_DV2_15","HP",1.5,null],["LVDCI_DV2_18","HP",1.8,null],["LVDS","HP",1.8,null],["LVDS_25","HR",2.5,null],["SSTL12","HP",1.2,0.6],["SSTL12_DCI","HP",1.2,0.6],["SSTL12_T_DCI","HP",1.2,0.6],["LVTTL","HR",3.3,null],["MINI_LVDS_25","HR",2.5,null],["MOBILE_DDR","HR",1.8,null],["PCI33_3","HR",3.3,null],["PPDS_25","HR",2.5,null],["RSDS_25","HR",2.5,null],["SSTL135","Both",1.35,0.675],["SSTL135_R","HR",1.35,0.675],["SSTL135_DCI","HP",1.35,0.675],["SSTL135_T_DCI","HP",1.35,0.675],["SSTL15","Both",1.5,0.75],["SSTL15_R","HR",1.5,0.75],["SSTL15_DCI","HP",1.5,0.75],["SSTL15_T_DCI","HP",1.5,0.75],["SSTL18_I","Both",1.8,0.9],["SSTL18_I_DCI","HP",1.8,0.9],["SSTL18_II","Both",1.8,0.9],["SSTL18_II_DCI","HP",1.8,0.9],["SSTL18_II_T_DCI","HP",1.8,0.9],["TMDS_33","HR",3.3,null]]
+const groups=['差分信号','单端信号','存储与参考电平','阻抗控制','显示与多点连接','其他平台与外设']
+const extra=[
+ ['POD12',1.2,.85,'伪开漏逻辑','DDR4 数据线','接收端上拉，驱动低电平时产生电流。VREFDQ 需要按器件和训练结果设置。这里用 0.85 V 作为假设比较点。',.55,1.2],
+ ['MIPI D-PHY HS',0,null,'高速差分模式','相机 CSI-2 与显示 DSI','只演示高速差分阶段。低功耗阶段的两根线可独立变化，需要兼容 D-PHY 的专用接口或外部 PHY。',.1,.3],
+ ['RS-485',0,null,'多点差分总线','工业控制与长距离串行通信','使用外部收发器。半双工总线上由使能控制谁来发送，在干线两端匹配电缆阻抗，并核对空闲偏置。',1,3],
+ ['RS-422',0,null,'平衡差分传输','编码器和工业点对多点传输','一对线由一个发送器驱动，接收端按电缆阻抗匹配。FPGA 与线缆之间需要收发器。',.5,3.5]]
+const isD=j=>j<4||!!data[j][11]
+const group=j=>j<4?0:j<7?1:data[j][12]
+const meta=id=>specs.find(a=>a[0]===id)
+function extend(id,v,ref,name,use,tip,lo,hi,g,dual){
+ const diff=dual||id.startsWith('DIFF_'), opt=id.includes('T_DCI')?'T_DCI 在输出三态期间启用片内端接。':id.includes('_DCI')?'DCI 通过参考电阻校准片内阻抗。':id.endsWith('_R')?'后缀 R 表示降低驱动强度。':id.includes('DV2')?'DV2 驱动阻抗目标是参考电阻的一半。':''
+ const rule=diff?'观察两条互补线的交越点。接收器比较 P 与 N，差分输入无需把单端 VREF 当成第三条信号。':ref?'把输入与参考线比较。VREF 是比较基准，实际高低电平还需留出数据手册规定的交流和直流裕量。':'波形展示标称电源轨之间的理想变化，输出驱动能力、负载和输入门限要分别查表。'
+ data.push([id,name,lo,hi,use+'。'+tip, use+'。'+(diff?'一组信号占用一对线路。':'信号与接收端共用电压参考。'),opt+(g===5?'请先查对应 PHY 和外部收发器规格。':'核对 Bank 类型、VCCO 和端接要求，再运行 Vivado 的 I/O 规则检查。'),rule, diff?'暂停后切换到 P − N，比较交越前后差值的符号。':ref?'暂停在边沿，用方向键微调，观察电压穿过 VREF 的时刻。':'选择时钟，比较不同供电下高电平的位置。',null,null,diff,g,ref])
+}
+for(const [id,bank,v,ref] of specs){
+ if(data.some(a=>a[0]===id))continue
+ const [name,use,tip,g,lo,hi]=
+ id.includes('SSTL')?['短截线串联端接逻辑',id.includes('135')?'DDR3L 存储接口':id.includes('15')?'DDR3 存储接口':id.includes('18')?'DDR2 存储接口':'1.2 V 存储控制信号','单端数据或地址线与参考电压比较，差分版本常用于时钟或选通。端接和驱动要与读写方向一致。',2]:
+ id.includes('HSTL')?['高速收发器逻辑','高速 SRAM 和并行总线',id.includes('_II')?'Class II 常用于双向链路，两端端接需要考虑驱动电流。':'Class I 常用于单向连接，通常在接收侧考虑端接。',2]:
+ id.includes('HSUL')?['高速无端接逻辑','LPDDR2 等短距离存储互连','以短走线和受控负载降低端接功耗，不能由名称推断任意长走线都无需匹配。',2]:
+ id.includes('MOBILE')?['移动 DDR','早期低功耗 DDR 存储器','面向低功耗存储的信号接口，注意与后续 LPDDR 代际区分。',2]:
+ id.includes('DCI')?['数字阻抗校准','需要控制输出阻抗的板内互连','利用参考电阻校准输出阻抗，缓解工艺与温度变化。HSLVDCI 还使用参考输入。',3]:
+ id.includes('LVCMOS')?['低压 CMOS','低电压逻辑与控制引脚','先检查外设的输入耐压。降低供电可降低相同负载和翻转频率下的动态功耗。',1]:
+ id==='LVTTL'?['低压 TTL','3.3 V TTL 兼容逻辑','输入门限与输出保证电压分开规定。TTL 兼容不等于允许接入 5 V。',1]:
+ id==='PCI33_3'?['传统 PCI 电平','3.3 V 并行 PCI 总线','多设备共享总线，需要协调三态和总线所有权。PCIe 则使用高速串行收发器。',1]:
+ id==='LVDS_25'?['低压差分信号','HR Bank 的 LVDS 接口','25 指输出 Bank 供电。两线压差仍然只有数百毫伏。',0,1.025,1.375]:
+ id==='TMDS_33'?['最小化跳变差分信号','DVI 与 HDMI 的 TMDS 链路','接收侧每线通过 50 Ω 上拉至 3.3 V。这里只画电平，未模拟视频编码。',4,2.8,3.3]:
+ id==='BLVDS_25'?['总线型 LVDS','多节点背板','多节点增加负载和反射，双向发送需要控制三态，不能直接套用点对点端接。',4,1,1.4]:
+ id==='RSDS_25'?['低摆幅差分信号','液晶面板内部的数据分配','减小摆幅有助于降低开关噪声，也使接收端对失配更加敏感。',4,1.1,1.3]:
+ id==='PPDS_25'?['点对点差分信号','液晶面板的行列驱动','按面板驱动器核对共模与压差，不能仅凭差分对的外观判断兼容性。',4,1.1,1.4]:
+ ['Mini-LVDS','面板时序控制器到源极驱动器','针对面板内部的短距离数据分配，需匹配具体面板规定的电平与负载。',4,1,1.3]
+ extend(id,v,ref,name,use,tip,lo??(ref?ref-.3:0),hi??(ref?ref+.3:v),g,g===4||g===0)
+}
+for(const e of extra)extend(...e,5,e[0]!=='POD12')
+function renderMenu(){
+ const q=$('search').value.toUpperCase()
+ $('menu').replaceChildren()
+ groups.forEach((g,k)=>{
+ let found=data.map((a,j)=>j).filter(j=>group(j)===k&&data[j].slice(0,2).join(' ').toUpperCase().includes(q))
+ if(!found.length)return
+ let box=document.createElement('details');box.open=!!q||group(i)===k
+ box.innerHTML='<summary>'+g+' · '+found.length+'</summary>'
+ for(let j of found){
+ const b=document.createElement('button');b.textContent=data[j][0];b.setAttribute('aria-pressed',i===j);b.onclick=()=>select(j);box.append(b)
+ }
+ $('menu').append(box)
+ })
+ if(!$('menu').children.length)$('menu').textContent='没有匹配项'
+}
+$('search').oninput=renderMenu
+data.push(['RS-232','单端串行线路',-6,6,'线缆侧使用正负电压表示两个逻辑状态。这里以 ±6 V 举例，负电压对应数据 1，正电压对应数据 0。','工业仪器与工控机之间的点对点通信。先经过串口收发器，再进入 FPGA 的 UART。','不要直接连接 FPGA 引脚。隔离方案要区分逻辑地和线缆侧参考地。','图中蓝线是连接器一侧的电压。空闲时 UART 逻辑侧为高，经过驱动器后线缆侧为负。−3 V 与 +3 V 之间的输入不作保证。','暂停在码型 1 上，切到 LVCMOS33，再切回来，对照同一个比特的极性。',-3,3,false,5])
+const circuits=[
+['osc','Kintex-7 核心板',3,'SiT8008BI','LVCMOS33','从 100 MHz 有源晶振追到 T26','从右上角的 CLOCK_+3.3V 沿 L42 找到 Y1 的 4 脚，再从 3 脚 OUT 向右经过 R337。33 Ω 电阻串在信号路径上，旁边的电容接在电源与地之间。','示波器工程的 sys_100m 约束为 T26、LVCMOS33。100 MHz 对应 10 ns 周期，频率和电压是两个不同的参数。'],
+['eth','500 MSPS 千兆采集卡',5,'KSZ9031RNXIC','LVCMOS33','一颗 PHY 两侧的信号为什么不同','看 U15 的 GTX_CLK 和 TXD，再看 RX_CLK 和 RXD。RGMII 每个方向都有数据和时钟，FPGA 按时钟边沿采样。另一侧的 TRX…P/M 成对连接以太网模拟前端。','500M 工程把 rgmii_txc 约束在 A11，采用 LVCMOS33。此结论只针对 FPGA 与 PHY 之间的数字接口，不能套到网线上。'],
+['ai','PXIe 模拟量输入板',5,'ADS127L18','LVCMOS18','八路数据为什么只有一个随路时钟','先从 U26 右侧的 AD_FSYNC 确定一帧的边界，再用 AD_DCLK 读取 AD_DOUT0 至 AD_DOUT7。多条数据线共享时钟，每根线独立对地判定。','ADC_pcie 的 AD_DOUT、AD_DCLK、AD_FSYNC 均约束为 LVCMOS18。下方 AINP、AINN 是模拟差分输入，不参与数字门限判定。'],
+['shift','2.5 GS/s 万兆光口采集卡',1,'TXB0108 · AD9625','LVCMOS18 LVCMOS25','跨过 U16，SPI 信号从 1.8 V 到 2.5 V','看 U16 的 VCCA 和 VCCB。A 侧由 VCC_1V8 供电，B 侧由 VCC_2V5 供电。沿 ADC_A_SCLK 穿过 A6、B6 到 ADC1_SCLK，再接到 U11 的 SCLK。','AD9625 接口工程的 FPGA 端为 LVCMOS18。2.5 V 是转换器 B 侧的供电域，不能据此把 FPGA 管脚设为 LVCMOS25。图中串行高速采样输出另走收发器。'],
+['ads','四通道示波器采集卡',8,'ADS4249','LVDS LVDS_25','用随路时钟读取 ADC 的差分数据','在 U48 右侧找到 ADC1_CLKOUT_P/N，再往下找 ADC1_DA0_1_P/N。一对线传输一条串行位流，P、N 不能拆成两个数据通道。按随路时钟的两个边沿分别取数。','示波器工程对 ads4249_channel_a_data_p_1 等端口使用 LVDS_25。这里的 25 指对应输出 Bank 的供电要求，不代表两线之间有 2.5 V 压差。'],
+['lmk','2.5 GS/s 万兆光口采集卡',3,'LMK04828','LVDS','时钟、同步和收发器参考各走哪一对线','从芯片右侧找到 FPGA_CLK、FPGA_REFCLK，再对照下方 JESD204B_REFCLK1/2。它们都画成双线，但时钟用途与接收资源不同。','AD9625 接口工程把 fpga_clk_p/n 和 sysref_p/n 设为 LVDS。这里讲的是普通差分输入；GT 参考时钟及高速串行数据不能仅凭 P/N 命名判断电平。'],
+['pecl','500 MSPS / 1 GSPS 千兆采集卡',9,'LMK 时钟分配器','LVPECL LVDS_25','同一时钟芯片可以送出不同电平','从 U22 右侧找到标注 ADC1 CLOCK LVPECL 的输出，再向下找到 FPGA SYSREF。第一组把采样时钟送往 ADC，后一组为 FPGA 提供同步参考。','图纸明确标注的是 ADC1 时钟的 LVPECL。500M 工程的 ad9680_sysref_p 则约束为 LVDS_25。输出模式仍需对照对应通道的寄存器配置。'],
+['485','PXIe 混合通信板',5,'ADM2587E','RS-485 RS-422 LVCMOS33','看懂 SW2 如何切换两线与四线','U1 左侧是 FPGA 的发送、接收和使能，右侧是 A/B 接收对与 Y/Z 发送对。按图纸说明，SW2 两组都闭合时两对并接，半双工收发要错开；断开时收发分线，可按四线 RS-422 连接。','混合通信工程把 rs485_tx、rs485_rx、rs485_re、rs485_de 设为 LVCMOS33。图纸提供两种接法，不能由此断定两种模式都做过实测。检查终端电阻时还要留意 NC 标注。'],
+['232','PXIe 混合通信板',7,'ADM3252E','RS-232','UART 到串口连接器，中间发生了什么','从 FPGA_232_CH1_TX 追到 TIN1，再从 TOUT1 走向线缆侧。接收时沿 RIN1 到 ROUT1 反向追线。上方的电荷泵电容是产生线路电压的线索。','图纸显示了隔离式串口电路。这里展示硬件设计，没有把该通道当作已启用的交付功能。'],
+['clock','Kintex-7 核心板',14,'SiT9102','DIFF_SSTL15','200 MHz 参考时钟如何重新建立偏置','G1 的两路输出经过 C204 和 C206，直流偏置被隔开。下方两组 1 kΩ 分压器把接收端偏置在约 0.75 V，R319 跨接两线。','示波器工程的 ddr_ref_clk_clk_p 在 AE10，约束为 DIFF_SSTL15，周期 5 ns。这是 FPGA 接收端配置，不等于振荡器的原生输出标准。'],
+['vtt','Kintex-7 核心板',18,'TPS51200','SSTL15 SSTL15_T_DCI','0.75 V 参考和端接电源从哪里来','从 DDR3_+1.5V 追到 R185、R186。两只等值电阻为 REFIN 提供半电源参考，U18 分别引出 DDRVTT 与 VTTREF，后者供接收器比较输入。','两个节点的目标电压接近，但负载用途不同。VTT 提供端接电流，VREF 是判决参考。切换“显示参考”可观察数据与参考线的相对位置。']
+]
+for(const [id,net,pin,role] of [
+ ['SSTL15','DDR3_A0','ddr3_addr[0] · AF11','选中存储器内的地址。FPGA 向颗粒送地址，接收器将单线电压与 VREF 比较。'],
+ ['DIFF_SSTL15','DDR3_CLK0_P / N','ddr3_ck_p[0] · AG10','提供命令和地址的时序参考。左下方的 CK 与反相 CK 成对使用，不是两路独立时钟。'],
+ ['SSTL15_T_DCI','DDR3_D0','ddr3_dq[0] · AD18','传输一位双向数据。写入时 FPGA 驱动，读出时颗粒驱动。T_DCI 与 FPGA 输出进入高阻时的端接有关。'],
+ ['DIFF_SSTL15_T_DCI','DDR3_DQS0_P / N','ddr3_dqs_p[0] · Y19','为对应字节的数据提供选通边沿。读写换向时，发送数据的一方同时送出 DQS。它与持续运行的 CK 作用不同。']
+])circuits.push(['mem','Kintex-7 核心板',12,'MT41J256M16',id,net+' 的任务','在 U2 周围找到 '+net+'。这组线用来'+role,'接口实验 MIG 配置为 '+pin+'，采用 '+id+'。图纸颗粒为 MT41J，实验配置选用 MT41K，此处只对照接口功能和约束，不将两个料号视为同一器件。'])
+
+function detail(id){
+ if(id.includes('SSTL'))return (id.includes('DIFF')?'在存储器附近找 CK 或 DQS 对。CK 给命令提供节拍，DQS 随数据突发出现。':'在内存原理图上先分清地址、命令和数据。地址与命令通常从控制器送往颗粒，DQ 在读写时换向。')+'再按颗粒代际检查供电、端接和控制器生成的管脚约束。'
+ if(id.includes('HSTL'))return '以高速 SRAM 为例，先确认信号是控制器送出的地址、返回的数据还是随路时钟。'+(id.includes('DIFF')?'在差分时钟对上测交越，结合数据眼图检查采样时刻。':'测量接收端电压相对 VREF 的裕量，同时核对总线方向与远端负载。')
+ if(id.includes('DCI'))return '例如 FPGA 通过连接器把并行数据送到子卡时，源端阻抗会影响反射。用示波器在接收端查看边沿是否多次越过门限，再对照 Bank 的校准参考电阻和阻抗目标。'
+ if(id.includes('HSUL')||id.includes('MOBILE'))return '在处理器与贴近放置的移动内存之间，先识别命令、时钟和双向数据组。检查布线拓扑、颗粒负载和字节组长度关系，不能只看额定电源。'
+ if(id.includes('LVCMOS'))return '例如 FPGA 给外设写 SPI 寄存器，先看对端数字电源，再沿片选、时钟和数据找电平转换器。读回数据时信号方向改变，还要检查 FPGA 输入端的门限。'
+ if(/RSDS|PPDS|MINI/.test(id))return '从显示屏时序控制器沿排线追到源极驱动器，核对每一对的极性、数据映射和时钟。外部视频输入的接口名称不能代替屏内互连规格。'
+ return ({CML:'例如 SFP+ 模块与 FPGA 高速收发器之间，先找收发器专用引脚和串联耦合电容，再核对模块规定的摆幅及允许损耗。',HCSL:'例如 PCIe 板卡上，沿 REFCLK+ 和 REFCLK− 追到时钟缓冲器。分清 100 MHz 参考时钟和 TX/RX 数据对，再核对输入耦合与端接。',LVTTL:'例如对接旧式并行外设时，要用输出低值上限与输入低值上限比较，再检查最高输入电压。不能把满足逻辑门限当作耐压合格。',TMDS_33:'在 HDMI 的 TMDS 模式中，先区分视频差分对、DDC 配置线和热插拔检测脚。三者出现在同一连接器，电气要求却不同。',POD12:'以 DDR4 为例，分别查看数据线的上拉端接、VREFDQ 训练和地址命令端口配置。地址命令与数据未必使用同一种标准。',BLVDS_25:'例如多块采集卡共用一条背板控制线时，先确定哪个节点驱动，再检查两端负载及中间节点的支线长度。',PCI33_3:'沿连接器查找 AD 地址数据复用线与控制线，区分地址阶段和数据阶段，并在换向时留出释放时间。','MIPI D-PHY HS':'以 CSI-2 摄像头为例，时钟对和数据对连接 D-PHY 接收端。排查无图像时先看低功耗状态能否切换到高速突发，再检查数据包。'})[id]||''
+}
+const ids=[...new Set(circuits.flatMap(c=>c[4].split(' ')))]
+function jump(id,focus){
+ select(data.findIndex(a=>a[0]===id))
+ document.getElementById(focus?'cases':'title').scrollIntoView({block:'start'})
+}
+function showCases(id){
+ const found=circuits.filter(c=>c[4].split(' ').includes(id))
+ $('use').textContent+=' '+detail(id)
+ $('cases').hidden=!found.length
+ $('go').hidden=!found.length
+ $('go').textContent='查看相关电路 · '+found.length+' ↓'
+ $('cases').innerHTML='<h2>从原理图读懂 '+id+'</h2>'+found.map(([file,project,num,chip,levels,title,read,note])=>{
+ let links=(file==='mem'?['SSTL15','DIFF_SSTL15','SSTL15_T_DCI','DIFF_SSTL15_T_DCI']:levels.split(' ')).filter(k=>k!==id)
+ return '<article><small>'+project+'　/　原理图第 '+num+' 页</small><h2>'+title+'</h2><b>'+chip+'</b><p>'+read+'</p><a class="sheet" href="circuits/'+file+'.png" target="_blank" rel="noopener"><img loading="lazy" src="circuits/'+file+'.png" alt="'+project+' '+chip+' 电路局部"><span>打开高清原图 ↗</span></a><p class="evidence">'+note+'</p>'+links.map(k=>'<button data-case="'+k+'">对照 '+k+' →</button>').join('')+'</article>'
+ }).join('')
+}
+$('catalog').innerHTML=ids.map(k=>'<button data-case="'+k+'">'+k+'</button>').join('')
+document.addEventListener('click',e=>{if(e.target.dataset.case)jump(e.target.dataset.case,true)})
+
+
+function select(j){
+ i=j;sub=!isD(j)
+ const [id,n,l,h,desc,use,wire,why,task,vl,vh]=data[i],d=isD(i)
+ for(const [k,v] of Object.entries({title:id,name:n,intro:desc,use,wire,explain:why,task:'试一试　'+task,family:d?'差分':'单端',topic:d?'两根线如何传递一位数据？':'多高的电压才算 1？',raw:d?'双线 P / N':'单端电压',diff:d?'差分 P − N':vl!=null?'显示门限':data[i][13]?'显示参考':'单端电压',noiseName:d?'共模干扰':'信号干扰',hint:'点击波形暂停定位 · 横向每大格一位 · 电压单位 V'}))$(k).textContent=v
+ $('stats').innerHTML=(d?[['单线低 / 高',l+' / '+h+' V'],['共模中心',fmt((h+l)/2)+' V'],['差分幅值',Math.round((h-l)*1000)+' mV']]:id==='RS-232'?[['逻辑 1','−6 V'],['逻辑 0','+6 V'],['未保证区','±3 V']]:vl==null?[['示例低位',l+' V'],['示例高位',h+' V'],['参考点',data[i][13]?data[i][13]+' V':'—']]:[['标称电压',h+' V'],['低电平上限',vl+' V'],['高电平下限',vh+' V']]).map(([a,b])=>'<article><small>'+a+'</small><b>'+b+'</b></article>').join('')
+ showCases(id)
+ const m=meta(id)
+ $('spec').textContent=(m?'7 系列 · '+(m[1]==='Both'?'HR / HP':m[1])+' Bank · 输出 VCCO '+m[2]+' V'+(m[3]?' · 输入 VREF '+m[3]+' V':''):'板级接口 · 不作为 7 系列普通 I/O 约束')+(i>=7?'　｜　教学示例，幅度为示意值':'')
+ $('diff').hidden=!d&&vl==null&&!data[i][13]
+ $('search').value='';renderMenu();$('mobile').value=i
+ const active=$('menu').querySelector('[aria-pressed=true]')
+ if(active.offsetWidth)active.scrollIntoView({inline:'nearest',block:'nearest'})
+ refresh()
+}
+data.forEach(([id,n,l,h,,,,,vl,vh],j)=>{
+ let row=$('list').insertRow()
+ row.innerHTML='<td><button>'+id+'</button></td><td>'+l+' / '+h+'</td><td>'+(isD(j)?fmt((l+h)/2):'—')+'</td><td>'+(isD(j)?fmt(h-l)+' V':vl==null?(data[j][13]?'参考 '+data[j][13]+' V':'见手册'):vl+' / '+vh+' V')+'</td>'
+ row.querySelector('button').onclick=()=>{select(j);scrollTo(0,0)}
+})
+groups.forEach((g,k)=>{let groupEl=document.createElement('optgroup');groupEl.label=g;data.forEach((a,j)=>{if(group(j)===k)groupEl.append(new Option(a[0],j))});$('mobile').append(groupEl)})
+$('mobile').onchange=()=>select(+$('mobile').value)
+function draw(){
+ const cv=$('plot'),w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1
+ if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
+ const c=ctx,d=isD(i),[,,lo,hi,,,,,,vl,vh]=data[i],bits=$('pattern').value,n=+$('noise').value/1000,delta=hi-lo,mid=(hi+lo)/2
+ const range=d&&sub?delta*1.45:delta*.82+.16+n*.85,center=d&&sub?0:mid
+ const x=t=>50+t*(w-64)/8,y=v=>h/2+12-(v-center)*(h-68)/(2*range)
+ c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h)
+ function line(x1,y1,x2,y2,color,dash=[]){c.beginPath();c.setLineDash(dash);c.strokeStyle=color;c.lineWidth=1;c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.setLineDash([])}
+ function label(s,a,b,color='#9fb7ca',align='center'){c.textAlign=align;c.font='13px Consolas,monospace';c.fillStyle=color;c.fillText(s,a,b)}
+ for(let j=0;j<=32;j++)line(x(j/4),31,x(j/4),h-13,j%4?'#162e41':'#2a465b')
+ for(let j=0;j<=12;j++)line(50,31+j*(h-44)/12,w-14,31+j*(h-44)/12,'#1b3448')
+ for(let j=0;j<8;j++)label(bits[j],x(j+.5),20,Math.floor(pos)===j?mint:'#a2bacb')
+ const marks=d?(sub?[-delta,0,delta]:[lo,mid,hi]):sub&&vl!=null?[lo,vl,vh,hi]:sub&&data[i][13]?[lo,data[i][13],hi]:[lo,hi]
+ if(!d&&sub&&vl!=null){c.fillStyle='#f2af4821';c.fillRect(50,y(vh),w-64,y(vl)-y(vh))}
+ for(const m of marks){label(fmt(m),43,y(m)+4,'#b2c8dc','right');line(50,y(m),w-14,y(m),!d&&sub&&(m===vl||m===vh)?gold:'#50697d',[5,5])}
+ function signal(t){
+ let j=Math.floor(t),a=+bits[(j+7)%8],b=+bits[j%8],s=Math.min(1,(t-j)*7)
+ let v=(data[i][0]==='RS-232'?-1:1)*delta*(a+(b-a)*s*s*(3-2*s)-.5),u=mid+n*Math.sin(8*t)
+ return d&&sub?[2*v]:d?[u+v,u-v]:[u+v]}
+ const reads=signal(pos)
+ reads.forEach((v,k)=>{
+ c.beginPath();for(let j=0;j<=960;j++)c.lineTo(x(j/120),y(signal(j/120)[k]))
+ c.strokeStyle=k?gold:mint;c.lineWidth=2.6;c.lineJoin='round';c.stroke()})
+ line(x(pos),27,x(pos),h-10,'#e5f7ff')
+ reads.forEach((v,k)=>{c.beginPath();c.arc(x(pos),y(v),4,0,7);c.fillStyle=k?gold:mint;c.fill()})
+ let v=reads[0],dv=d&&!sub?v-reads[1]:v
+ let reading=reads.map((a,k)=>'<span style="color:'+(k?gold:mint)+'">'+(d?sub?'ΔV':k?'N':'P':'IN')+' '+a.toFixed(3)+' V</span>').join('')
+ let state=data[i][0]==='RS-232'?(v<=-3?'逻辑 1':v>=3?'逻辑 0':'不确定'):d?(Math.abs(dv)<.0001?'交越':dv>0?'P > N':'P < N'):vl==null?(data[i][13]?(v>data[i][13]?'高于参考':'不高于参考'):'示意值'):v<=vl?'低电平':v>=vh?'高电平':'不确定'
+ let out=reading+'<span>'+state+'</span>'
+ if($('values').dataset.last!==out){$('values').innerHTML=out;$('values').dataset.last=out}
+}
+function refresh(){
+ $('play').textContent=running?'Ⅱ 暂停':'▶ 播放'
+ $('amount').textContent=$('noise').value+' mV'
+ $('raw').setAttribute('aria-pressed',!sub);$('diff').setAttribute('aria-pressed',sub);draw()
+}
+function stop(t){pos=(t+8)%8;running=false;refresh()}
+$('play').onclick=()=>{running=!running;refresh()}
+$('step').onclick=()=>stop(Math.floor(pos)+1.5)
+$('plot').onclick=e=>stop(Math.max(0,Math.min(7.999,8*(e.offsetX-50)/($('plot').clientWidth-64))))
+$('plot').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stop(pos+(e.key==='ArrowRight'?.01:-.01))}}
+$('raw').onclick=()=>{sub=false;refresh()};$('diff').onclick=()=>{sub=true;refresh()}
+$('noise').oninput=$('pattern').onchange=refresh
+onresize=refresh
+function tick(now){if(running&&now-last>=25){pos=(pos+Math.min(60,now-last)*.001*$('speed').value)%8;last=now;draw()}else if(!running)last=now;requestAnimationFrame(tick)}
+select(0);refresh();tick(0)
+</script></html>
+

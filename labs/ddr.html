@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>DDR3 存取 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 13　/　高速存储</small><h1>DDR3 存取</h1><p>跟踪同一个 Bank 从打开一行、访问列到切换另一行的过程。沿着白线看命令和数据为什么没有同时出现。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选择“突发读”，白线移到第 0 拍，再依次停在第 6、12、16、22 拍。每次只看一条新的信号。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="DDR3 存取交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　存储结构与接口换算</small><h2>一次写入 4 KiB 和 DDR3 的 BL8 怎么对应？</h2><p><b>四通道 250 MSPS 示波器采集卡</b></p><p>四个通道各占 512 MiB，按字节编址时 CH0 从 0 开始，CH1 从 0x20000000 开始。数据先在自己的区域循环写入，主机随后按捕获位置读出。</p><a href="circuits/mem.png" target="_blank" rel="noopener"><img src="circuits/mem.png" alt="四通道 250 MSPS 示波器采集卡 · 示波器采集卡 · system_top、MIG、data_trans · 核心板 DDR3" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">看写入端，AXI 每拍 512 位，64 拍共 4096 字节。再看颗粒侧，64 位总线每次传 8 字节，BL8 连传 8 次，共 64 字节。按净数据量折算，4 KiB 相当于 64 组这样的突发。</p><p><b>回到实验</b>　载入写操作，找出连续 4 个时钟周期内的 8 次传输。切换为读，观察命令和数据之间的等待。这里展示一次颗粒侧操作，实际命令顺序由 MIG 调度，页面时序值仅用于练习。</p><button type="button" id="applyCase" data-values="[1,6,6,6,11]">载入对照参数 ↑</button><p><small>查阅依据　示波器采集卡 · system_top、MIG、data_trans · 核心板 DDR3</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>为什么读一个地址，不能马上看到数据？</h2>
+<h3><span>01</span>从 FPGA 的一次读请求说起</h3>
+<p>采集时把波形写进 DDR3，回放时再按地址取出。对 FPGA 的用户逻辑来说，可能只用向控制器提交地址和读请求。芯片内部却需要先准备存储单元，再选择要传输的数据。本页从芯片命令侧看这个过程。</p>
+<p>DDR 的意思是双倍数据速率。数据可以在一个时钟周期里传两次，但这不意味着读命令发出后半拍就能得到结果。时钟到来之前还需要等待存储阵列完成内部操作。</p>
+<h3><span>02</span>把地址分成 Bank、行和列</h3>
+<p>一个 Bank 可以理解为可独立开行的一组存储阵列。阵列按行和列排列。先选 Bank 和行，芯片把这行很微弱的电荷信息读入感应放大器，放大并恢复。此时可以在这行里选择不同的列进行访问。</p>
+<p>ACT 是激活命令。图中第 0 拍在 Bank 0 打开行 12。行状态条从 ACT 开始表示这行已被选中，内部准备还需要时间。tRCD 就是从 ACT 到允许读写列命令之间必须留出的最小间隔。</p>
+<h3><span>03</span>沿时间轴读完整的一次传输</h3>
+<p>默认把 tRCD 设为 6 个时钟周期，所以第 6 拍才发出 RD。读命令发出后还要等待列访问延迟 CL。这里假定没有附加延迟，CL 为 6 拍，因此 DQ 数据线从第 12 拍开始出现数据。</p>
+<p class="calc">首次数据时刻 = 0 + 6 + 6 = 第 12 拍。<br>突发长度 BL8 表示连续传 8 次，每拍传 2 次，共占 4 拍。因此数据区间从第 12 拍到第 16 拍之前。</p>
+<p>黄色和蓝色小块交替表示连续传输。若总线宽度为 16 bit，八次共传 128 bit，即 16 字节。真实芯片用 DQS 作为随数据传递的选通，图中为便于阅读只展示 CK、命令、行状态和 DQ。</p>
+<h3><span>04</span>切换到另一行需要做什么</h3>
+<p>同一 Bank 的另一行不能直接覆盖当前打开的行。要满足最短开行时间 tRAS 和读写恢复要求，再发 PRE 预充电，让位线恢复到下一次激活所需的状态。默认第 16 拍发 PRE，再等 tRP 的 6 拍，第 22 拍才能打开行 13。</p>
+<h3><span>05</span>把读换成写</h3>
+<p>选择突发写。此时 FPGA 一侧负责送数据，起始时刻由写延迟 CWL 决定。最后一批数据进入后还要留出写恢复时间，才能安全地关行。控制器安排其他 Bank 的操作可以利用部分等待间隙。</p>
+<details><summary>想一想　如果下一笔仍在行 12，需要先关掉再打开吗？</summary><p>若行仍保持打开，可以继续访问另一个列地址，只需满足相应命令间隔和总线方向要求。这叫行命中。这里为了展示切换代价，特意安排了访问另一行。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="fifo.html">延伸实验 · 异步 FIFO →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>ACT 把行数据送到行缓冲区。至少等 tRCD 后才能读写列。PRE 关闭当前行，等 tRP 后才能重新激活。行命中时可以省去关行再开行。</p><p>本例取 tRAS = 16 CK、写恢复等待 6 CK，读完再预充电。为了观察间隔，省略刷新和其他 Bank 的调度。</p></article><article class="box"><h2>再做一次对照</h2><p>保持 tRCD 不变，改变 CL，观察读数据出现的位置。切换写入后 CL 不再影响数据，写延迟固定为 5 CK。</p><p>参数是独立的示意值，并非可直接填写的 MIG 时序组合。</p><a href='circuits/mem.png' target='_blank'>查看核心板 DDR3 引脚图 ↗</a></p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://www.issi.com/WW/pdf/43-46TR16K01S2A-AL.pdf" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["访问类型",["读 READ","写 WRITE"]],["tRCD",4,9,1,"CK"],["tRP",4,9,1,"CK"],["读延迟 CL",5,10,1,"CK"]],
+[["突发读",0,6,6,6,12],["突发写",1,6,6,6,11],["延迟开销",0,9,9,9,18]],40,([ wr,rc,rp,cl],k)=>{
+let data=rc+(wr?5:cl),pre=Math.max(16,data+4+(wr?6:0)),again=pre+rp,x=i=>88+16.8*i
+txt(10,21,'Bank 0　·　行 12 → 行 13',A);txt(750,21,'突发长度 BL8',B,'end')
+txt(8,70,'CK');curve(160,i=>[x(Math.ceil(i/2)/2),76-31*(1-((i>>1)%2))],A)
+txt(8,130,'命令');txt(8,190,'行状态');txt(8,246,'DQ')
+for(let [i,s] of [[0,'ACT'],[rc,wr?'WR':'RD'],[pre,'PRE'],[again,'ACT']]){line(x(i),80,x(i),265,C);txt(x(i),130,s,C,'middle')}
+for(let [i,j,s,c] of [[0,pre,'行 12 打开',A],[pre,again,'预充电',B],[again,40,'',A]]){rect(x(i),159,x(j)-x(i),43,c+'30');txt((x(i)+x(j))/2,186,s,c,'middle')}
+for(let i=0;i<8;i++)rect(x(data+i/2),220,7.4,32,i%2?C:B)
+line(x(k),28,x(k),279,'white')
+for(let i=0;i<=40;i+=4)txt(x(i),300,i,C,'middle')
+let stage=k<rc?'等待列命令':k<data?'等待数据':k<data+4?'数据传输':k<pre?'保持开行':k<again?'预充电':'下一行激活'
+report([['当前 CK',k],['首数据 CK',data],['PRE 时刻',pre],['再开行 CK',again]],stage+'。第 '+rc+' 拍发出列命令，随后等待 '+(wr?'CWL = 5':'CL = '+cl)+' 拍。每个时钟双沿传输，8 次传输占 4 拍。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

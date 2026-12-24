@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>异步 FIFO · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 11　/　数字设计</small><h1>异步 FIFO</h1><p>深度为 8 的异步 FIFO 在两套时钟下传递数据。白线处显示真实队列和两端各自掌握的状态。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选“先写满”，将时间调到 49 ns，依次观察 50、52、56、60 ns 的读出脉冲、实际占用和 FULL。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="异步 FIFO交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　接口 RTL 与测试条件</small><h2>同一套指针逻辑，仿真和板上为何用不同的时钟？</h2><p><b>异步 FIFO 接口工程</b></p><p>板内由同一个时钟管理模块产生 100 MHz 写时钟和 50 MHz 读时钟，形成持续的二比一速率差。模块仿真另用周期 10 ns、14 ns 的时钟，让两边采样的相对位置不断改变。</p><p class="calc">实际接口深度为 16，地址用四位，再加一位区分回绕，共五位指针。页面深度为 8，只需三位地址加一位回绕。两者的本地指针都要等待另一端的信息同步过来。</p><p><b>回到实验</b>　载入 5 ns 写、10 ns 读的缩放例子，保留二比一关系。观察队列满后有些写请求未被接受，再看读走数据后 FULL 何时撤销。不要用页面的填满时间代替硬件结果。</p><button type="button" id="applyCase" data-values="[5,10,0,70]">载入对照参数 ↑</button><p><small>查阅依据　22-async-fifo · 指针同步与测试平台</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>队列明明已经腾出位置，写端为什么还说满？</h2>
+<h3><span>01</span>为什么需要两套时钟</h3>
+<p>采集卡里的 ADC 可能按自己的采样时钟送出数据，而 DDR 控制器按另一套时钟接收数据。两套时钟的边沿不一定对齐。直接让接收端在某一拍读取一整组正在翻转的信号，可能读到部分旧位和部分新位。</p>
+<p>异步 FIFO 用两套独立时钟分别写入和读出，同一项数据按写入先后顺序取走。FIFO 是先进先出。顶部显示下一项要读的数据，左边最先读出。数字是顺序编号，短横表示当前没有更多有效项。</p>
+<h3><span>02</span>从地址理解空和满</h3>
+<p>深度为 8 表示最多存放八项。写指针指向下一次写入的位置，读指针指向下一次读出的位置。写八次又回到原地址，此时地址看起来和初始时一样，但存储器已经装满。因此每个指针除了三位地址，还要多一位记录是否绕回。</p>
+<p>开始时两个累计计数都为零。写入八项而没有读出时，写计数为 8，读计数为 0。地址低三位相同，高一位不同。图中展示的是这些指针的格雷码，不能把显示字符串直接当普通二进制相减。</p>
+<h3><span>03</span>为什么要换一种编码</h3>
+<p>普通二进制从 3 变为 4，要从 0011 变成 0100。若各位到达时间不同，另一时钟域恰好采样时有机会看到中间组合。格雷码在相邻计数间只改变一位，例如 0010 到 0110。</p>
+<p>接收端让指针依次经过两级寄存器，给可能出现的亚稳态留出恢复时间。这样降低了错误传播概率，同时增加了延迟。实际设计还要限制各位路径偏差，不能仅凭编码保证安全。</p>
+<h3><span>04</span>逐拍追踪第一次读出</h3>
+<p>预设每 4 ns 写一次，每 5 ns 读一次，50 ns 前没有读请求。因此第 32 ns 写入第八项后，写端停止接受新数据。第 50 ns 读端取走编号 0 的数据，真实占用立即降到 7。</p>
+<p class="calc">52 ns　新读指针到达写域第一级，写端仍看到旧值。<br>56 ns　第二级得到新值，显示的 FULL 解除。<br>60 ns　下一次写请求可以利用已知空位。注意读端在此期间也继续读出。</p>
+<h3><span>05</span>怎样判断缓冲深度够不够</h3>
+<p>下方短线表示真正发生的写入和读出，不代表每次请求都被接受。蓝柱表示实际占用。短暂的速率差可以靠队列吸收。若上游一直更快且不能暂停，增大深度也只能推迟溢出，需要调整持续带宽或明确溢出策略。</p>
+<details><summary>想一想　写端刚写入第一项，读端可以立刻读吗？</summary><p>读端要先看到同步过来的写指针。即使真实占用已经为 1，读域也可能暂时保持 EMPTY。这里优先避免读到尚未确认有效的数据。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="timing.html">延伸实验 · FPGA 时序分析 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>三位地址加一位回绕位。把指针转换为 Gray = binary XOR (binary >> 1)，每次加一只改变一位，再通过两级寄存器传递到另一端。模型用等价的累计计数判断空满。</p><p>同一时刻的两侧采样都读取更新前的指针，不模拟亚稳态和布线偏斜。</p></article><article class="box"><h2>再做一次对照</h2><p>选择先写满，单步走到首次读出之后，观察 FULL 延迟多久解除。换成读快写慢，观察 EMPTY。</p><p>写端持续请求，读端从指定时刻开始请求。实际 FPGA 还要处理复位释放、CDC 约束和 IP 标志寄存延迟。</p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://docs.amd.com/r/en-US/emb_fifo_gen/Independent-Clocks-Block-RAM-and-Distributed-RAM" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["写时钟周期",2,12,1,"ns"],["读时钟周期",2,12,1,"ns"],["读请求开始",0,60,2,"ns"]],
+[["写快读慢",3,8,0,40],["读快写慢",8,3,0,35],["先写满",4,5,50,33]],120,([ w,r,start],k)=>{
+let a=0,b=0,ws=[0,0],rs=[0,0],q=[],events=[],gray=x=>((x%16)^((x%16)>>1)).toString(2).padStart(4,'0')
+for(let i=1;i<=120;i++){
+let x=a,y=b,write=false,read=false
+if(i%w===0){if(a-rs[1]<8){q.push(a++);write=true}rs=[y,rs[0]]}
+if(i%r===0){if(i>=start&&ws[1]>b){q.shift();b++;read=true}ws=[x,ws[0]]}
+events.push({a,b,q:[...q],u:ws[1],v:rs[1],write,read})}
+let p=events[k-1]||{a:0,b:0,q:[],u:0,v:0}
+txt(10,19,'FIFO 逻辑队列　·　从左向右读出',C);bus('数据',62,seq(8,i=>p.q[i]??'–'))
+txt(10,112,'写指针 Gray　'+gray(p.a)+'　→　读域看到 '+gray(p.u),A);txt(404,112,'读指针 Gray　'+gray(p.b)+'　→　写域看到 '+gray(p.v),B)
+txt(10,161,'写入',A);txt(10,202,'读出',B);txt(10,263,'占用')
+events.forEach((e,i)=>{let x=100+5.5*(i+1);if(e.write)line(x,141,x,165,A,3);if(e.read)line(x,181,x,205,B,3);rect(x-3,285-7*e.q.length,5,7*e.q.length,C)})
+line(100+5.5*k,129,100+5.5*k,290,'white');txt(100,309,'0 ns');txt(760,309,'120 ns',C,'end')
+report([['时刻',k+' ns'],['实际占用',p.q.length+' / 8'],['写域 FULL',+(p.a-p.v===8)],['读域 EMPTY',+(p.u===p.b)]],'读域看到累计写入 '+p.u+' 项，写域看到累计读出 '+p.v+' 项。'+(p.u===p.b&&p.q.length?'数据已写入，但读端还看不到新写指针。':'状态根据各自时钟域可见的指针独立判断。'))
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>AC 与 DC 耦合 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 08　/　信号调理</small><h1>AC 与 DC 耦合</h1><p>比较示波器直接测量与串联电容后的稳态波形。隔直会影响低频幅度和相位。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选择“通带”，把直流偏置从 +1 V 调到 −1 V。看哪条线整体移动，再试“截止附近”。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="AC 与 DC 耦合交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　核心板原理图</small><h2>时钟串过电容后，直流工作点由谁决定？</h2><p><b>Kintex-7 核心板</b></p><p>从 G1 两个输出沿线找到串联电容。电容隔开两侧的直流工作点，接收侧还需要偏置。分别看每条线到电源和地的电阻，理解差分摆动的中心如何建立。</p><a href="circuits/clock.png" target="_blank" rel="noopener"><img src="circuits/clock.png" alt="Kintex-7 核心板 · 第 14 页 · G1、C204、C206" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">按图中 1.5 V 和两只等值 1 kΩ 电阻估算，忽略其他负载，中点为 1.5 × 1 / (1 + 1) = 0.75 V。这个数表示对地偏置，不能当作差分幅度。</p><p><b>回到实验</b>　切换偏置，观察黄色交流曲线。页面的接收电阻接地，实板的交流波形则叠加在新的偏置上。这里讨论的是 G1 差分时钟，另一路 Y1 直接提供 100 MHz 系统时钟。</p><button type="button" id="applyCase" data-values="[300,10,1,1,25]">载入对照参数 ↑</button><p><small>查阅依据　第 14 页 · G1、C204、C206</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>示波器切到 AC 耦合，消失的只是直流吗？</h2>
+<h3><span>01</span>把一个测量任务拆成两部分</h3>
+<p>假设要检查一条电源线上叠加的周期波动。你可能想知道电源的平均电压是否正确，也可能只想放大看看波动有多大。前者需要保留绝对电压，后者更关注围绕平均值的起伏。示波器输入耦合方式决定了哪些信息能进入后面的测量通道。</p>
+<p>本页绿色是直通路径。信号等于直流偏置加上峰值为 1 V 的正弦。偏置为 +1 V 时，绿色曲线从 0 V 到 2 V，峰峰值为 2 V。黄色是经过串联电容后的输出。</p>
+<h3><span>02</span>为什么电容会改变基线</h3>
+<p>把输入接到电容左侧，右侧通过电阻接地。输入突然升高时，电容两端电压不能瞬间跳变，右侧也会随之升高。若输入从此不再变化，电阻会让右侧慢慢回到地电位。于是恒定的部分最终被隔开，持续变化的部分仍能通过。</p>
+<p>这也说明切换后需要等待。图中直接画出了等待结束之后的周期稳态。实际电路若把电阻接到偏置参考，输出中心还会随参考电压改变。</p>
+<h3><span>03</span>从时间尺度理解截止频率</h3>
+<p>电阻与电容的乘积决定一次变化能维持多久。信号变化得很慢时，输出在下一个变化到来前已经衰减。频率高时，输出更容易跟随输入的交流部分。这种低频衰减、高频通过的电路叫高通。</p>
+<p class="calc">1 kΩ 与 10 nF 相乘得到 10 µs。截止频率为 1 / (2π × 10 µs)，约 15.92 kHz。输入 16 kHz 时，输出峰值约 0.71 V，峰峰值约 1.42 V。</p>
+<h3><span>04</span>读懂相位和幅度</h3>
+<p>把偏置设为零，再比较两线向上穿过零点的先后顺序。黄线先到，表示输出相位超前。约 45° 相当于一个周期的八分之一。16 kHz 对应 62.5 µs 周期，因此两处同向过零点相隔约 7.8 µs。</p>
+<h3><span>05</span>用波形检查测量选择</h3>
+<p>切到低频衰减，先把电容调大，看黄色峰值能否重新接近输入。若实际测量的是缓慢漂移、长脉冲平台或低频基线，应留意隔直造成的衰减和平台下垂。信号已经在前端失真时，增加后端采样率也无法把它还原。</p>
+<details><summary>想一想　若黄色曲线围绕 0 V 摆动，能据此认为被测点没有直流偏置吗？</summary><p>不能。不同的直流偏置可能得到相同的稳态交流波形。要知道原始基线，应看直通路径的平均值。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="sampling.html">延伸实验 · ADC 采样 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>理想电压源经串联电容 C 驱动对地电阻 R，构成一阶高通。截止频率 fᶜ = 1/(2πRC)，幅度比为 f/√(f² + fᶜ²)。</p><p>本页假设接收端偏置为 0 V，忽略切换瞬间充放电和探头负载。</p></article><article class="box"><h2>再做一次对照</h2><p>选择截止附近，检查幅度约为 0.707、相位超前约 45°。再减小电容，看低频信号如何衰减。</p><p>测电源纹波常需去掉直流分量。要测基线漂移，应保留 DC 耦合，并留意示波器的输入范围。</p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://ez.analog.com/precision-technology-signal-chains/precision-low-power-signal-chains/a/compact-low-power-precision-tech-notes/CL759/what-is-the-difference-between-ac-coupled-and-dc-coupled-sensors" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["输入频率",1,1000,1,"kHz"],["耦合电容",1,100,1,"nF"],["负载电阻",1,10,0.5,"kΩ"],["直流偏置",-2,2,0.1,"V"]],
+[["通带",300,10,1,1,25],["截止附近",16,10,1,1,25],["低频衰减",2,10,1,1,25]],100,([ f,c,r,b],k)=>{
+let fc=1000/(2*pi*r*c),g=f/Math.hypot(f,fc),p=Math.atan(fc/f),u=i=>b+Math.sin(i*pi*.06),a=i=>g*Math.sin(i*pi*.06+p),x=i=>60+6.7*i,y=t=>151-39*t
+txt(16,21,'DC 直通',A);txt(200,21,'AC 耦合',B);txt(745,21,'正弦稳态　·　1 V 峰值',C,'end')
+for(let i=-3;i<=3;i++){line(60,y(i),730,y(i));txt(8,y(i)+5,i+' V')}
+for(let h of [u,a]){curve(501,i=>[x(i/5),y(h(i/5))],h===u?A:B);dot(x(k),y(h(k)),h===u?A:B)}
+line(x(k),30,x(k),270,'white')
+for(let i=0;i<=3;i++)txt(x(i*100/3),305,fmt(i*1000/f)+' µs',C,'middle')
+report([['截止频率',fmt(fc)+' kHz'],['幅度比',fmt(g,3)],['相位超前',fmt(p*180/pi,1)+'°']], '当前 DC 输出 '+fmt(u(k))+' V，AC 输出 '+fmt(a(k))+' V。'+(f<fc?'输入低于截止频率，交流分量也会被明显削弱。':'调节偏置，观察哪条波形的中心变化。'))
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

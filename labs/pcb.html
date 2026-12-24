@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>PCB 串扰与回流路径 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 09　/　布局布线</small><h1>PCB 串扰与回流路径</h1><p>并行走线上的快速电压变化可通过寄生电容耦合。参考平面的连续性还会影响高频回流路径。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先看顶视图的黄色主动线 A 和蓝色邻线 B，再切到“回流绕行”。绿色线代表参考层上的回流示意。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="PCB 串扰与回流路径交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　布线检查示例</small><h2>检查 RGMII 时，先在板上找哪几根线？</h2><p><b>千兆以太网采集卡系列</b></p><p>在 U15 附近先圈出发送时钟 GTX_CLK 与 TXD，再单独圈出接收时钟 RX_CLK 与 RXD。两组时钟跟随各自方向的数据走。时钟频繁翻转，靠得很近的平行数据线可能拾取干扰。</p><a href="circuits/eth.png" target="_blank" rel="noopener"><img src="circuits/eth.png" alt="千兆以太网采集卡系列 · 500M 与 1G 共用底板原理图第 5 页 · U15 KSZ9031RNXIC" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">打开 PCB 时，沿同一组线检查三个位置。先找平行距离最长的一段，再看下方参考平面是否连续，最后看换层处回流电流能否就近换层。即使两条线等长，回流绕行也会增大环路面积。</p><p><b>回到实验</b>　对照参数故意设置跨槽，先只改为完整地平面，再缩短平行长度。原理图能确认信号关系，无法据此断定实板跨槽或测得了图中的串扰。</p><button type="button" id="applyCase" data-values="[1,2,80,0.5,48]">载入对照参数 ↑</button><p><small>查阅依据　500M 与 1G 共用底板原理图第 5 页 · U15 KSZ9031RNXIC</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>没有接在一起的两根走线，为什么也会互相影响？</h2>
+<h3><span>01</span>从邻线上的小尖峰开始</h3>
+<p>假设 FPGA 输出时钟经过一段排线，旁边是暂时保持低电平的控制线。示波器触发在时钟上升沿时，控制线上也出现了一个小尖峰。两条线之间即使没有铜箔连接，变化的电场和磁场仍能传递能量，这就是串扰的一种表现。</p>
+<p>正在翻转的线路叫主动线，受到影响的线路叫受扰线。本页只画一次上升沿，以便把这两者的时间关系看清楚。</p>
+<h3><span>02</span>为什么重点看边沿</h3>
+<p>两条导体之间有小的寄生电容。若邻线电位暂时近似固定，耦合电流与主动线电压变化率成正比。电压停在高位时，纵然数值大，变化率却接近零。电压快速翻转时，即使重复频率很低，也可能产生短而强的耦合。</p>
+<p class="calc">用一个假设值做量纲检查。若互电容为 0.2 pF，电压在 1 ns 内变化 1 V，平均耦合电流约 0.2 mA。边沿用时缩短为 0.5 ns，平均电流就变为约 0.4 mA。</p>
+<p>这些电流最终产生多大的电压，要看邻线的阻抗、端接和传播。下图蓝色脉冲只表示时间分布，每次都按自身峰值缩放。要比较相对强弱，请读“电容耦合趋势”一栏。</p>
+<h3><span>03</span>一次只改变一个几何条件</h3>
+<p>选紧邻并行，初始相对指标为 1.6。只将平行长度由 80 mm 改为 40 mm，指标降到 0.8。再把线距由一倍改为两倍线宽，指标为 0.4。这里的反比关系是为了学习趋势而选的近似，实际走线还取决于到参考层的距离等因素。</p>
+<h3><span>04</span>回流路径藏在哪里</h3>
+<p>电流必须闭合。高速信号沿走线向前传播时，回流通常集中在附近连续参考平面上、走线投影周围。跨越长槽会迫使高频回流另找路径，可能使环路面积增大。图中的绿色折线标记绕行方向，实际电流分布在一片区域内。</p>
+<h3><span>05</span>检查采集卡时怎么做</h3>
+<p>先找到主动线和受扰线距离最近且并行较长的位置，切换显示相邻参考层，再看换层过孔附近是否有连续回流通道。若示波器看到异常，也要排除探头长地线引入的假尖峰。</p>
+<details><summary>想一想　切换开槽后，为什么趋势数字没有变？</summary><p>这里的数字只估计电容耦合随长度、间距和边沿的变化。开槽演示的是回流几何关系。它对实际电压的影响还需要叠层、互感、阻抗及端接等信息。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="line.html">延伸实验 · 阻抗匹配 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>用 i = Cₘ × dV/dt 理解耦合电流。这里用平行长度 / 100 mm ÷ 相对线距 ÷ 边沿时间（ns）作趋势示意，时间参数控制双曲正切的过渡尺度。</p><p>开槽只改变回流示意。模型未计算互感、平面阻抗和端接，不能预测真实串扰电压。</p></article><article class="box"><h2>再做一次对照</h2><p>固定边沿时间，先将平行长度减半，再增大间距。最后切到跨越开槽，观察绿色路径如何绕行。</p><p>检查采集卡 PCB 时，可先沿 ADC 输出时钟看相邻走线，再切换到参考层，检查连接器和过孔附近的参考平面是否连续。</p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://www.ti.com/lit/an/scaa082a/scaa082a.pdf" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["参考平面",["完整地平面","跨越开槽"]],["相对线距",1,6,0.5,"倍线宽"],["平行长度",10,100,5,"mm"],["边沿时间",0.2,5,0.1,"ns"]],
+[["紧邻并行",0,1,80,0.5,48],["增大线距",0,5,80,0.5,48],["回流绕行",1,2,80,0.5,48]],100,([ gap,s,l,tr],k)=>{
+let end=195+5*l,h=63+6*s,c=(l/100)/(s*tr),v=i=>Math.tanh((i-48)/tr/4)
+rect(30,32,730,143,'#155457');if(gap)rect(210,32,22,105,'#102e40')
+txt(30,22,'俯视投影　·　信号层与下方参考平面',A)
+line(55,58,735,58,B,5);line(195,h,end,h,C,4);txt(750,h+5,'B',C);txt(750,60,'A',B)
+let pts=gap?[[735,71],[250,71],[250,152],[190,152],[190,71],[55,71]]:[[735,71],[55,71]]
+curve(pts.length,i=>pts[i],A,2);txt(490,158,'← 回流路径示意',A)
+txt(15,214,'A',B);txt(15,276,'B',C);line(55,284,735,284)
+curve(201,i=>[55+3.4*i,216-22*v(i/2)],B)
+curve(201,i=>[55+3.4*i,284-30*(1-v(i/2)**2)],C)
+line(55+k*6.8,184,55+k*6.8,308,'white')
+txt(735,310,'边沿附近的归一化响应',C,'end')
+report([['电容耦合趋势',fmt(c,3)],['回路',gap?'绕开槽口':'沿线下方'],['光标位置',fmt((k-48)/10,1)+' ns']], '黄色 A 是主动线，蓝色 B 是邻线。B 的曲线按自身峰值归一化，趋势值随线距、长度和边沿改变。'+(gap?'开槽迫使回流绕行，增加环路面积。':'连续参考面有助于缩小高频回路。'))
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

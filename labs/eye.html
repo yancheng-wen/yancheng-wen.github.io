@@ -1,0 +1,44 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>眼图分析 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 06　/　链路质量</small><h1>眼图分析</h1><p>把不同码型按同一比特时钟对齐并叠加，观察横向时间余量和纵向电压余量。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选择“清晰眼图”，把白线放在 0.50 UI，再向左挪到 0.10 UI。观察两个黄点之间还剩多少距离。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="眼图分析交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　接收逻辑</small><h2>训练时为什么不选第一个读对的位置？</h2><p><b>四通道 250 MSPS 示波器采集卡</b></p><p>已知测试码就像一把尺子。接收逻辑改变输入延迟，每换一个位置就核对读回的数据。连续正确的区间表示采样点可以移动的范围，两端靠近容易出错的边沿。</p><a href="circuits/ads.png" target="_blank" rel="noopener"><img src="circuits/ads.png" alt="四通道 250 MSPS 示波器采集卡 · ADS4249_DATA.v · IDELAYE2 延迟扫描与测试码比较" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">在 0～31 档中，假设第 6～22 档连续读对，取中点 (6 + 22) ÷ 2 = 14。此时向两边各有 8 档调整空间。第 6 档也读对，但往左一步就出了窗口。</p><p><b>回到实验</b>　逐步增加边沿抖动，观察眼睛在水平方向如何闭合。扫描测试码只检查一组判决条件，不能给出完整眼高。这里的 6～22 是举例，图中没有实测眼图。</p><button type="button" id="applyCase" data-values="[4,4,10,50]">载入对照参数 ↑</button><p><small>查阅依据　ADS4249_DATA.v · IDELAYE2 延迟扫描与测试码比较</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>一条波形怎样叠成一只“眼睛”？</h2>
+<h3><span>01</span>先想象示波器上只有一条线</h3>
+<p>接收端每隔一个码元时间就要回答一次“现在是高还是低”。连续发送 000、010、110 时，正在观察的那一位前后可能相同，也可能发生翻转。把长记录按统一的时钟节拍切成很多小段，再让它们的时间原点重合，就能同时看到不同前后文的影响。</p>
+<p>本页每段长 2 UI，中央 0 到 1 UI 是待判决的一位，两边各多看半位。绿色线条是不同片段在同一时刻可能出现的轨迹，中央较空的区域就像眼睛。亮度受叠加次数影响。</p>
+<h3><span>02</span>先竖着看，再横着看</h3>
+<p>固定白线时，黄色上点是当前采样位置所有应为高的样本里最低的一个，下点是所有应为低的样本里最高的一个。若在两者之间画一条水平判决线，当前样本就能被区分。蓝色横线给出零门限，未必恰好处在这个间隔的正中。</p>
+<p class="calc">假设高电平最低为 +0.6，低电平最高为 −0.4，开口就是 0.6 − (−0.4) = 1.0。使用零门限时，靠近低电平一侧只剩 0.4 的余量。图中幅度经过归一化。</p>
+<p>固定门限后再沿时间方向移动，观察从哪一刻开始能分清高低，到哪一刻又开始混在一起。这个时间范围有助于理解为什么接收器要调整采样相位。</p>
+<h3><span>03</span>把三种影响分开做实验</h3>
+<p>回到清晰眼图，只增加边沿抖动。每次翻转发生的时间略有不同，交叉点会向左右散开。再复位，只增加噪声，观察原来集中的高低电平变厚。前一个主要影响采样时机，后一个主要影响电压判决空间。</p>
+<p>最后增加通道时间常数。连续几个 1 给波形留下充分的上升时间，夹在两个 0 之间的单个 1 却可能来不及升高。同样是一个 1，电压还取决于前面的比特，这叫码间干扰。</p>
+<h3><span>04</span>眼图能回答什么问题</h3>
+<p>本页重复使用同一批伪随机数据，方便只换一个参数。若两个黄点次序颠倒，这组样本在该时刻已经无法靠单一门限完全分开。实际链路验收还要看记录长度、测量带宽、时钟基准及允许误码率。</p>
+<details><summary>想一想　如果中央开口为正，能直接断定链路零误码吗？</summary><p>不能。这里只叠加 96 段，极少发生的抖动或噪声可能没出现。还要确认实际接收器的门限和采样时刻在开口内。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="diff.html">延伸实验 · 差分信号传输 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>每段包含两个 UI，中央码元从 0 到 1 UI。模型用固定种子的伪随机码、均匀边沿偏移、一阶低通和有界噪声构造波形，幅度以理想高电平为 1。</p><p>前一个码元尚未稳定就进入下一位时，会产生码间干扰。</p></article><article class="box"><h2>再做一次对照</h2><p>选择水平闭合，向边沿挪动光标。然后减小抖动，增大通道时间常数，观察眼睛中央的变化。</p><p>这里以有限样本极值之差估计开口。真实高速接口验收还要定义带宽、时钟恢复、掩模和误码率目标。</p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://www.tek.com/en/documents/application-note/jitter-timing-fundamentals" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["边沿抖动",0,42,2,"% UI"],["噪声幅度",0,60,2,"%"],["通道时间常数",3,100,1,"% UI"]],
+[["清晰眼图",4,4,10,50],["水平闭合",40,4,12,50],["垂直闭合",8,50,65,50]],100,([ j,n,r],k)=>{
+let seed=12345,rand=()=>((seed=seed*16807%2147483647)/2147483647)*2-1
+let hi=Infinity,lo=-Infinity,x=i=>50+i*3.5,y=v=>156-77*v
+txt(50,23,'96 段叠加　·　相对幅度',A);txt(742,23,'白线为采样相位',B,'end')
+for(let a=0;a<96;a++){
+let bits=seq(5,()=>rand()>0?1:-1),edges=seq(4,i=>i*100-50+rand()*j),v=bits[0],z=0,pts=[]
+for(let i=-100;i<=200;i++){if(i>=edges[z])z++;v+=(bits[z]-v)*(1-Math.exp(-1/r));let h=v+rand()*n/100;if(i>=0)pts.push([x(i),y(h)]);if(i===50+k){if(bits[2]>0)hi=Math.min(hi,h);else lo=Math.max(lo,h)}}
+curve(201,i=>pts[i],'#67f2cc42',1.15)}
+line(x(50+k),31,x(50+k),284,'white');line(50,156,750,156,C)
+for(let i=0;i<=4;i++)txt(x(i*50),308,fmt(i/2-.5,1)+' UI',C,'middle')
+for(let h of [hi,lo])dot(x(50+k),y(h),B)
+report([['采样相位',fmt(k/100)+' UI'],['高电平下界',fmt(hi)],['低电平上界',fmt(lo)],['开口估计',fmt(hi-lo)]],hi<=lo?'这批样本在光标处已交叠，单一门限不能把它们全部分开。':'两个黄点之间是这批样本的判决空间。移动采样点，寻找较大的开口。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

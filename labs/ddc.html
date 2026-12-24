@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>数字下变频 DDC · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 25　/　数字信号处理</small><h1>数字下变频 DDC</h1><p>把载波移到基带，比较混频、滤波与抽取后的样点</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>从零中频开始，只把输入提高 2 MHz。观察最下一排从两条直线变成互相错开的波形。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="数字下变频 DDC交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　工程对比 · 拓展示例</small><h2>从已有的平均抽取理解下变频还需要哪一步</h2><p><b>四通道 250 MSPS 示波器采集卡</b></p><p>示波器采集链可以将每四个样本平均后输出一次。它适合帮助理解“降低样本数量”，但不会自动把任意高频中心搬到零附近。这里借用它的四倍抽取比例，讨论如果要保留一个窄带信号还要做什么。</p><p class="calc">假设按本页 96 MSPS 输入，关注 26 MHz。直接四倍抽取后只剩 24 MSPS，26 MHz 会折到 2 MHz。先与 24 MHz 本振正交混频也能看到 2 MHz，但这次它代表目标相对本振的有符号差频。</p><p><b>回到实验</b>　把输入改为 22 MHz。观察 Q 的翻转，再想想只看实信号频率会丢掉什么信息。混频与理想滤波属于新增教学对照，没有将它们标为示波器已实现的功能。</p><button type="button" id="applyCase" data-values="[26,24,4,16]">载入对照参数 ↑</button><p><small>查阅依据　示波器采样链 · 平均抽取；对照本页数字本振模型</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>为什么高速采集以后还能降低数据率？</h2><h3><span>01</span>把关心的频段移到零附近</h3><p>假设 ADC 每秒采样 9600 万次，你需要观察的是 24 MHz 附近的微小频率变化。直接丢掉大部分采样点会造成混叠。数字下变频先把目标频段平移，再限制带宽，最后降低输出速率。</p><h3><span>02</span>本振怎样参与计算</h3><p>本振是内部产生的参考波。把输入余弦乘以两倍的本振余弦，三角恒等式告诉我们结果包括差频和和频。中间黄线同时含有这两项。再与负的两倍正弦相乘，可得到另一个正交分量。</p><p class="calc">26 MHz 与 24 MHz 混频产生 2 MHz 和 50 MHz。96 MSPS 下后者表现为 46 MHz，离低频目标很远。</p><div id="ex"></div><h3><span>03</span>滤波以后如何判断方向</h3><p>本页对单音直接保留理想差频，等效于去掉高频项。I 为差频余弦，Q 为差频正弦。只看 I，正负差频长得一样。把输入从 26 改为 22，观察蓝色 Q 的方向翻转。</p><p>当输入与本振同频且初相相同，输出为 I 等于 1、Q 等于 0。它表示稳定的幅度和相位，信号没有消失。</p><h3><span>04</span>抽取前要留多少带宽</h3><p>抽取四倍后输出每秒 2400 万组复数样本，允许的对称基带范围约为正负 12 MHz。实际滤波器还需留出过渡带。第三个预设故意保留越界目标，展示跳点造成的歧义。</p><p>实际还要计入 I 与 Q 两路位宽、乘法增益和滤波延迟。这里只展示离散点之间的连线，不模拟真实滤波器过渡过程。</p><details><summary>想一想　输出采样率降低四倍，传输字节数也一定降低四倍吗？</summary><p>若输入为一路实数，输出为两路等位宽的 I 和 Q，四倍抽取后数据量约为原来的二分之一，还未计算打包开销。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="filter.html">延伸实验 · 数字滤波器 →</a><a target="_blank" rel="noopener" href="https://www.analog.com/media/en/technical-documentation/data-sheets/ad9213.pdf">技术资料 ↗</a></div></div></div></main><script src="lab.js"></script><script>
+const {sin,cos,abs,round,floor,log10,min,max,sqrt}=Math
+function trace(label,y,f,col,scale=36){
+txt(7,y+5,label,col);line(110,y,756,y);curve(801,i=>[110+i*.8,y-scale*f(i/800)],col)
+}
+function cursor(t,l=''){line(110+640*t,25,110+640*t,281,'white');txt(110,308,l,C)}
+function show(stats,msg,calc){
+report(stats,msg)
+$('ex').innerHTML='<p class="calc"><b>代入当前参数</b><br>'+calc+'</p>'
+}
+
+lab([["输入", 18, 30, 1, "MHz"], ["本振", 18, 30, 1, "MHz"], ["抽取倍数", 1, 8, 1, ""]],
+[["零中频", 24, 24, 4, 16], ["保留差频", 26, 24, 4, 16], ["抽取过快", 30, 18, 8, 16]],64,([a,b,c],k)=>{
+let w=(f,i)=>2*pi*f*i/96,u=i=>cos(w(a,i)),v=i=>2*u(i)*cos(w(b,i)),d=i=>cos(w(a-b,i)),q=i=>sin(w(a-b,i))
+for(let [name,h,g,col,s] of [['输入',59,u,A,31],['混频 I',151,v,B,19],['滤后 I/Q',242,d,A,34],['',242,q,C,34]]){txt(5,h,name,col);curve(65,i=>[110+i*10,h-s*g(i)],col,1.4)}
+for(let i=0;i<=64;i+=c)dot(110+i*10,242-34*d(i),B,4)
+cursor(k/64,'横轴为原采样序号　·　黄点表示留下的 I 样本')
+show([['差频',a-b+' MHz'],['和频',a+b+' MHz'],['输出',96/c+' MSPS']],abs(a-b)>=48/c?'目标达到或超出输出半采样率，存在频率歧义。':'目标在输出基带内。下方绿线为 I，蓝线为 Q。','输入 '+a+' MHz 减本振 '+b+' MHz。保留每 '+c+' 点中的一点，输出半采样率为 '+fmt(48/c)+' MHz。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

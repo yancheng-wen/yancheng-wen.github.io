@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>FPGA 时序分析 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 02　/　数字设计</small><h1>FPGA 时序分析</h1><p>数据从 FF1 出发，到达 FF2 时要赶上下一拍，同时不能破坏这一拍的旧数据。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选择“正常路径”。先找到 FF1 在 0 ns 的上升沿，再找 FF2 在 0 ns 和 5 ns 的两个上升沿。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="FPGA 时序分析交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　实现报告</small><h2>建立时间有余量，保持时间还要查吗？</h2><p><b>四通道 500 MSPS 千兆以太网采集卡</b></p><p>从触发器发出的数据必须赶在下一次采样前到达，同时也不能太早改变，让当前这次采样来不及锁住旧值。前者看最慢路径，后者看最快路径。</p><p class="calc">这次实现记录的 WNS 为 +0.305 ns，WHS 为 +0.051 ns。换算后是 305 ps 和 51 ps。两个最差值可能来自不同路径，不能相加当成一个采样窗口。</p><p><b>回到实验</b>　载入假设的 200 MHz 路径，先只调高频率，再复位并增大捕获时钟偏斜。观察哪一次让保持余量变小。报告描述已约束路径的检查结果，页面用单条路径解释变化方向。</p><button type="button" id="applyCase" data-values="[200,4,0.45,0,60]">载入对照参数 ↑</button><p><small>查阅依据　500M_ETH_caijiban · README 留存的实现时序摘要</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>为什么同一条数据路径，既怕太慢，又怕太快？</h2>
+<h3><span>01</span>先跟踪两个连续的数据</h3>
+<p>想象有两个由同一个时钟驱动的寄存器 FF1 和 FF2，中间接了一段运算逻辑。每次时钟上升沿，寄存器采样输入，稍后才把新值送到输出。假设 FF1 原来输出 A，在 0 ns 这一拍开始送出 B。此时 FF2 应当收下 A。到下一拍，FF2 才应该收下 B。</p>
+<p>因此要问两件事。B 来得太早，会不会破坏 FF2 对 A 的采样？B 来得太晚，下一拍还能不能收到它？前一个问题对应保持时间 Hold，后一个对应建立时间 Setup。</p>
+<h3><span>02</span>读懂四条轨迹和两条色带</h3>
+<p>绿色是发射时钟，蓝色是捕获时钟，竖直上跳表示上升沿。两条黄色轨迹表示同一路径可能的最早和最晚变化时刻。它们代表不同延迟条件，不能当作同一次采样看到的两根数据线。</p>
+<p>靠近 0 ns 的色带表示 FF2 收下 A 后仍要求输入稳定的时间。下一拍之前的色带表示 B 必须已经稳定的时间。数据从 FF1 出发到 FF2 输入端，要经历寄存器输出延迟、组合逻辑延迟和布线延迟。</p>
+<h3><span>03</span>跟着默认参数算一遍</h3>
+<p>200 MHz 表示每秒两亿个周期。一个周期是 5 ns。先看最晚路径，B 到达时刻为 4.00 ns，而下一拍前要留出 0.30 ns。再看最早路径，B 最早会在 0.45 ns 到达，需等旧数据保持完 0.15 ns。</p>
+<p class="calc">建立检查　最迟允许 5.00 − 0.30 = 4.70 ns，剩余 4.70 − 4.00 = 0.70 ns。<br>保持检查　最早允许 0.15 ns，剩余 0.45 − 0.15 = 0.30 ns。</p>
+<p>这里的剩余时间叫裕量（Slack）。恰好为零表示刚好达到模型的要求，负值的绝对值表示还差多少时间。</p>
+<h3><span>04</span>只动一个滑杆，观察相反的变化</h3>
+<p>把捕获时钟偏斜调到 +0.50 ns。偏斜是同一时钟沿到达 FF2 与 FF1 的时间差。现在 FF2 的两个上升沿都右移了。B 可以在更晚的时刻到达，但 A 也必须多维持一段时间。</p>
+<p class="calc">建立裕量变为 1.20 ns。保持裕量变为 −0.20 ns。现在把频率降到 100 MHz，下一沿推迟了，同沿的保持要求仍然不变。</p>
+<h3><span>05</span>在 Vivado 报告中对应到哪里？</h3>
+<p>先找起点寄存器和终点寄存器，确认发射时钟和捕获时钟。再比较数据到达时间与要求时间。建立分析看最大延迟路径，保持分析看最小延迟路径。若逻辑层数太多，可考虑流水线并核对新增的周期延迟。若保持失败，应先查时钟关系、约束和实现后的最短路径。</p>
+<details><summary>想一想　为什么调低频率救得了这里的建立违例，却救不了保持违例？</summary><p>降频拉远了下一次捕获沿。保持检查比较的是同一次发射和捕获附近的新旧数据交接，当前模型中这个间隔与周期无关。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="fifo.html">延伸实验 · 跨时钟域与异步 FIFO →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>以发射沿为 0，捕获沿晚到记为正偏斜 s。周期 T = 1000 / 频率（MHz），时间单位为 ns。</p><p>建立裕量 = T + s − 0.30 − 最晚到达。<br>保持裕量 = 最早到达 − s − 0.15。</p><p>固定建立和保持时间是教学假设，未加入不确定度、跨周期例外和工艺角差异。</p></article><article class="box"><h2>再做一次对照</h2><p>先选正常路径，再把偏斜提高 0.5 ns。建立裕量增加了多少？保持裕量为何变负？</p><p>选保持违例并调低频率。保持检查用的是同一沿，降低频率不能修复它。实际工程应在 Vivado 中分开检查最大与最小延迟路径。</p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://docs.amd.com/r/en-US/ug906-vivado-design-analysis" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["时钟频率",100,500,10,"MHz"],["最晚到达",1,7,0.1,"ns"],["最早到达",0.1,1,0.05,"ns"],["捕获时钟偏斜",-0.8,0.8,0.05,"ns"]],
+[["正常路径",200,4,0.45,0,60],["建立违例",250,4.4,0.45,0,60],["保持违例",200,4,0.45,0.5,20]],100,([ f,max,min,s],t)=>{
+let T=1000/f,su=T+s-.3-max,h=min-s-.15,end=Math.max(T+s+1,max+1),x=v=>100+650*(v+1)/(end+1)
+for(let i=0;i<end;i++){line(x(i),40,x(i),278);txt(x(i),301,i+'','white','middle')}
+txt(7,301,'ns');txt(10,23,'FF1 发射　→　数据路径（含时钟到 Q）　→　FF2 捕获')
+for(let [y,d,c,k] of [[80,0,A,'FF1 CLK'],[151,s,C,'FF2 CLK']]){
+txt(7,y,k,c);let last=-1
+for(let v=d;v<end;v+=T){line(x(last),y,x(v),y,c,2);line(x(v),y,x(v),y-30,c,2);last=Math.min(end,v+T/2);line(x(v),y-30,x(last),y-30,c,2);line(x(last),y-30,x(last),y,c,2)}line(x(last),y,x(end),y,c,2)}
+for(let [d,lim,c] of [[s,s+.15,h],[T+s-.3,T+s,su]])rect(x(d),158,x(lim)-x(d),115,c<0?R:A)
+txt(8,209,'最早',B);txt(8,263,'最晚',B)
+for(let [y,d] of [[209,min],[263,max]]){line(x(0),y,x(d),y,B,2);line(x(d),y,x(d),y-23,B,2);line(x(d),y-23,x(end),y-23,B,2)}
+let now=t*end/100;line(x(now),35,x(now),280,'white')
+report([['Setup 裕量',fmt(su)+' ns'],['Hold 裕量',fmt(h)+' ns'],['光标',fmt(now)+' ns']],(su<0?'建立违例，数据到得太晚。':'建立满足。')+(h<0?'保持违例，新数据变化过早。':'保持满足。')+' 两条黄色轨迹分别表示最快和最慢情况。竖条标出同沿保持窗口与下一沿建立窗口。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

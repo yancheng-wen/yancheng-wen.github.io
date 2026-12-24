@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>FFT 与窗函数 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 10　/　信号处理</small><h1>FFT 与窗函数</h1><p>从同一段正弦数据计算单边 FFT，观察采样记录首尾不能周期衔接时，能量如何散到邻近频点。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选择“整周期”，先看上面的时域记录，再切换“非整周期”。这两次只改变了输入频率。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="FFT 与窗函数交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　归档 XSim 仿真</small><h2>同一段输入，为什么第 24 个频点降低了？</h2><p><b>FFT 频谱分析与加窗接口工程</b></p><p>为了把信号源的变化排除，工程用 ROM 重放相同的 256 点正弦记录。矩形窗系数取 32768，周期 Hann 窗按每个位置给不同权重。乘积右移 15 位后再转为浮点送进 XFFT。</p><p class="calc">原仿真在第 24 点读到的幅值从约 64308 降到 915。周期 Hann 窗的相干增益约为 0.5，补偿后约为 1830，仍远低于矩形窗。比较远端泄漏时，应先统一幅值标尺。</p><p><b>回到实验</b>　载入 256 点的非整周期例子，再在矩形窗与 Hann 之间切换。网页已经补偿相干增益，不能再乘二。页面是对照实验，未使用工程 ROM 的原始输入。</p><button type="button" id="applyCase" data-values="[10.25,2,1,24]">载入对照参数 ↑</button><p><small>查阅依据　28-fft-window · rtl/pipeline.v、仿真记录</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>为什么信号源只发了一个频率，频谱上却有一排线？</h2>
+<h3><span>01</span>从一段有限记录开始</h3>
+<p>示波器告诉你电压什么时候升高，频谱则告诉你这段变化里包含哪些重复节奏。离散傅里叶变换会用一组规定频率的正弦和余弦去比较采样记录，找出各频率的强度和相位。FFT 是快速计算这个变换的方法。</p>
+<p>这里上方绿色曲线是送进 FFT 的样本，黄色曲线表示窗函数给每个位置分配的权重。下方每根蓝线是一个可以直接计算的频率位置，称为频点。黄色竖线是读数光标，不是额外的信号。</p>
+<h3><span>02</span>频点为什么不能随意选择</h3>
+<p>假设记录长度为 N 点，每秒采 fₛ 点。把这段记录周期性重复，恰好在一段里完成一圈的频率是 fₛ/N，完成两圈、三圈的频率就是它的整数倍。频点之间的距离由记录时长决定。</p>
+<p class="calc">128 kS/s 记录 128 点，时长为 1 ms，频点间隔为 1 kHz。16 kHz 恰好完成 16 圈，峰值落在第 16 个频点。实数信号的正负频谱对称，这里只画 0 到 64 kHz。</p>
+<h3><span>03</span>非整周期为什么会泄漏</h3>
+<p>换成 16.5 kHz，记录只有 16 圈半。把结尾和下一段开头接起来时，波形很难保持原来的连续节奏。用整数圈的频率去表示它，就要动用相邻甚至更远的频点。这种能量向周围扩散的现象叫频谱泄漏。</p>
+<p>选择矩形窗时每个样本权重相同。切换 Hann 窗后，两端被压低，拼接处的突变减弱。距离峰值较远的旁瓣通常降低，但主峰附近的主瓣会变宽。想分辨相邻的两个音调时，主瓣宽度同样重要。</p>
+<h3><span>04</span>如何解读负的 dB</h3>
+<p>下方纵轴比较谱线幅度与参考幅度。幅度比转为分贝要取 20 倍常用对数。−20 dB 表示幅度为参考的十分之一，−40 dB 表示百分之一。负号描述相对大小，不代表负电压。</p>
+<h3><span>05</span>用更长记录做对照</h3>
+<p>把频率保留在 16.5 kHz，改用矩形窗并选 256 点。此时记录持续 2 ms，包含 33 个周期，频点间隔变成 0.5 kHz。现在 16.5 kHz 正好落在第 33 点。比较时注意窗口、记录长度和输入幅度要分别控制。</p>
+<details><summary>想一想　为什么给 128 个样本在末尾补 128 个零，不能得到同样的效果？</summary><p>补零可以更密地观察已有记录的频谱，却没有测到后面新的周期。实际采 256 点增加了观测时长，两种做法对分辨相近频率的帮助不同。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="metrics.html">延伸实验 · ADC 性能指标 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>频点间隔 Δf = fₛ / N。这里使用周期窗，按窗系数总和校正相干增益，除直流和奈奎斯特点外幅值乘二，0 dB 对应峰值为 1 的整周期正弦。</p><p>窗函数降低远端旁瓣，同时会展宽主瓣。</p></article><article class="box"><h2>再做一次对照</h2><p>在 128 点下把输入从 16 改为 16.5 kHz。换成 Hann 窗，注意远离主峰的频点。再把记录改为 256 点，观察 16.5 kHz 是否恰好落到频点上。</p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://www.analog.com/media/en/training-seminars/design-handbooks/Data-Conversion-Handbook/Chapter5.pdf" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["输入频率",5,45,0.25,"kHz"],["记录长度",["64 点","128 点","256 点"]],["窗函数",["矩形窗","Hann","Hamming","Blackman"]]],
+[["整周期",16,1,0,32],["非整周期",16.5,1,0,32],["抑制旁瓣",16.5,1,1,32]],128,([ f,m,w],k)=>{
+let n=64<<m,W=seq(n,i=>{let a=2*pi*i/n;return [1,.5-.5*Math.cos(a),.54-.46*Math.cos(a),.42-.5*Math.cos(a)+.08*Math.cos(2*a)][w]}),v=W.map((a,i)=>a*Math.sin(2*pi*f*i/128))
+function fft(u){let l=u.length;if(l==1)return [[u[0],0]]
+let a=fft(u.filter((_,i)=>!(i%2))),b=fft(u.filter((_,i)=>i%2))
+return seq(l,i=>{let j=i%(l/2),t=-2*pi*i/l,[x,y]=b[j];return [a[j][0]+x*Math.cos(t)-y*Math.sin(t),a[j][1]+y*Math.cos(t)+x*Math.sin(t)]})}
+let sum=W.reduce((a,b)=>a+b),db=fft(v).slice(0,n/2+1).map(([x,y],i)=>20*Math.log10(Math.max(1e-8,Math.hypot(x,y)*(i&&i<n/2?2:1)/sum))),j=Math.round(k*n/256)
+txt(12,22,'加窗后采样值',A);txt(740,22,'采样率 128 kS/s',C,'end')
+curve(n,i=>[70+i*680/(n-1),78-45*v[i]])
+curve(n,i=>[70+i*680/(n-1),78-45*W[i]],B,1)
+for(let a=0;a<=80;a+=20){txt(10,161+1.5*a,-a+' dB');line(70,156+1.5*a,750,156+1.5*a)}
+db.forEach((d,i)=>line(70+i*1360/n,276,70+i*1360/n,156-1.5*Math.max(-80,d),i===j?B:C,3))
+line(70+j*1360/n,143,70+j*1360/n,282,B)
+for(let i=0;i<5;i++)txt(70+i*170,306,i*16+' kHz',A,'middle')
+report([['频点间隔',128/n+' kHz'],['记录周期数',fmt(n*f/128)],['光标频率',fmt(128*j/n)+' kHz'],['幅度',fmt(db[j],1)+' dB']], '峰值频点 '+fmt(db.indexOf(Math.max(...db))*128/n)+' kHz。黄色包络是窗函数，频谱黄线落在最近频点。显示下限 −80 dB，数值下限 −160 dB。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

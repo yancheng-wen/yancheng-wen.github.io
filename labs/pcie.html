@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>PCIe 数据传输 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 26　/　高速通信与数据传输</small><h1>PCIe 数据传输</h1><p>拆解 Gen2 采集卡的一次 DMA 写入，估算链路带宽</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先对比小包和大包，再把通道指数降到 0。观察传输相同数据时开销比例和时间怎样改变。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="PCIe 数据传输交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　采集卡带宽预算</small><h2>有 Gen2 ×4，为什么还需要 DDR3？</h2><p><b>四通道 250 MSPS 示波器采集卡</b></p><p>从采样端算起，四路每秒各产生 2.5 亿个样点。每点按 16 位存储，合计 4 × 250 × 2 = 2000 MB/s。先按实际存储字宽算，才能和主机搬走的字节数比较。</p><p class="calc">Gen2 每条 Lane 扣除编码后单向上限为 500 MB/s，四条正好 2000 MB/s。只要再算上包头等开销，有效载荷速率就低于连续写入速率。因此板上先循环记录，触发后由主机通过 XDMA 读回捕获区间。</p><p><b>回到实验</b>　载入 ×4、512 字节载荷、4 KiB 数据，先数出 8 个载荷包。把载荷改为 128 字节，看同样的数据要多付多少包头开销。模型简化为单向传送，读回实测速率还受主机与 DMA 调度影响。</p><button type="button" id="applyCase" data-values="[2,2,4,25]">载入对照参数 ↑</button><p><small>查阅依据　示波器采集卡 · data_trans、DDR3 环形缓存、XDMA 读回</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>为什么 PCIe Gen2 ×4 不能直接按 20 GB/s 计算？</h2><h3><span>01</span>用采集卡传一帧数据</h3><p>采集卡先把 ADC 样本暂存在 FPGA 一侧。主机软件准备可供设备访问的缓冲区，并通过驱动安排 DMA。DMA 引擎按目标地址搬运数据，CPU 不必逐个样本读寄存器。这里看的是设备向主机内存写数据的一个方向。</p><h3><span>02</span>先分清传输次数、位和字节</h3><p>每条 Lane 有收发两个方向。Gen2 每个方向每秒 50 亿次传输，采用 8b/10b 编码，每十个线路比特表示八个数据比特。再将八位换算为一个字节。</p><p class="calc">单向每条 Lane 编码后上限为 500 MB/s。通道指数 2 表示 2² 条 Lane，也就是 ×4。页面中 MB 是十进制，KiB 是 1024 字节。</p><div id="ex"></div><h3><span>03</span>为什么分包会损失带宽</h3><p>PCIe 把内存写操作封装成事务层数据包 TLP，每个包除了样本还要带地址、控制和校验信息。这里假设每包固定增加 20 字节作为比较，载荷取 128 × 2 的指数次幂字节。</p><p>4 KiB 分成 128 B 载荷需要 32 包，若改成 512 B 则只需 8 包。实际载荷取决于设备、链路配置、地址边界和协商结果。</p><h3><span>04</span>从估算转到调试</h3><p>先查看实际协商速率和宽度，再核对驱动设置、描述符长度和缓存供数能力。BAR 寄存器常用来启动或读取状态，批量数据则可以走 DMA。</p><p>这里省略流控、链路管理、重放和主机调度开销。动画展示通道分摊，不是串行协议分析仪抓包。</p><details><summary>想一想　持续输入 2 GB/s，Gen2 ×4 能否靠增加 DDR 容量长期维持？</summary><p>编码后的单向上限刚好为 2 GB/s，扣除开销后更低。缓存只能暂时吸收差额，需要降低平均输入量或提高传输能力。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="fifo.html">延伸实验 · 异步 FIFO →</a><a target="_blank" rel="noopener" href="https://docs.amd.com/r/en-US/pg054-7series-pcie/System-Overview">技术资料 ↗</a></div></div></div></main><script src="lab.js"></script><script>
+const {sin,cos,abs,round,floor,log10,min,max,sqrt}=Math
+function trace(label,y,f,col,scale=36){
+txt(7,y+5,label,col);line(110,y,756,y);curve(801,i=>[110+i*.8,y-scale*f(i/800)],col)
+}
+function cursor(t,l=''){line(110+640*t,25,110+640*t,281,'white');txt(110,308,l,C)}
+function show(stats,msg,calc){
+report(stats,msg)
+$('ex').innerHTML='<p class="calc"><b>代入当前参数</b><br>'+calc+'</p>'
+}
+
+lab([["通道指数", 0, 3, 1, ""], ["载荷指数", 0, 3, 1, ""], ["数据量", 1, 16, 1, "KiB"]],
+[["小包", 2, 0, 4, 25], ["大包", 2, 2, 4, 25], ["单通道", 0, 1, 4, 25]],100,([a,b,c],k)=>{
+let lanes=2**a,size=128*2**b,bytes=c*1024,n=bytes/size,rate=500*lanes,eff=size/(size+20)
+txt(10,20,'FPGA 缓存 → DMA 写请求 → PCIe 链路 → 主机内存',A)
+for(let i=0;i<lanes;i++){let y=48+i*21;txt(10,y,'Lane '+i);line(110,y,740,y);for(let j=0;j<8;j++)rect(110+(j*76+k*6)%602,y-11,28,12,j%2?C:A)}
+rect(110,223,620*eff,22,A);rect(110+620*eff,223,620*(1-eff),22,B);txt(110,275,'绿色为载荷，黄色为简化开销')
+show([['协商宽度','×'+lanes],['每包',size+' B'],['包数',n],['载荷上限',fmt(rate*eff)+' MB/s']],'方块示意多条 Lane 并行传输。进度 '+k+'%，不按实际线路速率播放。','5 GT/s × 8/10 ÷ 8 × '+lanes+' = '+rate+' MB/s。理想传输时间 ('+bytes+' + '+n+' × 20) / '+rate+' ≈ '+fmt((bytes+20*n)/rate)+' µs。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

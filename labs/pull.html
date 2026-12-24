@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>上拉、下拉与开漏输出 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 07　/　逻辑偏置</small><h1>上拉、下拉与开漏输出</h1><p>驱动器进入高阻后，电平由外部偏置和节点电容决定。缩小拉电阻可以加快边沿，也会增大驱动电流。</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先选“轻载”，看曲线从 0 V 爬升。再选“长总线”，比较下方的微秒数，注意两图横轴范围不同。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="上拉、下拉与开漏输出交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　底板原理图</small><h2>把一条 I²C 总线分成两个电压域</h2><p><b>双通道 2.5 GSPS 万兆光口采集卡</b></p><p>U27 的 A 侧为 DAC_A_SCL 和 DAC_A_SDA，电源接 1.8 V。B 侧网络改名为 BIAS_A_SCL 和 BIAS_A_SDA，电源接 3.3 V。两侧传递相同的信息，却不要求相同的高电平电压。</p><a href="circuits/lab-iic.png" target="_blank" rel="noopener"><img src="circuits/lab-iic.png" alt="双通道 2.5 GSPS 万兆光口采集卡 · 第 2 页 · U27 TXS0102、MCP4726 偏置控制" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">图上 C361、C362 各接在电源与地之间，是去耦电容。它们不在 SDA 与地之间，不能把 100 nF 填进总线负载电容栏。</p><p><b>回到实验</b>　使用同一组假设的 R、C，分别选择 1.8 V 和 3.3 V。比较相对门限上升时间与拉低电流。这里没有模拟转换器内部的上拉和边沿加速，不能用这组值反推出板上阻值。</p><button type="button" id="applyCase" data-values="[0,4.7,50,1.8,20]">载入对照参数 ↑</button><p><small>查阅依据　第 2 页 · U27 TXS0102、MCP4726 偏置控制</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>为什么把引脚“松开”，信号还要等一会儿才变高？</h2>
+<h3><span>01</span>先区别主动驱动和高阻</h3>
+<p>推挽输出可以主动把引脚拉向电源或地。开漏输出像一个接向地的受控开关，导通时把线拉低，关断时退出驱动。这个退出状态叫高阻。此时引脚没有主动送出高电平，需要外部电路决定电压。</p>
+<p>在一条共用的 I²C 数据线上，多个器件都可以拉低。只要有一个开关导通，线就保持低电平。所有开关都关断后，上拉电阻才有机会把电压拉高。这也解释了为什么发送端释放 SDA 后，接收端可以在应答位把它拉低。</p>
+<h3><span>02</span>为什么曲线先陡后缓</h3>
+<p>引脚、走线、排线和探头都会贡献电容。把这些合成一个对地电容 C。刚释放时电容电压很低，上拉电阻 R 两端的压差大，电流也大。随着电压升高，压差减小，充电越来越慢。</p>
+<p>时间常数 τ = R × C。经过一个 τ，电压约达到最终变化量的 63.2%。如果接收器要求达到电源的 70% 才保证为高，此时依然不够。</p>
+<h3><span>03</span>算出一次低到高的时间</h3>
+<p>选择轻载。电阻 4.7 kΩ，电容 50 pF。3.3 V 的 30% 是 0.99 V，70% 是 2.31 V。图中阴影就是这两个门限之间的区域。</p>
+<p class="calc">τ = 4700 × 50 × 10⁻¹² s = 0.235 µs。<br>从 30% 到 70% 约需 0.8473τ，即 0.199 µs。从释放到 70% 则约需 1.204τ，即 0.283 µs。</p>
+<p>选择长总线后，电容变为 400 pF，增加到八倍。门限间时间也随之增加到约 1.59 µs。若下一次采样已经到来，接收端就可能仍然看不到有效的高。</p>
+<h3><span>04</span>电阻越小越好吗？</h3>
+<p>把 4.7 kΩ 换成 1 kΩ，充电变快，但设备主动拉低时，理想电流由约 0.70 mA 上升到 3.3 mA。选值时要同时看允许上升时间和芯片能保证低电平时的灌电流。多块模块各自装有上拉电阻时，要先求并联等效值。</p>
+<p>选择“默认低”观察下拉。这个例子从原先驱高的节点开始释放，电容通过电阻向地放电，适合理解使能脚在驱动器尚未启动时如何回到低电平。</p>
+<details><summary>想一想　两块板各装一只 4.7 kΩ 上拉，接在同一根线上会怎样？</summary><p>若接同一电源，等效电阻为 2.35 kΩ。保持电容不变时充电时间减半，拉低时电流约翻倍。实际增加板卡通常也会增加电容。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="serial.html">延伸实验 · 数字通信时序 →</a></div></div></div>
+<div class="pair"><article class="box"><h2>模型与计算条件</h2><p>开漏输出只能拉低或释放。释放时 V(t) = VDD × (1 − exp(−t/RC))。下拉例子则从已经驱高的节点释放，V(t) = VDD × exp(−t/RC)。</p><p>示例把 30% 和 70% 电源电压作为门限，驱动电流按理想静态 VDD/R 估算。</p></article><article class="box"><h2>再做一次对照</h2><p>比较轻载与长总线的 30% 至 70% 时间。将拉电阻减半，再检查驱动器能否承受低电平灌电流。</p><p>I²C 的 SDA、SCL 常采用开漏上拉。配置脚的默认低电平可用下拉电阻建立，两者的驱动条件不同。</p></article></div><div class="bar"><a href="levels.html">对照电平与实板案例 →</a><a href="https://www.ti.com/lit/an/slva689a/slva689a.pdf" target="_blank" rel="noopener">技术资料 ↗</a></div></main><script src="lab.js"></script><script>lab([["输出方式",["开漏释放，上拉","高阻释放，下拉"]],["拉电阻",0.5,20,0.1,"kΩ"],["负载电容",20,500,10,"pF"],["电源",1.8,3.3,0.1,"V"]],
+[["轻载",0,4.7,50,3.3,20],["长总线",0,4.7,400,3.3,20],["默认低",1,10,100,1.8,20]],100,([ m,r,c,v],k)=>{
+let tau=r*c/1000,T=Math.max(3,5*tau),u=i=>m?Math.exp(-i/tau):1-Math.exp(-i/tau),x=i=>95+640*i/T,y=a=>259-193*a,t=T*k/100
+txt(14,24,m?'驱动器释放　→　电阻下拉':'开漏管关断　→　电阻上拉',A);txt(740,24,'t = 0 释放',B,'end')
+rect(95,y(.7),640,77.2,'#ffc37320')
+for(let f of [0,.3,.7,1]){line(95,y(f),735,y(f));txt(13,y(f)+6,fmt(f*v)+' V')}
+curve(301,i=>[x(T*i/300),y(u(T*i/300))]);line(x(t),40,x(t),270,'white');dot(x(t),y(u(t)),B)
+for(let i=0;i<=5;i++)txt(x(T*i/5),296,fmt(T*i/5)+' µs',C,'middle')
+report([['τ = RC',fmt(tau,3)+' µs'],['30% ↔ 70%',fmt(.8473*tau,3)+' µs'],['驱动时电流',fmt(v/r)+' mA']],fmt(t,3)+' µs 时电压为 '+fmt(v*u(t))+' V，'+(u(t)>.7?'已在高电平区。':u(t)<.3?'已在低电平区。':'正经过不确定区。')+' 时间轴会随 RC 自适应。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>
+

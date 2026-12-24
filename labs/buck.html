@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>DC-DC 降压转换器 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 33　/　电源设计</small><h1>DC-DC 降压转换器</h1><p>追踪 Buck 开关周期，比较占空比、频率和电感对纹波的影响</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先选基准，观察上方开关节点突然变低时，下方电流有没有突然变成零。再切换高频。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="DC-DC 降压转换器交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　底板原理图</small><h2>从 L2 找到真实 Buck 的开关节点</h2><p><b>四通道 250 MSPS 示波器采集卡</b></p><p>先找左侧 U3 的 PH 引脚，再往右经过 L2。电感前是快速切换的节点，后面接并联电容的网络才是稳压输出。沿电阻分压支路回到反馈端，可以看出控制器在哪里检测输出。</p><a href="circuits/lab-rails.png" target="_blank" rel="noopener"><img src="circuits/lab-rails.png" alt="四通道 250 MSPS 示波器采集卡 · 第 1 页 · U3、L2、R23、R27、R31" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">图纸标注 0.8 × (1 + 11.5 kΩ / 2 kΩ) = 5.4 V。用理想连续导通模型反推，12 V 输入对应 5.4 ÷ 12 = 45% 的占空比。右侧 U4 再把电压降到 5 V。</p><p><b>回到实验</b>　点击载入，把电感和开关频率分别加倍，观察电流纹波。只对照 12 V 与 5.4 V 的关系，电感和频率使用实验值，不能据此给实板电感定额。</p><button type="button" id="applyCase" data-values="[45,500,10,45]">载入对照参数 ↑</button><p><small>查阅依据　第 1 页 · U3、L2、R23、R27、R31</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>开关只有开和关，为什么输出能稳定在中间电压？</h2><h3><span>01</span>先分清两个测量点</h3><p>Buck 是一种降压型开关电源。12 V 输入通过高侧开关连接到开关节点，后面串联电感并在输出端接电容。上图绿色画的是开关节点，它在 12 V 与 0 V 之间切换。负载接在电感之后，看到的电压平滑得多。</p><h3><span>02</span>一个周期的两个阶段</h3><p>高侧导通时，电感两端电压为输入减输出，电流逐渐增加。高侧关断时，低侧开关或二极管提供续流通路，电感两端电压变成负的输出电压，电流逐渐减少。电容吸收或补充电感电流和负载电流之差。</p><p class="calc">稳态下电感一周期的电流增量为零。设导通时间占比为 D，理想连续导通时 (输入 − 输出) × D = 输出 × (1 − D)，因此输出 = 输入 × D。</p><div id="ex"></div><h3><span>03</span>手算一次电感纹波</h3><p>500 kHz 对应周期 2 µs。占空比 40% 时，输出约为 4.8 V，导通 0.8 µs。电感为 10 µH，电流上升 7.2 × 0.8 / 10 = 0.576 A。剩余 1.2 µs 又下降相同幅度。</p><p>这里平均负载为 1 A，峰值约为 1.288 A。电感选型时要检查峰值、电流余量和饱和特性，不能只看平均电流。</p><h3><span>04</span>频率越高越好吗</h3><p>加倍频率或电感值都能减小模型中的电流纹波。提高频率也会增加开关损耗，增大电感会影响体积与瞬态响应。图中没有计算输出电容纹波、损耗或闭环稳定性。</p><p>此处限定理想稳态连续导通模式。轻载电流降到零、跳脉冲或进入限流时需要另外分析。</p><details><summary>想一想　占空比保持不变，开关频率翻倍后输出也翻倍吗？</summary><p>不会。导通和关断时间一起减半，比例不变，理想输出电压保持不变，电流的峰峰纹波减半。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="ldo.html">延伸实验 · LDO 线性稳压 →</a><a target="_blank" rel="noopener" href="https://www.ti.com/lit/ug/slvu005/slvu005.pdf">技术资料 ↗</a></div></div></div></main><script src="lab.js"></script><script>
+const {sin,cos,abs,round,floor,log10,min,max,sqrt}=Math
+function trace(label,y,f,col,scale=36){
+txt(7,y+5,label,col);line(110,y,756,y);curve(801,i=>[110+i*.8,y-scale*f(i/800)],col)
+}
+function cursor(t,l=''){line(110+640*t,25,110+640*t,281,'white');txt(110,308,l,C)}
+function show(stats,msg,calc){
+report(stats,msg)
+$('ex').innerHTML='<p class="calc"><b>代入当前参数</b><br>'+calc+'</p>'
+}
+
+lab([["导通占比", 10, 90, 5, "%"], ["开关频率", 200, 1000, 50, "kHz"], ["电感", 10, 50, 5, "µH"]],
+[["基准", 40, 500, 10, 20], ["高频", 40, 1000, 10, 20], ["大电感", 40, 500, 30, 20]],100,([a,b,c],k)=>{
+let d=a/100,v=12*d,T=1000/b,r=(12-v)*T*d/c,f=t=>t<d?t/d:(1-t)/(1-d),i=t=>1+r*(f(t)-.5),t=k/100
+rect(110,24,640*d,248,'#70ecd216');txt(8,73,'开关节点',A);curve(4,j=>[[110,40],[110+640*d,40],[110+640*d,95],[750,95]][j],A)
+txt(10,195,'电感电流',B);line(110,195,750,195);curve(101,j=>[110+j*6.4,195-90*(i(j/100)-1)],B)
+cursor(t,'一个周期　·　阴影为导通区，电流中心线为 1 A')
+show([['理想输出',fmt(v)+' V'],['周期',fmt(T)+' µs'],['峰峰纹波',fmt(r,3)+' A'],['电感电流',fmt(i(t),3)+' A']], t<d?'高侧导通，电感电流上升。':t===1?'到达下一个周期的起点。':'高侧关断，电感通过续流路径维持电流。','12 V × '+a+'% = '+fmt(v)+' V。上升量 ('+fmt(12-v)+' V × '+fmt(T*d,3)+' µs) ÷ '+c+' µH = '+fmt(r,3)+' A。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

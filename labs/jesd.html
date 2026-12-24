@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>JESD204B 数据接收 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 27　/　高速通信与数据传输</small><h1>JESD204B 数据接收</h1><p>把 ADC 采样打包到串行通道，计算每条 Lane 的线速率</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选择双通道，先看同一个数字占几个方块。把采样率翻倍，再增加 Lane 数。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="JESD204B 数据接收交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　同底板两版接收逻辑</small><h2>采样率翻倍，每条 Lane 的速率为什么没变？</h2><p><b>四通道 500 MSPS 与双通道 1 GSPS 千兆以太网采集卡</b></p><p>先只看一片 AD9680 对应的一组链路。500M 版传两路，每路每秒 5 亿点。1G 版传一路，每秒 10 亿点。两版都用四条 Lane，每个样点占 16 个传输位。</p><a href="circuits/500m-bus.png" target="_blank" rel="noopener"><img src="circuits/500m-bus.png" alt="四通道 500 MSPS 与双通道 1 GSPS 千兆以太网采集卡 · 500M 与 1G · AD9680_Data.v · 图为 500M 接收总线记录" style="display:block;width:100%;height:auto;background:white;border:1px solid #d4e1e7;border-radius:10px;margin:12px 0">打开高清图 ↗</a><p class="calc">500M 版每条线为 500 × 2 × 16 × 1.25 ÷ 4 = 5000 Mb/s。1G 版把前两项换成 1000 × 1，仍是 5 Gb/s。换到 125 MHz 并行侧，前者每拍每路 4 点，后者每拍一路 8 点。</p><p><b>回到实验</b>　先载入 500 MSPS、两个转换器、四条 Lane。只改为 1000 MSPS，观察线速翻倍。再把转换器数调为 1，线速就回到了原值。比较时注意转换器数按单组链路填写。</p><button type="button" id="applyCase" data-values="[500,2,2,5]">载入对照参数 ↑</button><p><small>查阅依据　500M 与 1G · AD9680_Data.v · 图为 500M 接收总线记录</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>两路 ADC 为什么会接出四对高速数据线？</h2><h3><span>01</span>先分清转换器和线路</h3><p>一个转换器产生一串按时间排列的采样值。Lane 是承载编码比特的物理串行通道。一个转换器的数据可以分给多条 Lane，一条 Lane 也能分时传送不同转换器的数据。图中的颜色表示来源，行才对应物理通道。</p><h3><span>02</span>每个样本到底占几位</h3><p>转换器的有效数据位数 N 和实际传输位数 N′ 可能不同。以 14 位数据装进 16 位传输字为例，每个样本要占两个字节。JESD204B 还使用 8b/10b 编码。</p><p class="calc">设转换器数 M、Lane 数 L、每个转换器的样本率 f。每条线的比特率为 f × M × N′ × 10/8 ÷ L。页面固定 N′ 为 16。</p><div id="ex"></div><h3><span>03</span>读一次分配图</h3><p>500 MSPS 时两个转换器每秒合计十亿个样本，打包后 16 Gb/s，编码后 20 Gb/s，分给四条 Lane 即每条 5 Gb/s。换到八条 Lane 只是分摊负担，样本总量不变。</p><p>这里按样本和转换器顺序排成字节流后轮流分配，只用于理解吞吐。器件的真实字节位置要按其传输层映射、帧参数和通道顺序解读。</p><h3><span>04</span>为什么链路锁定后仍可能数据错位</h3><p>先检查收发器时钟与码组同步 CGS，再检查初始通道对齐序列 ILAS 和链路参数，最后用已知斜坡码验证解包。稳定的电气链路并不保证样本顺序正确。</p><p>需要确定性延迟时，还应核对所选子类及同步方案。图中没有模拟 SYSREF、跨通道去偏斜或具体 ADC 的支持组合。</p><details><summary>想一想　若只拿 14 位去算本例带宽，会低估多少？</summary><p>算成正确值的 14/16，即低估 12.5%。应先查实际传输容器宽度。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="sync.html">延伸实验 · 多通道同步采集 →</a><a target="_blank" rel="noopener" href="https://www.analog.com/media/en/technical-documentation/user-guides/ug-992.pdf">技术资料 ↗</a></div></div></div></main><script src="lab.js"></script><script>
+const {sin,cos,abs,round,floor,log10,min,max,sqrt}=Math
+function trace(label,y,f,col,scale=36){
+txt(7,y+5,label,col);line(110,y,756,y);curve(801,i=>[110+i*.8,y-scale*f(i/800)],col)
+}
+function cursor(t,l=''){line(110+640*t,25,110+640*t,281,'white');txt(110,308,l,C)}
+function show(stats,msg,calc){
+report(stats,msg)
+$('ex').innerHTML='<p class="calc"><b>代入当前参数</b><br>'+calc+'</p>'
+}
+
+lab([["采样率", 250, 1000, 250, "MSPS"], ["转换器数", 1, 4, 1, ""], ["通道指数", 0, 3, 1, ""]],
+[["双通道", 500, 2, 2, 5], ["采样翻倍", 1000, 2, 2, 5], ["更多线路", 1000, 2, 3, 5]],15,([a,b,c],k)=>{
+let L=2**c,r=a*b*16*1.25/L/1000
+txt(8,20,'每个方块代表一个字节　·　颜色区分转换器',A)
+for(let i=0;i<L;i++){let y=58+32*i;txt(5,y,'Lane '+i);for(let j=0;j<16;j++){let p=i+j*L;rect(106+j*41,y-20,37,26,[A,B,C,R][floor(p/2)%b]);txt(124+j*41,y,floor(p/(2*b)),'#153043','middle')}}
+rect(106+41*k,28,37,266,'#ffffff38')
+show([['Lane 数',L],['每路',fmt(r,3)+' Gb/s'],['总采样净荷',fmt(a*b*16/1000)+' Gb/s']],'数字是打包前的采样序号，白列为第 '+k+' 个字节时隙。'+(r>12.5?' 超过 JESD204B 的 12.5 Gb/s 上限。':' 仍需核对器件支持的模式。'),a+' × '+b+' × 16 × 10/8 ÷ '+L+' ÷ 1000 = '+fmt(r,3)+' Gb/s。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>

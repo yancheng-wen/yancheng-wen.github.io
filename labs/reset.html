@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>复位设计 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
+<link rel="stylesheet" href="../home.css?v=9">
+<link rel="stylesheet" href="portfolio.css">
+<script src="../theme.js?v=lab" data-local-only></script>
+<body><div role="banner" class="site-header"><div class="header-inner">
+<a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
+<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
+</div></div><main><small>LAB 17　/　FPGA 时序与数字逻辑</small><h1>复位设计</h1><p>跟着两级寄存器观察异步复位与同步释放</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>选正常释放，走到 12 ns，再单步走到 20 和 30 ns。黄色线为高表示仍在复位。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="复位设计交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div><section class="guide" id="project"><div><small>工程实例　/　RTL 逐拍推演</small><h2>三位移位寄存器，为什么第四拍才解除复位？</h2><p><b>四通道 250 MSPS 示波器采集卡</b></p><p>时钟模块把 locked 接到低有效的 async_rst_n。锁定前内部 r_sys_rst 异步置为 111。锁定后每拍移入一个零。输出 sys_rst 在另一个时钟过程里读取最高位的旧值。</p><p class="calc">锁定前已有稳定时钟时，观察连续四个有效上升沿。<br>第 1 拍　110，输出 1。第 2 拍　100，输出 1。<br>第 3 拍　000，输出仍为 1。第 4 拍　000，输出 0。</p><p><b>回到实验</b>　载入四级模型，模拟 100 MHz 域在 12 ns 后释放的情形，输出在 50 ns 解除。这个对应关系只用于释放过程。实际 sys_rst 输出寄存器本身没有异步置位分支。</p><button type="button" id="applyCase" data-values="[12,4,10,50]">载入对照参数 ↑</button><p><small>查阅依据　002_rtl/002_clock_ctrl/sync_rst.v、Clock_Ctrl.v</small></p><div class="links"><a href="#start">↑ 实验操作</a><a href="#guide">基础讲解 →</a></div></div></section>
+<div class="guide" id="guide"><div><small>入门讲解</small><h2>为什么复位按钮松开了，电路还要等几拍？</h2><h3><span>01</span>先让状态回到起点</h3><p>计数器需要确定的初值，控制器需要回到空闲状态，发送端也要撤销数据有效标志。复位让这些状态有一致的起点。如果各寄存器在不同的节拍恢复运行，可能出现发送端已经发出第一笔数据、接收端还没有准备好的情况。</p><h3><span>02</span>沿着寄存器看释放过程</h3><p>这里采用高有效异步置位。复位到来时，即使时钟停了，各同步级也可以被置为 1。外部复位解除后，第一级在上升沿装入 0，后一级同时读取前一级的旧值。直到最后一级变成 0，才放行本时钟域。</p><p class="calc">第一级在释放后的第一个有效沿改变。之后每多一级，就多等一个完整时钟周期。</p><div id="ex"></div><h3><span>03</span>为什么要等到稳定</h3><p>外部按钮和电源就绪信号不一定跟随本地时钟。若撤销复位太靠近时钟沿，可能违反恢复或移除时间要求，导致寄存器短时间内无法确定为高或低，这叫亚稳态。</p><p>选择边沿附近，再把释放时刻从 19 ns 改成 20 ns。模型规定同沿不采纳，这个跳变用来说明可能错开一个周期。仿真没有预测真实亚稳概率。</p><h3><span>04</span>多时钟工程怎样排查</h3><p>先确认目的时钟持续运行，再看外部复位极性和同步链输出。每个时钟域分别同步释放。两个域需要互相通信时，还要交换就绪信息。</p><p>把同步级数由二改成三，可以增加前一级稳定下来的时间，也会推迟启动。真实设计可使用厂商复位同步器，并检查恢复移除时序。</p><details><summary>想一想　如果时钟一直没有启动，外部复位撤销后会怎样？</summary><p>没有上升沿把零逐级送往输出，域内逻辑会继续保持复位。</p></details><div class="links"><a href="#start">↑ 回到实验</a><a href="clock.html">延伸实验 · FPGA 时钟管理 →</a><a target="_blank" rel="noopener" href="https://docs.amd.com/r/en-US/ug906-vivado-design-analysis/Asynchronous-Reset-Synchronizer">技术资料 ↗</a></div></div></div></main><script src="lab.js"></script><script>
+const {sin,cos,abs,round,floor,log10,min,max,sqrt}=Math
+function trace(label,y,f,col,scale=36){
+txt(7,y+5,label,col);line(110,y,756,y);curve(801,i=>[110+i*.8,y-scale*f(i/800)],col)
+}
+function cursor(t,l=''){line(110+640*t,25,110+640*t,281,'white');txt(110,308,l,C)}
+function show(stats,msg,calc){
+report(stats,msg)
+$('ex').innerHTML='<p class="calc"><b>代入当前参数</b><br>'+calc+'</p>'
+}
+
+lab([["释放时刻", 1, 29, 1, "ns"], ["同步级数", 2, 4, 1, ""], ["时钟周期", 5, 12, 1, "ns"]],
+[["正常释放", 12, 2, 10, 20], ["边沿附近", 19, 2, 10, 19], ["多一级", 12, 3, 10, 30]],80,([a,b,c],k)=>{
+let next=(floor(a/c)+1)*c,end=next+(b-1)*c
+trace('CLK',65,x=>80*x%c<c/2?1:0,A)
+for(let [y,t,label] of [[133,a,'外部复位'],[201,next,'第一级'],[269,end,'域内复位']])trace(label,y,x=>80*x<t?1:0,B)
+cursor(k/80,'高电平表示处于复位　·　0 至 80 ns')
+show([['白线',k+' ns'],['首个有效沿',next+' ns'],['域内释放',end+' ns']],(k<end?'逻辑保持复位。':'域内复位已解除。')+' 同时刻变化按下一沿接收，靠近边沿的硬件结果可能相差一拍。',next+' + ('+b+' − 1) × '+c+' = '+end+' ns。外部撤销到域内释放间隔为 '+(end-a)+' ns。')
+})</script><script>
+document.getElementById('applyCase').onclick=function(){
+ const vals=JSON.parse(this.dataset.values),pos=document.getElementById('pos')
+ document.querySelectorAll('#controls input,#controls select').forEach((el,i)=>el.value=vals[i])
+ pos.value=vals.at(-1)
+ pos.dispatchEvent(new Event('input'))
+ document.querySelector('.bench').scrollIntoView()
+}
+</script></html>
