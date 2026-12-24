@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>AXI4-Stream 反压 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
 <link rel="stylesheet" href="../home.css?v=9">
-<link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="portfolio.css?v=2">
 <script src="../theme.js?v=lab" data-local-only></script>
 <body><div role="banner" class="site-header"><div class="header-inner">
 <a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
-<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
-</div></div><main><small>LAB 56　/　AXI 与数据传输</small><h1>AXI4-Stream 反压</h1><p>接收端暂停时，哪一笔数据应该留在总线上？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>看 DATA 是否在 READY 为低时改变，逐拍核对接收记录。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="AXI4-Stream 反压交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<div class="lab-links"><a class="lab-back" href="index.html#bus" aria-label="返回实验目录 · AXI 总线与高速数据传输">← 返回目录</a><a href="../index.html#electronics">← 博客首页</a></div>
+</div></div><main><small>LAB 26　/　AXI 与数据传输</small><h1>AXI4-Stream 反压</h1><p>接收端暂停时，哪一笔数据应该留在总线上？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>看 DATA 是否在 READY 为低时改变，逐拍核对接收记录。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="AXI4-Stream 反压交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
 <section class="guide" id="guide"><div>
 <small>入门讲解</small><h2>接收端暂停时，哪一笔数据应该留在总线上？</h2>
 <h3><span>01</span>从问题出发</h3><p>VALID 表示发送端给出了有效数据，READY 表示接收端能收。只有同拍都为 1 才算传走。TLAST 随最后一个数据一起传递，也必须保持。</p>

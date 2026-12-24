@@ -272,3 +272,20 @@ body {
   .site-nav a { flex:1 0 auto; line-height:1.15 }
   .site-nav a:nth-child(-n+3) { flex:0 0 33.333% }
 }
+
+.hero-text p + p { margin-top:8px }
+@media(min-width:1021px){
+  .site-nav:has([href="#electronics"]) { gap:clamp(8px,calc(5vw - 44px),18px) }
+}
+@media(min-width:761px){
+  html:lang(zh-CN) .topics a { grid-template-columns:22px 9.5em 1fr auto }
+}
+
+@media(min-width:1021px) and (max-width:1210px){
+  .header-inner:has(.site-nav [href="#electronics"]) { flex-wrap:wrap; gap:0; padding-top:8px }
+  .site-nav:has([href="#electronics"]) { order:3; width:100%; justify-content:space-between; gap:0 }
+  :root:has(.site-nav [href="#electronics"]) { scroll-padding-top:135px }
+}
+@media(max-width:380px){
+  :root:has(.site-nav [href="#electronics"]) { scroll-padding-top:170px }
+}

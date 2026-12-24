@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>PCIe 链路训练 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
 <link rel="stylesheet" href="../home.css?v=9">
-<link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="portfolio.css?v=2">
 <script src="../theme.js?v=lab" data-local-only></script>
 <body><div role="banner" class="site-header"><div class="header-inner">
 <a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
-<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
-</div></div><main><small>LAB 83　/　高速通信与网络</small><h1>PCIe 链路训练</h1><p>插上板卡以后，链路如何从检测走到 L0？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先找到第一次 L0，再看升速完成后的第二次 L0。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="PCIe 链路训练交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<div class="lab-links"><a class="lab-back" href="index.html#network" aria-label="返回实验目录 · 高速通信与网络协议">← 返回目录</a><a href="../index.html#electronics">← 博客首页</a></div>
+</div></div><main><small>LAB 78　/　高速通信与网络</small><h1>PCIe 链路训练</h1><p>插上板卡以后，链路如何从检测走到 L0？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先找到第一次 L0，再看升速完成后的第二次 L0。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="PCIe 链路训练交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
 <section class="guide" id="guide"><div>
 <small>入门讲解</small><h2>插上板卡以后，链路如何从检测走到 L0？</h2>
 <h3><span>01</span>从问题出发</h3><p>LTSSM 是 PCIe 物理层链路训练与状态管理状态机。Detect 检查接收端是否存在，Polling 交换训练序列，Configuration 协商链路宽度等参数。</p>

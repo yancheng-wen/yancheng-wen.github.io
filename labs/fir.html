@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>FIR 低通滤波器设计 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
 <link rel="stylesheet" href="../home.css?v=9">
-<link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="portfolio.css?v=2">
 <script src="../theme.js?v=lab" data-local-only></script>
 <body><div role="banner" class="site-header"><div class="header-inner">
 <a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
-<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
-</div></div><main><small>LAB 92　/　数字信号处理与相位测量</small><h1>FIR 低通滤波器设计</h1><p>多加几级乘法器，能把通带和阻带分得更开吗？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先切换短核、长核，再比较矩形截断。白线随播放扫频，黄线固定在观察频率。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="FIR 低通滤波器设计交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<div class="lab-links"><a class="lab-back" href="index.html#dsp" aria-label="返回实验目录 · 数字信号处理与相位测量">← 返回目录</a><a href="../index.html#electronics">← 博客首页</a></div>
+</div></div><main><small>LAB 61　/　数字信号处理与相位测量</small><h1>FIR 低通滤波器设计</h1><p>多加几级乘法器，能把通带和阻带分得更开吗？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>先切换短核、长核，再比较矩形截断。白线随播放扫频，黄线固定在观察频率。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="FIR 低通滤波器设计交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
 <section class="guide" id="guide"><div>
 <small>入门讲解</small><h2>多加几级乘法器，能把通带和阻带分得更开吗？</h2>
 <h3><span>01</span>从问题出发</h3><p>固定采样率 100 MSPS。理想低通的冲激响应是一条无限长的 sinc 曲线，实际只能保留有限个系数。N 阶 FIR 有 N+1 个抽头，每个抽头对应一个样点和一个权重。</p>

@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js?v=96"></script><title>电子工程交互实验室</title><meta name="theme-color" content="#112638">
 <link rel="stylesheet" href="../home.css?v=9">
-<link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="portfolio.css?v=2">
 <script src="../theme.js?v=lab" data-local-only></script>
 <body><div role="banner" class="site-header"><div class="header-inner">
 <a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
@@ -8,8 +8,9 @@
 </div></div>
 <main><div class="lab-hero"><div><small>INTERACTIVE LAB　/　FPGA &amp; DAQ</small><h1>电子工程交互实验室</h1><p>从一个电平到一条数据链路，动手调参数，看波形如何变化。</p></div><svg viewBox="0 0 440 144" id="art" aria-hidden="true"></svg></div><div class="bar"><h2>实验目录</h2><small id="progress"></small></div><div id="list"></div></main><script>
 progress.textContent='已开放 '+ready+' / '+labs.length
-const groups=[["数字电路与信号完整性", [0, 3, 4, 5, 6, 7, 8]], ["FPGA 数字电路与逻辑设计", [1, 10, 15, 16, 17, 33, 34, 35, 36, 37, 38, 39, 40, 41]], ["AXI 总线与高速数据传输", [12, 25, 53, 54, 55, 56, 57, 58, 59, 60, 61]], ["ADC 与高速数据采集", [2, 11, 18, 19, 20, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73]], ["数字信号处理与相位测量", [9, 21, 22, 23, 24, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95]], ["高速通信与网络协议", [13, 26, 27, 28, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84]], ["电源设计", [14, 31, 32, 47, 48, 52]], ["模拟电路", [29, 30, 42, 43, 44, 45, 46]], ["PCB 设计", [49, 50, 51]]]
-list.innerHTML=groups.map(([title,ids])=>'<section style="margin-top:26px"><h2>'+title+'</h2><div class="grid">'+ids.map(i=>{let [id,name,type,tip]=labs[i];let a=i<ready;return '<'+(a?'a href="'+id+'.html"':'div')+' class="box '+(a?'':'future')+'"><div class="bar"><small>'+String(i+1).padStart(2,0)+'　/　'+type+'</small>'+(a?'进入 ↗':'规划中')+'</div><h2>'+name+'</h2><p>'+tip+'</p></'+(a?'a':'div')+'>'}).join('')+'</div></section>').join('')
+const groups=[["数字电路与信号完整性", [0, 3, 4, 5, 6, 7, 8], "signals"], ["FPGA 数字电路与逻辑设计", [1, 10, 15, 16, 17, 33, 34, 35, 36, 37, 38, 39, 40, 41], "logic"], ["AXI 总线与高速数据传输", [12, 25, 53, 54, 55, 56, 57, 58, 59, 60, 61], "bus"], ["ADC 与高速数据采集", [2, 11, 18, 19, 20, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73], "adc"], ["数字信号处理与相位测量", [9, 21, 22, 23, 24, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95], "dsp"], ["高速通信与网络协议", [13, 26, 27, 28, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84], "network"], ["电源设计", [14, 31, 32, 47, 48, 52], "power"], ["模拟电路", [29, 30, 42, 43, 44, 45, 46], "analog"], ["PCB 设计", [49, 50, 51], "pcb"]]
+let number=0
+list.innerHTML=groups.map(([title,ids,key])=>'<section id="'+key+'" style="margin-top:26px"><h2>'+title+'</h2><div class="grid">'+ids.map(i=>{let [id,name,type,tip]=labs[i];let a=i<ready;return '<'+(a?'a href="'+id+'.html"':'div')+' class="box '+(a?'':'future')+'"><div class="bar"><small>'+String(++number).padStart(2,0)+'　/　'+type+'</small>'+(a?'进入 ↗':'规划中')+'</div><h2>'+name+'</h2><p>'+tip+'</p></'+(a?'a':'div')+'>'}).join('')+'</div></section>').join('')
 let paths='';for(let i=0;i<440;i++){let y=46+29*Math.cos(i*.048);paths+='<circle cx="'+i+'" cy="'+y+'" r="1.2" fill="#78ead1"/>'+(i%16?'':'<path d="M'+i+' 82V'+y+'" stroke="#81d9ca77"/><circle cx="'+i+'" cy="'+y+'" r="3" fill="#fff"/>')}
 paths+='<path d="M0 130H32V99H96V130H160V99H224V130H288V99H352V130H416V99H440" stroke="#f4bd72" fill="none" stroke-width="3"/>';art.innerHTML=paths</script></html>
 

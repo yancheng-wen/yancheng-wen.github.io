@@ -10,14 +10,14 @@ main{grid-template-columns:260px minmax(0,1fr)}nav{max-height:63vh;overflow:auto
 @media(max-width:520px){header>div{gap:6px;flex-wrap:wrap;height:auto;padding-block:10px}header svg{display:none}header a{font-size:12px}header strong{font-size:15px}}</style>
 <meta name="theme-color" content="#112638">
 <link rel="stylesheet" href="../home.css?v=9">
-<link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="portfolio.css?v=2">
 <script src="../theme.js?v=lab" data-local-only></script>
 <body><div role="banner" class="site-header"><div class="header-inner">
 <a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
-<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a><a onclick="document.getElementById('boards').open=true" href="#boards">实板案例 ↓</a><a onclick="document.getElementById('compare').open=true" href="#compare">速查表 ↓</a></div>
+<div class="lab-links"><a class="lab-back" href="index.html#signals" aria-label="返回实验目录 · 数字电路与信号完整性">← 返回目录</a><a href="../index.html#electronics">← 博客首页</a><a onclick="document.getElementById('boards').open=true" href="#boards">实板案例 ↓</a><a onclick="document.getElementById('compare').open=true" href="#compare">速查表 ↓</a></div>
 </div></div>
 <main><aside><input type="search" id="search" placeholder="搜索电平或 XDC 名称" aria-label="搜索电平"><select id="mobile" aria-label="选择标准"></select><nav id="menu" aria-label="选择电平标准"></nav><p>初次学习？先看 LVCMOS33 的单线电压，再切到 LVDS，观察两根线如何共同表示一个比特。</p></aside>
-<section><div class="row"><h1 id="title"></h1><b id="family" class="pill"></b><small id="name"></small></div><p id="intro"></p>
+<section><small>LAB 01　/　数字接口</small><div class="row"><h1 id="title"></h1><b id="family" class="pill"></b><small id="name"></small></div><p id="intro"></p>
 <div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>第一次看建议先选 LVCMOS33，关掉干扰，点波形暂停。再选 LVDS，比较两根线的读数。</div><small id="spec"></small><a id="go" href="#cases"></a><div class="voltage-scope">
 <div class="row between"><b>波形观察窗</b><div class="tabs"><button id="raw"></button><button id="diff"></button></div></div>
 <div id="values"></div><canvas id="plot" aria-label="电平时序图，可点击定位或用左右方向键逐点查看" tabindex="0"></canvas>

@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>抗混叠滤波器 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
 <link rel="stylesheet" href="../home.css?v=9">
-<link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="portfolio.css?v=2">
 <script src="../theme.js?v=lab" data-local-only></script>
 <body><div role="banner" class="site-header"><div class="header-inner">
 <a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
-<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
-</div></div><main><small>LAB 47　/　模拟电路</small><h1>抗混叠滤波器</h1><p>采样之后，为什么很难再去掉折回来的干扰？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>目标为 5 MHz。先看黄色干扰折到哪里，再打开采样前的低通。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="抗混叠滤波器交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<div class="lab-links"><a class="lab-back" href="index.html#analog" aria-label="返回实验目录 · 模拟电路">← 返回目录</a><a href="../index.html#electronics">← 博客首页</a></div>
+</div></div><main><small>LAB 93　/　模拟电路</small><h1>抗混叠滤波器</h1><p>采样之后，为什么很难再去掉折回来的干扰？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>目标为 5 MHz。先看黄色干扰折到哪里，再打开采样前的低通。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="抗混叠滤波器交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
 <section class="guide" id="guide"><div>
 <small>入门讲解</small><h2>采样之后，为什么很难再去掉折回来的干扰？</h2>
 <h3><span>01</span>先认识信号</h3><p>采样器只记录固定时刻。40 MSPS 采样时，35 MHz 每步走过 7/8 圈，与反向走 1/8 圈落在同一位置。对余弦来说，读数正好与 5 MHz 相同。</p>

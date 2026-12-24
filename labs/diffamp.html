@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lab.css"><script src="catalog.js"></script><link rel="stylesheet" href="lesson.css"><title>差分放大器 · 电子工程交互实验室</title><meta name="theme-color" content="#112638">
 <link rel="stylesheet" href="../home.css?v=9">
-<link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="portfolio.css?v=2">
 <script src="../theme.js?v=lab" data-local-only></script>
 <body><div role="banner" class="site-header"><div class="header-inner">
 <a class="brand" href="../index.html"><i class="brand-mark"></i>Yancheng_Wen的个人博客</a>
-<div class="lab-links"><a href="../index.html#electronics">← 博客首页</a><a href="index.html">实验目录</a></div>
-</div></div><main><small>LAB 45　/　模拟电路</small><h1>差分放大器</h1><p>同时加在两根线上的干扰为什么仍会出现在输出？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>观察两路输入上的慢波，再看红色残差有没有同频变化。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="差分放大器交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
+<div class="lab-links"><a class="lab-back" href="index.html#analog" aria-label="返回实验目录 · 模拟电路">← 返回目录</a><a href="../index.html#electronics">← 博客首页</a></div>
+</div></div><main><small>LAB 91　/　模拟电路</small><h1>差分放大器</h1><p>同时加在两根线上的干扰为什么仍会出现在输出？</p><div class="start" id="start"><a href="#guide">从头学 ↓</a><a href="#project">工程实例 ↓</a>观察两路输入上的慢波，再看红色残差有没有同频变化。</div><div class="bench"><aside class="box"><h2>选择实验</h2><div id="presets"></div><div id="controls"></div></aside><div class="chart"><div class="bar"><small>教学模型　<span id="tick"></span></small><div><button id="play">▶ 播放</button> <button id="next">单步 →</button></div></div><div class="scroll"><svg viewBox="0 0 790 320" id="plot" role="img" aria-label="差分放大器交互图"></svg></div><input id="pos" type="range" min="0" aria-label="观察位置"><div id="stats"></div></div></div><div id="result" class="read"></div>
 <section class="guide" id="guide"><div>
 <small>入门讲解</small><h2>同时加在两根线上的干扰为什么仍会出现在输出？</h2>
 <h3><span>01</span>先认识信号</h3><p>两路电压相加再除二得到共模，相减得到差模。本例在慢速共模上叠加互为相反数的半份小信号。理想减法器会留下完整的小信号。</p>
