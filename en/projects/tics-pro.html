@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta name="description" content="Trace the reference through both PLLs, check outputs and sync, then convert the register map to Verilog.">
+<meta content="#112638" name="theme-color"/>
+<title>TICS Pro · Configuring the LMK04828 · Yancheng_Wen</title>
+<script src="../theme.js"></script>
+<link href="../../styles.css?v=9" rel="stylesheet"/>
+<link href="../../home.css?v=9" rel="stylesheet"/>
+<script defer="" src="../../motion.js"></script>
+<script defer="" src="chapters.js"></script>
+<link href="../english.css" rel="stylesheet"/><script defer="" src="../lang.js"></script><link href="https://yancheng-wen.github.io/projects/rigol-dg4062-control.html" hreflang="zh-CN" rel="alternate"/><link href="https://yancheng-wen.github.io/en/projects/rigol-dg4062-control.html" hreflang="en" rel="alternate"/><link rel="stylesheet" href="../../assets/tics-pro/tool.css"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../index.html"><span aria-hidden="true" class="brand-mark"></span><span>Yancheng_Wen</span></a>
+<nav aria-label="Site navigation" class="site-nav">
+<a href="../index.html#projects">FPGA</a>
+<a href="../index.html#pcb-projects">PCB Design</a>
+<a href="../index.html#software-projects">PC Software</a>
+<a href="../index.html#esp32-projects">ESP32</a>
+<a aria-current="true" href="../index.html#debug-tools">Lab Tools</a>
+<a href="../index.html#interfaces">Interface Notes</a>
+<a href="../index.html#contact">Contact</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="detail-header">
+<div class="wrap detail-head-inner">
+<a class="back-link" href="../index.html#debug-tools" title="Return to the auxiliary debugging tool."><span aria-hidden="true">←</span> <span class="return-name">Lab Tools</span></a>
+<h1>TICS Pro · Configuring the LMK04828</h1><p class="detail-intro">Trace the reference through both PLLs, check outputs and sync, then convert the register map to Verilog.</p>
+ <div class="hero-actions"><a class="button button-dark" href="#converter">Convert registers ↓</a>
+ <a class="button" href="https://www.ti.com/tool/download/TICSPRO-SW">Download from TI ↗</a></div></div></div>
+ <article class="wrap article board-article"><nav class="article-nav"><a href="#start">Software and hardware</a><a href="#tree">Follow the two PLLs</a><a href="#outputs">Route clocks to the board</a><a href="#export">From controls to SPI</a><a href="#converter">Register converter</a><a href="#cases">Three board checks</a><a href="#debug">Troubleshooting</a><a href="#resources">Resources</a></nav><section class="detail-section" id="start"><div class="prose"><h2>Software and hardware</h2></div><div class="prose"><p>Texas Instruments publishes TICS Pro. I plan the clock tree and export the register map there, then use FPGA logic to program the chip over SPI at startup. I built the separate converter below.</p></div>
+<div class="prose"><p>Download the Windows installer from <a href="https://www.ti.com/tool/download/TICSPRO-SW">TI</a> and follow the setup wizard. This walkthrough uses the 1.7.4.0-era UI. Under Select Device → Clock Generator/Jitter Cleaner (Dual Loop), match the LMK04828 profile to the fitted device and save a working copy.</p></div>
+<div class="prose"><p>Disconnect the programmer for offline practice. EVMs can use USB2ANY or onboard USB. Live edits may immediately change registers. On custom boards, check SPI ownership before connecting another master.</p></div>
+</section>
+<section class="detail-section" id="tree"><div class="prose"><h2>Follow the two PLLs</h2></div><figure class="figure"><a class="figure-link" href="../../assets/tics-pro/pll.png" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="../../assets/tics-pro/pll.png" alt="From my notes · LMK04828B in TICS Pro. The values below illustrate this screenshot, separately from the scope profile." loading="lazy"><span>Full size ↗</span></a><figcaption>From my notes · LMK04828B in TICS Pro. The values below illustrate this screenshot, separately from the scope profile.</figcaption></figure>
+<div class="prose"><p><strong>1 · Input.</strong> In CLKin and PLLs, follow the enable box and selector. CLKin0 shows 10 MHz but CLKin1 is enabled and manually selected at 100 MHz. These are design inputs, not measurements.</p></div>
+<div class="prose"><p><strong>2 · PLL1.</strong> The detector compares 100 ÷ 100 = 1 MHz against OSCin at 40 ÷ 40 = 1 MHz. The charge pump and external loop filter tune the VCXO. Check tuning range, polarity and loop stability before assuming lock.</p></div>
+<div class="prose"><p><strong>3 · PLL2.</strong> With the doubler bypassed and R = 1 the detector runs at 40 MHz. Prescaler P = 4 and N = 15 give a VCO0 target of 40 × 4 × 15 = 2400 MHz. Recheck the VCO range and calibration when changing frequency.</p></div>
+<figure class="figure"><a class="figure-link" href="../../assets/tics-pro/tree.svg" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="../../assets/tics-pro/tree.svg" alt="Dual-loop example with two illustrative output dividers. Check board routing." loading="lazy"><span>Full size ↗</span></a><figcaption>Dual-loop example with two illustrative output dividers. Check board routing.</figcaption></figure>
+</section>
+<section class="detail-section" id="outputs"><div class="prose"><h2>Route clocks to the board</h2></div><figure class="figure"><a class="figure-link" href="../../assets/lmk04828-lab/p9.webp" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="../../assets/lmk04828-lab/p9.webp" alt="Scope carrier, sheet 9 · locate SPI, RESET and SYNC, then trace the differential pairs." loading="lazy"><span>Full size ↗</span></a><figcaption>Scope carrier, sheet 9 · locate SPI, RESET and SYNC, then trace the differential pairs.</figcaption></figure>
+<div class="prose"><p>For each output pair record pins, receiver, target frequency and termination. Under Clock Outputs check pair power, path and format. With 2400 MHz, ÷12 gives 200 MHz and ÷24 gives 100 MHz. Bypassing the divider changes the calculation.</p></div>
+<div class="prose"><p>DCLK usually supplies a continuous device clock. Its paired SDCLK can select SYSREF or device clock. Match LVDS or LVPECL swing, bias and termination to the receiver. Verify frequency before tuning digital delay to compensate measured skew.</p></div>
+<div class="prose"><p>On SYNC/SYSREF, SYNC aligns selected dividers. JESD204B subclass 1 uses SYSREF to align local multiframe clocks. Check division, pulse mode, sync masks and SYSREF_CLR. Verify setup and hold at each receiver.</p></div>
+</section>
+<section class="detail-section" id="export"><div class="prose"><h2>From controls to SPI</h2></div><div class="prose"><p>Hover over a control to see the field, register and bits in Context. Export a baseline via Raw Registers → Export Register Map. Change one divider and export again. Compare every changed field.</p></div>
+<div class="prose"><p>For R256 0x010078 the decimal register is 256. The write bit and next two bits are zero, followed by 13 address bits (0x100) and data (0x78). DCLKout0_DIV occupies the low five bits. Masking 0x78 with 0x1F gives 24.</p></div>
+<div class="prose"><p>The scope starts with 000090 then 000080. Repeated writes can initiate reset. After 016508 come 0171AA, 017202, 017C15 and 017D33 before 016600. TI §9.5.1 places these settings ahead of PLL2_N. Preserve the sequence and duplicates.</p></div>
+</section>
+<section class="detail-section" id="converter"><div class="prose"><h2>Register converter</h2></div><div class="prose"><p>Load the scope example. Inspect addresses in CSV, then download either Verilog module. The example reconstructs R labels from the 131 transmitted words. The eleven 136-line exports I checked also differed in values. Use your own full table.</p></div>
+<div id="lmk-tool"></div><script src="../../assets/tics-pro/converter.js"></script><script src="../../assets/tics-pro/ui.js"></script><div class="prose"><p>Add one .v to Vivado Design Sources. Start index at zero. When valid and idle, latch word, lower CS and shift MSB first. Respect hold time after the 24th sampling edge. Increment only on completion and stop at the last entry. Use HEX with $readmemh.</p></div>
+<div class="prose"><p>I simulated all 256 indices in Vivado 2019.2. Both implementations matched the original 131 words. Indices 131–255 deasserted valid. This checks lookup logic only. Measure lock separately.</p></div>
+</section>
+<section class="detail-section" id="cases"><div class="prose"><h2>Three board checks</h2></div><div class="prose"><p><a href="oscilloscope.html">Four-channel scope</a> · Start SPI from the independent system clock. Use the fitted part over the drawing label. Count CS windows and check 018900 at index 130, then verify clocks and test codes on both ADS4249s.</p></div>
+<div class="prose"><p><a href="optical-acquisition.html">10GbE acquisition</a> · Trace AD9625 sample clocks, sync and FPGA references separately. Sixteen samples per 156.25 MHz unpacked word give 2.5 GSPS. Do not confuse the word rate with the sampling rate.</p></div>
+<div class="prose"><p><a href="sync-trigger.html">Trigger board</a> · Follow <a href="../../assets/sync-trigger/trigger.pdf#page=1">sheet 1</a> into FPGA clock generation. Scheduling at 500 MHz gives 2 ns cycles. ODDR uses both edges for 1 ns steps.</p></div>
+</section>
+<section class="detail-section" id="debug"><div class="prose"><h2>Troubleshooting</h2></div><div class="prose"><p>No lock? Verify pin reset, CS, 24 rising edges, first and last words and gaps. Check the selected input, actual OSCin and each active PLL lock indicator. A disabled loop does not need to lock.</p></div>
+<div class="prose"><p>Locked but silent? Check power-down bits, mux, division, format and termination. For phase shifts across restarts capture SYNC, SYSREF and receiver status together. Compare cold boot and resync with the same probes and reference.</p></div>
+</section>
+<section class="detail-section" id="resources"><div class="prose"><h2>Resources</h2></div><a class="button" href="https://www.ti.com/tool/download/TICSPRO-SW">TI downloads ↗</a> <a class="button" href="https://www.ti.com/lit/ug/snau145b/snau145b.pdf">TI EVM guide ↗</a> <a class="button" href="https://www.ti.com/lit/ds/symlink/lmk04828.pdf#page=56">Programming sequence ↗</a> <a class="button" href="lmk04828-lab.html">SPI notes ↗</a> <a class="button" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/05-lmk04828">FPGA, simulation and HEX ↗</a> <a class="button" href="https://github.com/yancheng-wen/lmk04828-reg-tool">Converter source ↗</a> <a class="button" href="https://github.com/yancheng-wen/lmk04828-reg-tool/archive/refs/heads/main.zip">Offline converter ↗</a> </section></article></main><footer class="site-footer">
+<div class="wrap footer-inner">
+<span>Yancheng_Wen</span>
+<a href="https://github.com/yancheng-wen/yancheng-wen.github.io">Website repository <span aria-hidden="true">↗</span></a>
+</div>
+</footer>
+</body>
+</html>

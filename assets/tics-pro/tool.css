@@ -1,0 +1,10 @@
+#lmk-tool {border:1px solid var(--line,#bfd2de);border-radius:18px;padding:clamp(12px,3vw,26px);background:var(--glass,white);display:grid;gap:14px;grid-template-columns:minmax(0,1fr);line-height:1.65}
+#lmk-tool .lm-row {display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+#lmk-tool textarea {display:block;width:100%;box-sizing:border-box;height:145px;margin-top:6px;border-radius:10px;padding:12px;background:#102135;color:#b3f6e4;white-space:pre;font:14px/1.6 Consolas,monospace;resize:vertical}
+#lmk-tool textarea[readonly] {height:220px;color:#cce3ff}
+#lmk-tool :is(label,input) {max-width:100%;min-width:0}
+#lmk-tool :is(button,select) {font:600 14px system-ui;padding:10px;border-radius:10px;background:#17405a;color:white;cursor:pointer;border:none}
+#lmk-tool #lm-save {background:#13765f}
+#lmk-tool button:disabled {opacity:.5;cursor:default}
+#lmk-tool output {color:var(--accent,#146b5a);font-weight:600}
+

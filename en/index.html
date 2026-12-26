@@ -45,7 +45,7 @@
 <a href="#pcb-projects"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3 3h18v18H3zM3 8h6l5 5h7M8 21v-6h2M16 3v5h5"></path></svg><strong>PCB Design</strong><span>My DAQ boards, from schematics to assembly</span></a>
 <a href="#software-projects"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M2 4h20v14H2zM8 21h8M12 18v3M5 11h3l2-4 4 8 2-4h3"></path></svg><strong>PC Software</strong><span>Acquisition control, storage and waveform playback</span></a>
 <a href="#esp32-projects"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M2 8Q12-1 22 8M5 12Q12 5 19 12M8 16Q12 12 16 16M11 20h2"></path></svg><strong>ESP32</strong><span>Embedded devices and voice interfaces</span></a>
-<a href="#debug-tools"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9M7 4h4v4H7zM14 10h4v4h-4zM8 16h4v4H8z"></path></svg><strong>Lab Tools</strong><span>Oscilloscope and signal generator control</span></a>
+<a href="#debug-tools"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9M7 4h4v4H7zM14 10h4v4h-4zM8 16h4v4H8z"></path></svg><strong>Lab Tools</strong><span>Instrument control and clock setup</span></a>
 <a href="#interfaces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16h5V7h5v9h5V7h5"/></svg><strong>Interface Notes</strong><span>Debugging and lessons learned</span></a>
 <a href="#electronics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v14H3zM6 11h3l2-4 3 8 2-4h2M9 21h6"/></svg><strong>Interactive Lab</strong><span>Explore circuits and waveforms in Chinese</span></a>
 </nav>
@@ -249,8 +249,8 @@
 </div>
 </section>
 <section aria-labelledby="debug-tools-title" class="portfolio-section" id="debug-tools">
-<div class="section-head"><h2 id="debug-tools-title">Lab Tools</h2><p>Two open-source applications for bench instruments.</p></div>
-<div class="project-grid board-grid">
+<div class="section-head"><h2 id="debug-tools-title">Lab Tools</h2><p>Instrument control, clock setup and register conversion.</p></div>
+<div class="project-grid">
 <a aria-labelledby="card-siglent-scope-workbench" class="project-card board-card" href="projects/siglent-scope-workbench.html">
 <div class="project-cover"><img alt="" decoding="async" height="380" loading="lazy" src="assets/covers/siglent-scope-workbench.svg?v=8" width="760"/></div>
 <div class="project-copy">
@@ -269,7 +269,15 @@
 <span aria-hidden="true" class="card-action">Project and downloads <span>→</span></span>
 </div>
 </a>
-</div>
+  <a class="project-card board-card" href="projects/tics-pro.html">
+          <div class="project-cover"><img src="../assets/tics-pro/cover.svg" width="760" height="380" alt="" loading="lazy"></div>
+          <div class="project-copy"><h3>TICS Pro · Configuring the LMK04828</h3>
+            <p class="project-summary">Trace the reference through both PLLs, check outputs and sync, then convert the register map to Verilog.</p>
+            <ul class="project-tags"><li>TI software</li><li>SPI</li><li>Verilog</li></ul>
+            <span class="card-action">Guide and converter →</span>
+          </div>
+        </a>
+      </div>
 </section>
 <section class="portfolio-section" id="interfaces" aria-labelledby="interfaces-title">
  <div class="section-head"><h2 id="interfaces-title">Interface Debugging Notes (Ongoing)</h2><p>I document how I debug interfaces in my FPGA projects and summarize what I learn.</p></div>

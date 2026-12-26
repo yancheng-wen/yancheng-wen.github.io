@@ -44,7 +44,7 @@
             <a href="#pcb-projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 8h6l5 5h7M8 21v-6h2M16 3v5h5"/></svg><strong>PCB 工程实践</strong><span>自绘采集卡的原理图、布局与实物</span></a>
             <a href="#software-projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v14H2zM8 21h8M12 18v3M5 11h3l2-4 4 8 2-4h3"/></svg><strong>上位机软件</strong><span>采集控制、数据存储与波形回放</span></a>
             <a href="#esp32-projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8Q12-1 22 8M5 12Q12 5 19 12M8 16Q12 12 16 16M11 20h2"/></svg><strong>ESP32 工程实践</strong><span>嵌入式终端与语音交互</span></a>
-            <a href="#debug-tools"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9M7 4h4v4H7zM14 10h4v4h-4zM8 16h4v4H8z"/></svg><strong>辅助调试工具</strong><span>示波器与信号发生器联调</span></a>
+            <a href="#debug-tools"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9M7 4h4v4H7zM14 10h4v4h-4zM8 16h4v4H8z"/></svg><strong>辅助调试工具</strong><span>仪器联调与时钟配置</span></a>
 <a href="#interfaces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16h5V7h5v9h5V7h5"/></svg><strong>接口开发与调试笔记</strong><span>工程调试记录与总结</span></a>
 <a href="#electronics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v14H3zM6 11h3l2-4 3 8 2-4h2M9 21h6"/></svg><strong>电子工程交互实验室</strong><span>调节参数，观察波形与电路响应</span></a>
           </nav>
@@ -249,8 +249,8 @@
       </div>
     </section>
     <section class="portfolio-section" id="debug-tools" aria-labelledby="debug-tools-title">
-      <div class="section-head"><h2 id="debug-tools-title">辅助调试工具</h2><p>面向台架联调的两套开源仪器控制软件。</p></div>
-      <div class="project-grid board-grid">
+      <div class="section-head"><h2 id="debug-tools-title">辅助调试工具</h2><p>仪器控制、时钟配置与寄存器转换。</p></div>
+      <div class="project-grid">
         <a class="project-card board-card" href="projects/siglent-scope-workbench.html" aria-labelledby="card-siglent-scope-workbench">
           <div class="project-cover"><img src="assets/covers/siglent-scope-workbench.svg" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
           <div class="project-copy">
@@ -267,6 +267,14 @@
             <p class="project-summary">通过 USB 控制普源 DG4062，在同一窗口设置并核对 CH1、CH2 的波形参数和输出状态。</p>
             <ul class="project-tags" aria-label="适配与连接"><li>RIGOL DG4062</li><li>USB DEVICE</li><li>NI-VISA</li></ul>
             <span class="card-action" aria-hidden="true">项目与下载 <span>→</span></span>
+          </div>
+        </a>
+        <a class="project-card board-card" href="projects/tics-pro.html">
+          <div class="project-cover"><img src="assets/tics-pro/cover.svg" width="760" height="380" alt="" loading="lazy"></div>
+          <div class="project-copy"><h3>TICS Pro · LMK04828 时钟配置实战</h3>
+            <p class="project-summary">从板上参考时钟出发，读懂双环 PLL，核对输出与同步信号，再把寄存器表转换为 FPGA 配置代码。</p>
+            <ul class="project-tags"><li>TI 官方软件</li><li>SPI</li><li>Verilog</li></ul>
+            <span class="card-action">教程与在线转换 →</span>
           </div>
         </a>
       </div>

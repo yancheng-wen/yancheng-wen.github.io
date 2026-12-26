@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从板上参考时钟出发，读懂双环 PLL，核对输出与同步信号，再把寄存器表转换为 FPGA 配置代码。">
+  <meta name="theme-color" content="#112638">
+  <title>TICS Pro · LMK04828 时钟配置实战 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=9">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+<link rel="stylesheet" href="../assets/tics-pro/tool.css"></head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools" aria-current="true">辅助调试工具</a>
+        <a href="../index.html#interfaces">接口笔记</a>
+        <a href="../index.html#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#debug-tools" title="返回辅助调试工具"><span aria-hidden="true">←</span> <span class="return-name">辅助调试工具</span></a>
+        <h1>TICS Pro · LMK04828 时钟配置实战</h1><p class="detail-intro">从板上参考时钟出发，读懂双环 PLL，核对输出与同步信号，再把寄存器表转换为 FPGA 配置代码。</p>
+ <div class="hero-actions"><a class="button button-dark" href="#converter">打开寄存器转换器 ↓</a>
+ <a class="button" href="https://www.ti.com/tool/download/TICSPRO-SW">TI 官方下载 ↗</a></div></div></div>
+ <article class="wrap article board-article"><nav class="article-nav"><a href="#start">先分清软件和硬件</a><a href="#tree">跟着界面读懂双环 PLL</a><a href="#outputs">对照原理图配置输出</a><a href="#export">从控件追到 SPI 命令</a><a href="#converter">在线寄存器转换器</a><a href="#cases">三个工程怎么核对</a><a href="#debug">按信号路径排查</a><a href="#resources">资料与源码</a></nav><section class="detail-section" id="start"><div class="prose"><h2>先分清软件和硬件</h2></div><div class="prose"><p>TICS Pro 是德州仪器（TI）的时钟配置软件。我用它规划时钟树、检查分频关系并导出寄存器，再让 FPGA 在每次上电时通过 SPI 写入。本文的转换器由我开发，和 TI 软件各自独立。</p></div>
+<div class="prose"><p>从 <a href="https://www.ti.com/tool/download/TICSPRO-SW">TI 官网</a>选择 Windows 安装程序，核对版本并按安装向导完成安装。这里用 1.7.4.0 时代的界面讲解。打开 Select Device → Clock Generator/Jitter Cleaner (Dual Loop)，按实装型号选择 LMK04828 对应条目。先保存一份配置副本。</p></div>
+<div class="prose"><p>离线练习时先断开编程器。评估板可以通过 USB2ANY 或板载 USB 写入，在线修改控件可能立即改写芯片。自研板若由 FPGA 驱动 SPI，先确认总线归属，避免两端同时驱动。</p></div>
+</section>
+<section class="detail-section" id="tree"><div class="prose"><h2>跟着界面读懂双环 PLL</h2></div><figure class="figure"><a class="figure-link" href="../assets/tics-pro/pll.png" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="../assets/tics-pro/pll.png" alt="我的调试笔记截图 · TICS Pro 中的 LMK04828B 配置界面。图中数值用来演算，与下方示波器表分开阅读。" loading="lazy"><span>查看大图 ↗</span></a><figcaption>我的调试笔记截图 · TICS Pro 中的 LMK04828B 配置界面。图中数值用来演算，与下方示波器表分开阅读。</figcaption></figure>
+<div class="prose"><p><strong>① 左上找输入。</strong>在 CLKin and PLLs 页看使能框和右上方的选择器。虽然 CLKin0 填了 10 MHz，实际勾选且手动选中的是 CLKin1，输入为 100 MHz。界面中的频率是设计输入，板上的频率还需测量。</p></div>
+<div class="prose"><p><strong>② 上半区看 PLL1。</strong>鉴相器比较两路分频后的边沿。参考端 100 ÷ 100 = 1 MHz，反馈端来自 OSCin，40 ÷ 40 = 1 MHz。电荷泵通过外部环路滤波器微调压控晶振（VCXO）。两边算得相等只是具备锁定条件，仍需核对晶振调谐范围、极性和环路滤波器。</p></div>
+<div class="prose"><p><strong>③ 下半区看 PLL2。</strong>图中倍频器选 1×，R 为 1，鉴相频率为 40 MHz。反馈预分频 P 为 4，N 为 15，因此内部 VCO0 的目标为 40 × 4 × 15 = 2400 MHz。换频点时要核对 VCO 范围和校准设置。</p></div>
+<figure class="figure"><a class="figure-link" href="../assets/tics-pro/tree.svg" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="../assets/tics-pro/tree.svg" alt="双环示例 · 2400 MHz 分频得到两路示例时钟，实际端口以板卡接线为准。" loading="lazy"><span>查看大图 ↗</span></a><figcaption>双环示例 · 2400 MHz 分频得到两路示例时钟，实际端口以板卡接线为准。</figcaption></figure>
+</section>
+<section class="detail-section" id="outputs"><div class="prose"><h2>对照原理图配置输出</h2></div><figure class="figure"><a class="figure-link" href="../assets/lmk04828-lab/p9.webp" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="../assets/lmk04828-lab/p9.webp" alt="示波器底板原理图第 9 页 · 先找 SPI、RESET、SYNC，再沿差分网络追踪接收端。" loading="lazy"><span>查看大图 ↗</span></a><figcaption>示波器底板原理图第 9 页 · 先找 SPI、RESET、SYNC，再沿差分网络追踪接收端。</figcaption></figure>
+<div class="prose"><p>我在纸上给每组输出记四项：引脚对、接收芯片、目标频率、电平与端接。打开 Clock Outputs，先核对输出对是否上电，再选分频路径与格式。以 2400 MHz 为例，÷12 得 200 MHz，÷24 得 100 MHz。选旁路时不能套用这个除法。</p></div>
+<div class="prose"><p>DCLK 通常给器件提供连续工作时钟，配对的 SDCLK 可按复用设置送出 SYSREF 或器件时钟。LVDS 和 LVPECL 的摆幅、偏置及端接要求不同，按接收端手册和原理图选。数字延迟调整边沿位置，先用默认值验证频率，再测偏斜并按步进调整。</p></div>
+<div class="prose"><p>在 SYNC/SYSREF 页区分两件事：SYNC 让选中的分频器按要求重新对齐；JESD204B 子类 1 的接收端用 SYSREF 对齐本地多帧时钟。检查分频、脉冲模式、参与同步的输出及 SYSREF_CLR。最后按接收端要求核对 SYSREF 相对器件时钟的建立和保持时间。</p></div>
+</section>
+<section class="detail-section" id="export"><div class="prose"><h2>从控件追到 SPI 命令</h2></div><div class="prose"><p>把鼠标停在控件上，在左下角 Context 查看字段名、寄存器号和起止位。进 Raw Registers，用 Export Register Map 导出一份基准表。只改一个输出分频，再导出并对比。一个控件可能影响多个字段，要看完整差异。</p></div>
+<div class="prose"><p>以 R256 0x010078 为例，R256 是十进制地址。24 位字从高到低为读写位 0、两位 00、13 位地址 0x100 和数据 0x78。DCLKout0_DIV 占低五位，0x78 与 0x1F 按位相与得到 24。不要用整个数据字节当分频值。</p></div>
+<div class="prose"><p>这块示波器板先写 000090，再写 000080。相同地址可以承担复位等动作。看表尾，016508 后依次出现 0171AA、017202、017C15、017D33，随后才回到 016600。TI 手册 §9.5.1 要求这些优化寄存器先于 PLL2_N 编程。升序排序和覆盖重复地址都会破坏顺序。</p></div>
+</section>
+<section class="detail-section" id="converter"><div class="prose"><h2>在线寄存器转换器</h2></div><div class="prose"><p>试一下“加载示波器示例”，选择 CSV 看地址，再切换 ROM 或 Case 下载模块。示例按工程实际发送顺序还原，R 标签由地址生成。我核对的 11 份 TICS Pro 导出表各有 136 行，和示例的字值也不同。请按你的设计导入整表。</p></div>
+<div id="lmk-tool"></div><script src="../assets/tics-pro/converter.js"></script><script src="../assets/tics-pro/ui.js"></script><div class="prose"><p>把下载的 .v 加入 Vivado Design Sources。index 从 0 起，valid 表示该索引存在。发送器空闲时锁存 word，拉低片选，高位先发，在第 24 个采样沿后满足保持时间再释放片选。收到完成信号再递增，到最后一项停止。HEX 可供 $readmemh 使用。</p></div>
+<div class="prose"><p>我用 Vivado 2019.2 对 131 条样例做了行为仿真，两个模块的 256 个索引均已检查。0–130 与原表逐字相同，131–255 的 valid 为低。这项验证覆盖查表逻辑，板上锁定要另测。</p></div>
+</section>
+<section class="detail-section" id="cases"><div class="prose"><h2>三个工程怎么核对</h2></div><div class="prose"><p><a href="oscilloscope.html">四通道示波器</a> · 先用独立系统时钟启动 SPI。按实装型号配置，图纸标注与实装有区别。用 ILA 数片选窗口，索引 130 的最后一个字应为 018900。然后确认两片 ADS4249 的时钟和测试码。</p></div>
+<div class="prose"><p><a href="optical-acquisition.html">万兆光口采集卡</a> · 沿 AD9625 的采样、同步和 FPGA 参考时钟分别追线。解包后每拍 16 个样点，156.25 MHz × 16 = 2.5 GSPS。不能把解包字时钟直接填成 ADC 采样频率。</p></div>
+<div class="prose"><p><a href="sync-trigger.html">多通道触发</a> · 从<a href="../assets/sync-trigger/trigger.pdf#page=1">原理图第 1 页</a>追到 FPGA，核对内部时钟生成。500 MHz 调度周期是 2 ns，1 ns 步进来自 ODDR 双沿输出。仅靠 LMK 输出频率无法推断触发步进。</p></div>
+</section>
+<section class="detail-section" id="debug"><div class="prose"><h2>按信号路径排查</h2></div><div class="prose"><p>写完没锁定？先看引脚复位是否释放。用 ILA 核对片选、24 个上升沿、首尾字和写入间隔，再分别检查输入选择、OSCin 实际频率和 PLL1、PLL2 的锁定指示。若 PLL1 未启用，应按实际工作模式判断。</p></div>
+<div class="prose"><p>锁定却没输出？逐对核对掉电位、复用、分频、电平与端接。频率正确但多次重启后通道相位不同？同时观察 SYNC、SYSREF 和接收端状态，比较冷启动和重新同步后的结果。测量时记录探头、测点和参考源。</p></div>
+</section>
+<section class="detail-section" id="resources"><div class="prose"><h2>资料与源码</h2></div><a class="button" href="https://www.ti.com/tool/download/TICSPRO-SW">TI 官方软件与版本 ↗</a> <a class="button" href="https://www.ti.com/lit/ug/snau145b/snau145b.pdf">TI 评估板操作指南 ↗</a> <a class="button" href="https://www.ti.com/lit/ds/symlink/lmk04828.pdf#page=56">数据手册与编程顺序 ↗</a> <a class="button" href="lmk04828-lab.html">我的 SPI 配置笔记 ↗</a> <a class="button" href="https://github.com/yancheng-wen/fpga-interface-labs/tree/main/05-lmk04828">FPGA 源码、仿真与 HEX ↗</a> <a class="button" href="https://github.com/yancheng-wen/lmk04828-reg-tool">转换器开源仓库 ↗</a> <a class="button" href="https://github.com/yancheng-wen/lmk04828-reg-tool/archive/refs/heads/main.zip">下载离线转换器 ↗</a> </section></article></main><footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>
