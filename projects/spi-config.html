@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="设置时钟、位宽和 SPI 模式，导入寄存器表，生成可例化的 Verilog 控制器、SPI 主机与自检测试平台。">
+  <meta name="theme-color" content="#112638">
+  <title>通用 SPI 寄存器配置代码生成器 · Yancheng_Wen</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../home.css?v=9">
+  <script src="../motion.js" defer></script>
+  <script src="chapters.js" defer></script>
+<link rel="stylesheet" href="../assets/spi-config/tool.css"></head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span>Yancheng_Wen的个人博客</span></a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html#projects">FPGA 工程实践</a>
+        <a href="../index.html#pcb-projects">PCB 工程实践</a>
+        <a href="../index.html#software-projects">上位机软件</a>
+        <a href="../index.html#esp32-projects">ESP32 工程实践</a>
+        <a href="../index.html#debug-tools" aria-current="true">辅助调试工具</a>
+        <a href="../index.html#interfaces">接口笔记</a>
+        <a href="../index.html#contact">联系</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="detail-header">
+      <div class="wrap detail-head-inner">
+        <a class="back-link" href="../index.html#debug-tools" title="返回辅助调试工具"><span aria-hidden="true">←</span> <span class="return-name">辅助调试工具</span></a>
+        <h1>通用 SPI 寄存器配置代码生成器</h1><p class="detail-intro">设置时钟、位宽和 SPI 模式，导入寄存器表，生成可例化的 Verilog 控制器、SPI 主机与自检测试平台。</p>
+ <div class="hero-actions"><a class="button button-dark" href="#generator">开始生成 ↓</a>
+ <a class="button" href="https://github.com/yancheng-wen/spi-config-generator">GitHub ↗</a></div></div></div>
+ <article class="wrap article board-article"><nav class="article-nav"><a href="#generator">在线生成</a><a href="#timing">如何选择时钟和模式</a><a href="#format">编写配置表</a><a href="#top">在 Vivado 顶层例化</a><a href="#source">源码与离线使用</a></nav><section class="detail-section" id="generator"><div class="prose"><h2>在线生成</h2></div><div class="spi-content"><p>示例只用于仿真。按器件手册填写参数，修改后下方文件与例化代码实时更新。文件在浏览器本地处理。</p><div id="spi-tool"></div><script src="../assets/spi-config/generator.js"></script><script src="../assets/spi-config/ui.js"></script></div></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>如何选择时钟和模式</h2></div><div class="prose"><p>先找到外设手册中 CS 有效时的第一条时钟边沿。时钟空闲为低时 CPOL = 0，为高时 CPOL = 1。第一条边沿采样时 CPHA = 0，第二条边沿采样时 CPHA = 1。因此模式 0、3 在上升沿采样，模式 1、2 在下降沿采样。</p><p>系统时钟填写实际接入 sys_clk 的频率。半周期计数 = 系统频率 ÷ (2 × SPI 上限)，向上取整。例如 100 MHz 输入、6 MHz 上限时，半周期需要 9 拍，得到约 5.556 MHz。仍需检查器件的 CS 建立时间和最短高低电平时间。</p><p>三线使用双向 SDIO，片选无效时释放数据线。四线单独输出 MOSI，预留 MISO。本工具只发送写命令，不执行回读、轮询或多器件片选。复位极性参数控制外设复位脚，与内部 sys_rst 分开。复位保持设为 0 可跳过上电脉冲。</p></div></section>
+<section class="detail-section" id="format"><div class="prose"><h2>编写配置表</h2></div><div class="prose"><p>每行一条 WRITE 命令，先地址后数据，两者都按十六进制解析。8 位地址加 8 位数据时，WRITE 0x12 0x80 形成一帧 16 位传输。MSB first 依次发送 00010010、10000000；LSB first 在两个字段内分别翻转，依次发送 01001000、00000001。地址宽度设为 0 时使用 WRITE 0x80。</p><p>若手册要求地址前先发写操作码，应将操作码与地址合并为同一字段，核对线上位序。每条 WRITE 独立拉选一次 CS，不合并重复地址。需要保持片选的连续突发、切换数据方向或等待锁定的设备，要另写控制逻辑。</p><p>DELAY 10ms 表示额外等待 10 毫秒，可用整数 ns、us、ms、s。首条写入前的延时追加到复位释放等待，其余追加在上一帧的固定间隔上，最后一帧同样执行。延时向上取整，另有状态切换开销。支持 # 和 // 注释，最多 4096 帧，每段等待不超过 32 位计数。</p><p>使用 TICS Pro 导出的 R 编号表时，请直接使用 <a href="tics-pro.html#converter">LMK04828 专用转换器</a>。</p></div></section>
+<section class="detail-section" id="top"><div class="prose"><h2>在 Vivado 顶层例化</h2></div><div class="prose"><p><strong>1 · 添加设计源。</strong> 解压 ZIP。将 spi_device_ctrl.v 和 spi_master.v 加入 Design Sources。控制器内部已例化 SPI 主机，自己的顶层只需调用 spi_device_ctrl。复制生成区第 04 步的代码，或直接把 top_example.v 加入工程并设为顶层。</p><p><strong>2 · 连接端口。</strong> sys_clk 使用独立稳定的系统时钟。示例将同步高有效 sys_rst 接低，利用 FPGA 寄存器初值自动启动。重新配置时，在时钟稳定后将 sys_rst 拉高至少一拍再释放。device_reset、spi_cs 和 spi_clk 均为输出。三线的 spi_sdio 在顶层声明为 inout，四线的 spi_mosi 为输出，未使用的 spi_miso 可在例化处接低。</p><p><strong>3 · 配置 XDC。</strong> 按原理图约束引脚、电平标准和输入时钟周期。若外设没有复位脚，可在例化处悬空该输出。configured 可接内部状态机，最后一次等待结束后保持高，表示序列执行完毕，器件是否接受配置还要看读回、锁定或实际输出。</p><p><strong>4 · 仿真核对。</strong> 保留 top_example.v，把 tb_spi_device.v 单独加入 Simulation Sources，并设为仿真顶层。选择 Run Behavioral Simulation → Run All。在 Tcl Console 检查 PASS 和写入帧数。测试平台按指定边沿采样并比较每一帧，同时检查最短等待。示例有毫秒级等待，默认仿真时长可能不够。</p></div></section>
+<section class="detail-section" id="source"><div class="prose"><h2>源码与离线使用</h2></div><div class="prose"><p>下载后解压，双击 index.html 即可离线使用。</p><a class="button" href="https://github.com/yancheng-wen/spi-config-generator">GitHub · MIT ↗</a> <a class="button" href="https://github.com/yancheng-wen/spi-config-generator/archive/refs/heads/main.zip">下载离线工具 ↓</a></div></section></article></main><footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Yancheng_Wen的个人博客</span>
+      <a href="https://github.com/yancheng-wen/yancheng-wen.github.io">网站仓库 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

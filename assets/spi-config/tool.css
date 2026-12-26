@@ -1,0 +1,18 @@
+#spi-tool{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding:clamp(12px,2.5vw,30px);border-radius:20px;border:1px solid var(--line,#c4d5df);background:var(--glass,#fff);line-height:1.6}
+#spi-tool h3{font-size:1.14rem;margin:0}
+.spi-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,202px),1fr));gap:12px}
+.spi-fields label{font-size:14px;color:var(--muted,#354965);min-width:0}
+#spi-tool :is(select,input,button,.spi-open){font:inherit;box-sizing:border-box;border-radius:9px;padding:9px 12px;border:1px solid var(--line,#b4cdd7);max-width:100%;background:var(--bar,#f6fbff);color:inherit}
+.spi-fields :is(input,select){display:block;width:100%;margin-top:5px}
+#spi-tool :is(button,.spi-open){cursor:pointer;font-size:14px;font-weight:650}
+#spi-tool .spi-open{position:relative}
+#spi-tool #sp-file{position:absolute;inset:0;opacity:0;cursor:pointer}
+#spi-tool .spi-open:focus-within{outline:2px solid currentColor}
+#spi-tool #sp-zip{background:#106c60;color:white}
+#spi-tool button:disabled{opacity:.45;cursor:default}
+#spi-tool :is(pre,textarea){margin:0;border:0;background:#112136;color:#c4f7e8;font:14px/1.65 Consolas,monospace;padding:15px;box-sizing:border-box;width:100%;overflow:auto;white-space:pre;border-radius:12px}
+#spi-tool textarea{height:180px;resize:vertical}
+#spi-tool #sp-code{height:310px;color:#c7e1ff}
+#spi-tool output{font-weight:650;color:var(--accent,#156e5c)}
+.spi-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.spi-row>:first-child{margin-right:auto!important}

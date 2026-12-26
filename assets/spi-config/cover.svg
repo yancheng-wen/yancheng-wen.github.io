@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" font-family="Segoe UI,Arial,sans-serif">
+<defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#769bbb" opacity=".26"/></pattern></defs>
+<rect width="760" height="380" fill="#13263b"/><rect width="760" height="380" fill="url(#dots)"/>
+<g font-weight="650"><text x="36" y="62" fill="#82e4cc" font-size="22">FPGA  /  CODE GENERATOR</text>
+<text x="34" y="181" fill="white" font-size="75">SPI</text>
+<text x="36" y="237" fill="#b2c7df" font-size="31">Mode 0–3</text>
+<text x="36" y="325" fill="#82e4cc" font-size="25">TXT → Verilog</text></g>
+<rect x="298" y="90" width="428" height="223" rx="22" fill="#0b182a" stroke="#35546f" stroke-width="2"/>
+<g fill="#bfd6f0" font-size="20" font-family="Consolas,monospace"><text x="321" y="147">CS</text><text x="321" y="208">SCLK</text><text x="321" y="269">MOSI</text></g>
+<g stroke-width="4" stroke-linejoin="round" fill="none"><path d="M393 124h22v34h262v-34h25" stroke="#84ebcb"/>
+<path d="M393 218h32v-34h16v34h16v-34h16v34h16v-34h16v34h16v-34h16v34h16v-34h16v34h16v-34h16v34h16v-34h16v34h16v-34h16v34h37" stroke="#90b9ff"/>
+<path d="M393 280h22v-34h58v34h64v-34h32v34h64v-34h44v34h25" stroke="#ffcf80"/></g></svg>

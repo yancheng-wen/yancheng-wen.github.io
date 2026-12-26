@@ -250,7 +250,23 @@
     </section>
     <section class="portfolio-section" id="debug-tools" aria-labelledby="debug-tools-title">
       <div class="section-head"><h2 id="debug-tools-title">辅助调试工具</h2><p>仪器控制、时钟配置与寄存器转换。</p></div>
-      <div class="project-grid">
+      <div class="project-grid board-grid">
+        <a class="project-card board-card" href="projects/tics-pro.html">
+          <div class="project-cover"><img src="assets/tics-pro/cover.svg" width="760" height="380" alt="" loading="lazy"></div>
+          <div class="project-copy"><h3>TICS Pro · LMK04828 时钟配置实战</h3>
+            <p class="project-summary">从板上参考时钟出发，读懂双环 PLL，核对输出与同步信号，再把寄存器表转换为 FPGA 配置代码。</p>
+            <ul class="project-tags"><li>TI 官方软件</li><li>SPI</li><li>Verilog</li></ul>
+            <span class="card-action">教程与在线转换 →</span>
+          </div>
+        </a>
+        <a class="project-card board-card" href="projects/spi-config.html">
+          <div class="project-cover"><img src="assets/spi-config/cover.svg" width="760" height="380" alt="" loading="lazy"></div>
+          <div class="project-copy"><h3>通用 SPI 寄存器配置代码生成器</h3>
+            <p class="project-summary">设置时钟、位宽和 SPI 模式，导入寄存器表，生成可例化的 Verilog 控制器、SPI 主机与自检测试平台。</p>
+            <ul class="project-tags"><li>SPI 0–3</li><li>Verilog</li><li>Testbench</li></ul>
+            <span class="card-action">在线生成与例化说明 →</span>
+          </div>
+        </a>
         <a class="project-card board-card" href="projects/siglent-scope-workbench.html" aria-labelledby="card-siglent-scope-workbench">
           <div class="project-cover"><img src="assets/covers/siglent-scope-workbench.svg" width="760" height="380" alt="" loading="lazy" decoding="async"></div>
           <div class="project-copy">
@@ -267,14 +283,6 @@
             <p class="project-summary">通过 USB 控制普源 DG4062，在同一窗口设置并核对 CH1、CH2 的波形参数和输出状态。</p>
             <ul class="project-tags" aria-label="适配与连接"><li>RIGOL DG4062</li><li>USB DEVICE</li><li>NI-VISA</li></ul>
             <span class="card-action" aria-hidden="true">项目与下载 <span>→</span></span>
-          </div>
-        </a>
-        <a class="project-card board-card" href="projects/tics-pro.html">
-          <div class="project-cover"><img src="assets/tics-pro/cover.svg" width="760" height="380" alt="" loading="lazy"></div>
-          <div class="project-copy"><h3>TICS Pro · LMK04828 时钟配置实战</h3>
-            <p class="project-summary">从板上参考时钟出发，读懂双环 PLL，核对输出与同步信号，再把寄存器表转换为 FPGA 配置代码。</p>
-            <ul class="project-tags"><li>TI 官方软件</li><li>SPI</li><li>Verilog</li></ul>
-            <span class="card-action">教程与在线转换 →</span>
           </div>
         </a>
       </div>

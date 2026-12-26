@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta name="description" content="Choose bus timing and word widths, then generate a Verilog sequencer, SPI master, example top and self-checking testbench.">
+<meta content="#112638" name="theme-color"/>
+<title>SPI Register Code Generator · Yancheng_Wen</title>
+<script src="../theme.js"></script>
+<link href="../../styles.css?v=9" rel="stylesheet"/>
+<link href="../../home.css?v=9" rel="stylesheet"/>
+<script defer="" src="../../motion.js"></script>
+<script defer="" src="chapters.js"></script>
+<link href="../english.css" rel="stylesheet"/><script defer="" src="../lang.js"></script><link href="https://yancheng-wen.github.io/projects/spi-config.html" hreflang="zh-CN" rel="alternate"/><link href="https://yancheng-wen.github.io/en/projects/spi-config.html" hreflang="en" rel="alternate"/><link rel="stylesheet" href="../../assets/spi-config/tool.css"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../index.html"><span aria-hidden="true" class="brand-mark"></span><span>Yancheng_Wen</span></a>
+<nav aria-label="Site navigation" class="site-nav">
+<a href="../index.html#projects">FPGA</a>
+<a href="../index.html#pcb-projects">PCB Design</a>
+<a href="../index.html#software-projects">PC Software</a>
+<a href="../index.html#esp32-projects">ESP32</a>
+<a aria-current="true" href="../index.html#debug-tools">Lab Tools</a>
+<a href="../index.html#interfaces">Interface Notes</a>
+<a href="../index.html#contact">Contact</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="detail-header">
+<div class="wrap detail-head-inner">
+<a class="back-link" href="../index.html#debug-tools" title="Return to the auxiliary debugging tool."><span aria-hidden="true">←</span> <span class="return-name">Lab Tools</span></a>
+<h1>SPI Register Code Generator</h1><p class="detail-intro">Choose bus timing and word widths, then generate a Verilog sequencer, SPI master, example top and self-checking testbench.</p>
+ <div class="hero-actions"><a class="button button-dark" href="#generator">Start ↓</a>
+ <a class="button" href="https://github.com/yancheng-wen/spi-config-generator">GitHub ↗</a></div></div></div>
+ <article class="wrap article board-article"><nav class="article-nav"><a href="#generator">Generator</a><a href="#timing">Clock and mode</a><a href="#format">Input format</a><a href="#top">Vivado integration</a><a href="#source">Offline use</a></nav><section class="detail-section" id="generator"><div class="prose"><h2>Generator</h2></div><div class="spi-content"><p>Example values are for simulation only. Check the datasheet before use. Outputs update locally as you edit.</p><div id="spi-tool"></div><script src="../../assets/spi-config/generator.js"></script><script src="../../assets/spi-config/ui.js"></script></div></section>
+<section class="detail-section" id="timing"><div class="prose"><h2>Clock and mode</h2></div><div class="prose"><p>CPOL sets the idle clock level. CPHA selects the first (0) or second (1) edge for sampling. Modes 0 and 3 sample rising, modes 1 and 2 falling.</p><p>Half-period cycles are rounded up. A 100 MHz source with a 6 MHz limit yields 9 cycles per half-period and about 5.556 MHz. Check chip-select setup and minimum high and low times.</p><p>Three-wire SDIO releases between frames. Four-wire mode drives MOSI with MISO reserved. This sequencer supports writes to one device only. Device reset polarity is independent of sys_rst. Zero reset hold skips the startup pulse.</p></div></section>
+<section class="detail-section" id="format"><div class="prose"><h2>Input format</h2></div><div class="prose"><p>Each WRITE sends one hex address followed by hex data. With two 8-bit fields, WRITE 0x12 0x80 sends 00010010 then 10000000 in MSB order. LSB order reverses each field separately. With address width zero use WRITE 0x80.</p><p>Include any write opcode in the address field. Each WRITE uses a separate CS window. Repeated addresses are preserved. Continuous bursts and status polling require custom logic.</p><p>DELAY 10ms adds to the previous gap or initial recovery period. Final delays are honored. Use integer ns, us, ms or s. Delays round up with extra FSM overhead. Comments begin with # or //. Limit 4096 frames and 32 bits per wait counter.</p><p>For TICS Pro files use the <a href="tics-pro.html#converter">LMK04828 converter</a>.</p></div></section>
+<section class="detail-section" id="top"><div class="prose"><h2>Vivado integration</h2></div><div class="prose"><p><strong>1 · Design Sources.</strong> Unzip and add spi_device_ctrl.v and spi_master.v. The controller instantiates the master. Copy step 04 into your top or use top_example.v.</p><p><strong>2 · Wiring.</strong> Drive sys_clk independently. Tie synchronous sys_rst low for FPGA startup or pulse high for at least one cycle to restart. Route device_reset, spi_cs and spi_clk as outputs. Use inout for SDIO. For four wires use MOSI and reserve MISO or tie its input low.</p><p><strong>3 · Constraints.</strong> Assign pins, I/O standards and the source clock period in XDC. Leave unused reset open at the instance. configured stays high after the last wait and does not prove device acceptance.</p><p><strong>4 · Simulation.</strong> Include top_example.v. Add tb_spi_device.v to Simulation Sources only. Set it as the simulation top, run behavioral simulation and choose Run All. Check PASS and frame count. The bench checks sampled bits and minimum waits.</p></div></section>
+<section class="detail-section" id="source"><div class="prose"><h2>Offline use</h2></div><div class="prose"><p>Unzip and open index.html locally.</p><a class="button" href="https://github.com/yancheng-wen/spi-config-generator">GitHub · MIT ↗</a> <a class="button" href="https://github.com/yancheng-wen/spi-config-generator/archive/refs/heads/main.zip">Download offline tool ↓</a></div></section></article></main><footer class="site-footer">
+<div class="wrap footer-inner">
+<span>Yancheng_Wen</span>
+<a href="https://github.com/yancheng-wen/yancheng-wen.github.io">Website repository <span aria-hidden="true">↗</span></a>
+</div>
+</footer>
+</body>
+</html>
