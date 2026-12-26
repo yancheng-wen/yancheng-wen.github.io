@@ -7,11 +7,11 @@
     <button id="lm-example">${t('加载示波器示例 · 131 条','Scope example · 131 words')}</button></div>
     <label>${t('粘贴 TICS Pro 导出表或 HEX，每行一个 24 位写入字。文件只在本机读取。','Paste a TICS Pro export or HEX. One 24-bit write per line. Local only.')}
     <textarea spellcheck="false" placeholder="R0 (INIT)    0x000090&#10;R0    0x000010"></textarea></label>
-    <div class="lm-row"><select aria-label="Format"><option value="lmk_rom.v">Verilog ROM</option><option value="lmk_case.v">Verilog Case</option><option value="profile.hex">HEX</option><option value="registers.csv">${t('地址与数据','Address & data')} · CSV</option></select>
+    <div class="lm-row"><select aria-label="Format"><option value="lmk04828_ctrl.v">${t("上电配置 + SPI","Power-up + SPI")} · Verilog</option><option value="lmk_rom.v">Verilog ROM</option><option value="lmk_case.v">Verilog Case</option><option value="profile.hex">HEX</option><option value="registers.csv">${t('地址与数据','Address & data')} · CSV</option></select>
     <button id="lm-save">${t('下载文件','Download')}</button></div>
     <output aria-live="polite"></output>
     <textarea readonly aria-label="Preview" spellcheck="false"></textarea>
-    <small>${t('仅转换格式，不验证频率、器件型号或上电时序。等待、复位引脚和 SYNC 脉冲需由外部逻辑控制。','Format conversion only. Verify device, clocks and sequencing. Implement waits, pin reset and SYNC pulses separately.')}</small>`;
+    <small>${t('默认生成自启动控制器和 SPI。100 MHz 输入时 SCLK 为 5 MHz。请核对 RESET 极性、SYNC 电平和板级时序。','Automatic startup and SPI by default. 100 MHz input gives 5 MHz SCLK. Check RESET polarity, SYNC level and board timing.')}</small>`;
   const get = s => root.querySelector(s);
   const input = get('textarea'), preview = get('[readonly]'), format = get('select');
   const save = get('#lm-save'), status = get('output');
